@@ -95,8 +95,22 @@ Capes descartades: **Humitat** (no hi ha evidència que afecti prou) i **Plans**
 - **Res d'emojis**, ni a la UI ni al codi ni als documents. Les icones són de `lucide-react`.
 - To seriós i proper: ni alarmista ni infantil.
 
+## Icona
+
+Un sol amb 12 raigs que es van **carregant**: comencen en verd menta a dalt i, en sentit horari, s'intensifiquen cap al groc del sol. Uneix tres idees: el sol (demà, la predicció), la càrrega d'energia i la feina de cada dia per estar millor.
+
+| Element | Color |
+|---|---|
+| Fons | `#E3F3E8` (menta) |
+| Raigs | degradat `#5FB884` → `#ADD683` → `#FFC34D` |
+| Sol | `#FFC34D` |
+
+- Fons **menta** clar: és el que resulta més amable. A canvi, el sol groc té poc contrast amb el fons (1,4:1) i sobre fons blanc la vora de la icona és subtil; la forma del sol amb raigs es reconeix igualment. Es van provar fons verds foscos (`primary`, eucaliptus) amb més contrast, però quedaven massa densos.
+- Formes arrodonides (raigs amb puntes rodones), sense contorns ni ombres.
+- Font: `public/favicon.svg`. PNG: `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (dibuix reduït al 84 % per a la zona segura) i `apple-touch-icon.png` (180 px, sense transparència).
+
 ## Pendent
 
-- [ ] Icona de l'app (variants al llenç: anell d'arbres, clariana amb llum, capçades)
+- [x] Icona de l'app: vegeu la secció **Icona**.
 - [ ] Pantalla Diari
 - [ ] Fluxos del menú + (check-in en < 30 s, episodi, despesa, pla, ajut)

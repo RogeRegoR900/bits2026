@@ -131,7 +131,7 @@ scripts/          utilitats (check-model)
 | 5 | Equip de 3-4 persones, ~24 h | Decidit |
 | 6 | Vite + React + TS + Tailwind + Motion + Dexie + lucide-react | Decidit |
 | 7 | Dades al dispositiu; compartir amb l'estat dins de l'URL | Decidit |
-| 8 | Disseny: [docs/disseny.md](docs/disseny.md) i [docs/prototip/](docs/prototip/) | Decidit (falta la icona) |
+| 8 | Disseny: [docs/disseny.md](docs/disseny.md) i [docs/prototip/](docs/prototip/) | Decidit |
 | 9 | Publicació: Cloudflare Workers via GitHub Actions a `clariana.aularibit.cat` | Decidit (falta el token) |
 | 10 | Nom de l'app: **Clariana** | Decidit |
 | 11 | Dades demo amb un toc a Ajustos | Decidit |

@@ -3,7 +3,7 @@
 Aquests fitxers són el prototip dissenyat al llenç de disseny. **L'app ha de quedar igual.**
 
 - `Pronostic.dc.html`: pantalla principal (Avui, Demà, Setmana, botó + obert). Format `.dc.html`: HTML amb estils en línia i una classe `Component` amb la lògica (`renderVals()` calcula tot el que es pinta).
-- `IconaClariana.dc.html`: variants de la icona vista de costat.
+- `IconaClariana.dc.html`: primeres variants de la icona (descartades). La icona final és `public/favicon.svg`.
 
 Com llegir-lo per implementar-lo a React:
 
