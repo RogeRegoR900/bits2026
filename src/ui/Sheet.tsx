@@ -1,0 +1,45 @@
+import { X } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useRef, type ReactNode } from 'react'
+
+/** Full inferior: es tanca amb un toc fora, Escape o el botó. Les animacions segueixen el MotionConfig de l'app. */
+export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  const closeRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    addEventListener('keydown', onKey)
+    closeRef.current?.focus()
+    return () => removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center">
+          <motion.button aria-label="Tanca" tabIndex={-1} className="absolute inset-0 bg-ink/45" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            className="relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[28px] bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-nav"
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+          >
+            <div className="mx-auto -mt-2 mb-3 h-1.5 w-10 rounded-full bg-track" aria-hidden="true" />
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <h2 className="text-2xl">{title}</h2>
+              <button ref={closeRef} onClick={onClose} className="grid size-12 shrink-0 place-items-center rounded-full bg-bg text-ink" aria-label="Tanca">
+                <X size={22} strokeWidth={2.4} aria-hidden="true" />
+              </button>
+            </div>
+            {children}
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  )
+}

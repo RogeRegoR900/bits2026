@@ -23,6 +23,10 @@ export function usePrediction() {
       history: history.length,
       today: model.predict(featuresFor(today, sources), '24h'),
       tomorrow: model.predict(featuresFor(tomorrow, sources), '48h'),
+      week: Array.from({ length: 7 }, (_, i) => {
+        const day = addDays(today, i)
+        return { date: day, prediction: model.predict(featuresFor(day, sources), i === 0 ? '24h' : '48h') }
+      }),
     }
   })
 }

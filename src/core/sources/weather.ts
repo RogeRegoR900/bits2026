@@ -10,7 +10,7 @@ export async function fetchWeather(lat = DEFAULT_LOCATION.lat, lon = DEFAULT_LOC
     longitude: String(lon),
     hourly: 'temperature_2m,relative_humidity_2m,surface_pressure',
     past_days: '7',
-    forecast_days: '3',
+    forecast_days: '7', // la vista Setmana necessita els 7 dies
     timezone: 'auto',
   }).toString()
   const res = await fetch(url)

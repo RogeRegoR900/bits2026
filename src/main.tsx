@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import './index.css'
 import { Layout } from './app/Layout'
 import { TodayPage } from './features/today/TodayPage'
@@ -19,7 +19,8 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <TodayPage /> },
       { path: '/planifica', element: <PlannerPage /> },
-      { path: '/registre', element: <CheckinPage /> },
+      { path: '/diari', element: <CheckinPage /> },
+      { path: '/registre', element: <Navigate to="/diari" replace /> },
       { path: '/prediccio', element: <PredictionPage /> },
       { path: '/costos', element: <CostsPage /> },
       { path: '/ajustos', element: <SettingsPage /> },
