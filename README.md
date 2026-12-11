@@ -29,3 +29,12 @@ L'EM és una malaltia crònica i imprevisible: fatiga, brots, problemes de visi�
 ## Equip
 
 - _(afegiu-vos aquí)_
+
+## Com provar-ho
+
+```bash
+npm install
+npm run dev        # obre l'URL que surt; al mòbil, l'URL "Network"
+```
+
+A **Ajustos → Carrega pacient demo** tindràs 1 any de dades per veure-ho tot funcionant.

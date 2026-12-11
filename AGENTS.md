@@ -56,27 +56,52 @@ Es pot desenvolupar amb **dades sintètiques calibrades amb la literatura**, i e
 | Opcions d'accessibilitat | 1 |
 | Consentiment granular i exportació anònima per a recerca | 5 |
 
-## Predicció
+## Arquitectura
 
-- Ara **no fem servir IA generativa**. Comencem amb un model **interpretable** (contribució de cada factor visible) entrenat amb dades sintètiques i amb l'historial de la persona.
-- Ha d'estar darrere d'una **interfície `Predictor`** perquè el model que entrenarà l'equip més endavant el pugui substituir sense tocar la UI.
-- Cal un **generador de dades sintètiques** calibrat amb la literatura (Uhthoff/calor, son, estrès, cicle de brots) per a la demo i per entrenar.
+Web estàtica i instal·lable (PWA). **Les dades de salut no surten del dispositiu**: només surt el que la persona decideix compartir.
 
-## Decisions
+```
+PWA (Chrome → "Instal·la l'aplicació")
+ ├─ UI: React + Tailwind + Motion
+ ├─ Dades: Dexie (IndexedDB), tot local
+ ├─ Fonts: Open-Meteo (previsió + històric) · rellotge simulat · pacient sintètic
+ ├─ Predictor: regressió logística de pesos oberts (personalitzada al dispositiu)
+ └─ Compartir: estat dins del fragment (#) de l'URL → cap servidor el veu
+Desplegament: Cloudflare Pages connectat a GitHub (cada push a main es publica)
+```
 
-Registre de decisions preses (afegiu-ne a mesura que es decideixin).
+**Stack**: Vite + React 19 + TypeScript + Tailwind v4 + Motion + vite-plugin-pwa + Dexie + Recharts + React Router.
 
-| # | Decisió | Estat |
-|---|---------|-------|
-| 1 | Web app instal·lable (PWA), mobile-first | ✅ Decidit |
-| 2 | Funcionalitats principals (vegeu la taula de dalt) | ✅ Decidit |
-| 3 | Sense IA generativa; model interpretable substituïble | ✅ Decidit |
-| 4 | Rellotge intel·ligent simulat per a la demo | ✅ Decidit |
-| 5 | Equip de 3-4 persones, ~24 h | ✅ Decidit |
-| 6 | Stack frontend | ⏳ Pendent |
-| 7 | Persistència / backend / enllaç per compartir | ⏳ Pendent |
-| 8 | Sistema de disseny (colors, tipografia) | ⏳ Pendent |
-| 9 | Desplegament | ⏳ Pendent |
+### Estructura
+
+```
+src/
+  app/            layout i navegació
+  features/       una carpeta per pantalla: today, checkin, prediction, costs, report, share, settings
+  core/
+    db/           esquema Dexie i tipus
+    predictor/    contracte Predictor, model logístic, features, pesos poblacionals (JSON)
+    sources/      meteo (Open-Meteo), contracte de rellotge
+    synthetic/    generador del pacient demo
+    share/        codificació de l'enllaç per compartir
+  ui/             components del sistema de disseny
+scripts/          utilitats (check-model)
+```
+
+### Predicció (pesos oberts)
+
+- Contracte a `src/core/predictor/types.ts`. Qualsevol model futur (p. ex. ONNX amb `onnxruntime-web`) l'ha d'implementar.
+- Model actual: **regressió logística** sobre variables estandarditzades. Els pesos poblacionals són a `population-weights.json`, públics i llegibles.
+- **Personalització** al dispositiu: descens de gradient amb regularització L2 cap als pesos poblacionals. Amb pocs dies s'assembla a la població; amb molts, aprèn la persona.
+- **Explicació** exacta: impacte d'un factor = pes × valor estandarditzat. Es mostra a l'usuari i a l'informe del metge.
+- Etiqueta: "mal dia" = fatiga ≥ 7 o episodi d'intensitat ≥ 3. Els dies dins d'un brot no s'usen per entrenar.
+- `npm run check-model` genera el pacient demo i comprova que el model en recupera els pesos reals (calor ≈ 1,1, son ≈ −0,7).
+
+### Provar-ho
+
+- `npm run dev` → també accessible des del mòbil a la mateixa wifi (`server.host`).
+- Ajustos → **Carrega pacient demo**: 1 any de dades sintètiques en un toc.
+- Ajustos → codi QR per obrir l'app al mòbil.
 
 ## Normes de treball
 

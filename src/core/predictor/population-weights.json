@@ -1,0 +1,28 @@
+{
+  "version": "0.1.0-literatura",
+  "description": "Pesos inicials poblacionals (regressió logística sobre variables estandarditzades). Signes i magnituds orientatius segons la literatura: calor/fenomen d'Uhthoff, son, estrès i fatiga acumulada. Se substituiran pels pesos entrenats amb dades sintètiques calibrades.",
+  "bias": -1.1,
+  "weights": {
+    "tempMax": 0.55,
+    "tempDelta24h": 0.3,
+    "humidity": 0.12,
+    "pressureDrop24h": 0.15,
+    "sleepHours": -0.45,
+    "stress": 0.4,
+    "activity": -0.15,
+    "fatigue3d": 0.6,
+    "daysSinceRelapse": -0.25,
+    "restingHrDelta": 0.2
+  },
+  "mean": {
+    "tempMax": 20, "tempDelta24h": 2, "humidity": 65, "pressureDrop24h": 0,
+    "sleepHours": 7, "stress": 4, "activity": 4, "fatigue3d": 4.5,
+    "daysSinceRelapse": 120, "restingHrDelta": 0
+  },
+  "std": {
+    "tempMax": 6, "tempDelta24h": 1.8, "humidity": 12, "pressureDrop24h": 4,
+    "sleepHours": 1.2, "stress": 2.2, "activity": 2.2, "fatigue3d": 2,
+    "daysSinceRelapse": 90, "restingHrDelta": 4
+  },
+  "trainedOn": { "days": 0, "source": "population-synthetic" }
+}
