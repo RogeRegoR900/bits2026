@@ -52,6 +52,18 @@ export interface Aid {
   status: 'pendent' | 'concedit' | 'denegat'
 }
 
+export interface Plan {
+  id?: number
+  date: string
+  title: string
+  /** Esforç físic/mental 1 (lleu) - 3 (exigent). */
+  effort: 1 | 2 | 3
+  /** Hora preferida (0-23) o res si és flexible. */
+  hour?: number
+  flexible: boolean
+  done?: boolean
+}
+
 export type ConsentPurpose = 'friends' | 'doctor' | 'research' | 'weather' | 'wearable'
 
 export interface Consent {
@@ -68,6 +80,7 @@ export const db = new Dexie('dema-millor') as Dexie & {
   expenses: EntityTable<Expense, 'id'>
   aids: EntityTable<Aid, 'id'>
   consents: EntityTable<Consent, 'purpose'>
+  plans: EntityTable<Plan, 'id'>
 }
 
 db.version(1).stores({
@@ -79,6 +92,8 @@ db.version(1).stores({
   aids: '++id, appliedAt, status',
   consents: 'purpose',
 })
+
+db.version(2).stores({ plans: '++id, date' })
 
 export async function clearAll() {
   await Promise.all(db.tables.map((t) => t.clear()))

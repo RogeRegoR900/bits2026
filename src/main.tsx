@@ -9,6 +9,8 @@ import { PredictionPage } from './features/prediction/PredictionPage'
 import { CostsPage } from './features/costs/CostsPage'
 import { ReportPage } from './features/report/ReportPage'
 import { SettingsPage } from './features/settings/SettingsPage'
+import { PlannerPage } from './features/planner/PlannerPage'
+import { applyPrefs } from './core/prefs/prefs'
 import { SharedStatusPage } from './features/share/SharedStatusPage'
 
 const router = createBrowserRouter([
@@ -16,6 +18,7 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: '/', element: <TodayPage /> },
+      { path: '/planifica', element: <PlannerPage /> },
       { path: '/registre', element: <CheckinPage /> },
       { path: '/prediccio', element: <PredictionPage /> },
       { path: '/costos', element: <CostsPage /> },
@@ -25,6 +28,8 @@ const router = createBrowserRouter([
   { path: '/informe', element: <ReportPage /> },
   { path: '/compartit', element: <SharedStatusPage /> },
 ])
+
+applyPrefs()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

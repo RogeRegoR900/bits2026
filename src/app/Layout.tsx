@@ -1,7 +1,9 @@
 import { NavLink, Outlet } from 'react-router'
+import { useWeatherSync } from '../core/sources/useWeatherSync'
 
 const NAV = [
   { to: '/', label: 'Avui' },
+  { to: '/planifica', label: 'Demà' },
   { to: '/prediccio', label: "Què m'afecta" },
   { to: '/registre', label: 'Registre' },
   { to: '/costos', label: 'Costos' },
@@ -9,6 +11,7 @@ const NAV = [
 ]
 
 export function Layout() {
+  useWeatherSync()
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
       <main className="flex-1 p-5 pb-28">

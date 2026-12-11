@@ -46,6 +46,7 @@ Es pot desenvolupar amb **dades sintètiques calibrades amb la literatura**, i e
 | Funcionalitat | Requisit del repte |
 |---|---|
 | Registre ràpid d'episodis i check-in diari (3 tocs, icones, ratxes i fites) | 1 |
+| **Planifica demà**: energia prevista per hores i suggeriments per reorganitzar els plans | Salut (autonomia) |
 | Meteo automàtica (actual, previsió i històric) amb detecció de canvis bruscos | 2 |
 | Dades de rellotge intel·ligent (pols, son, passos): **simulades** per a la demo, preparades per connectar-ne un de real | 2, 3 |
 | Predicció de les pròximes hores i de l'endemà, amb els factors que hi contribueixen | 3 |
@@ -67,7 +68,7 @@ PWA (Chrome → "Instal·la l'aplicació")
  ├─ Fonts: Open-Meteo (previsió + històric) · rellotge simulat · pacient sintètic
  ├─ Predictor: regressió logística de pesos oberts (personalitzada al dispositiu)
  └─ Compartir: estat dins del fragment (#) de l'URL → cap servidor el veu
-Desplegament: Cloudflare Pages connectat a GitHub (cada push a main es publica)
+Desplegament: Cloudflare Workers (static assets) via GitHub Actions
 ```
 
 **Stack**: Vite + React 19 + TypeScript + Tailwind v4 + Motion + vite-plugin-pwa + Dexie + Recharts + React Router.
@@ -96,6 +97,12 @@ scripts/          utilitats (check-model)
 - **Explicació** exacta: impacte d'un factor = pes × valor estandarditzat. Es mostra a l'usuari i a l'informe del metge.
 - Etiqueta: "mal dia" = fatiga ≥ 7 o episodi d'intensitat ≥ 3. Els dies dins d'un brot no s'usen per entrenar.
 - `npm run check-model` genera el pacient demo i comprova que el model en recupera els pesos reals (calor ≈ 1,1, son ≈ −0,7).
+
+### Publicar
+
+- **Push a `main`** → producció. **Push a qualsevol altra branca** → URL de prova pròpia (surt al resum de l'execució a la pestanya Actions).
+- Ho fa `.github/workflows/desplega.yml` amb el secret `CLOUDFLARE_API_TOKEN` del repo. **Mai credencials dins del repo.**
+- Configuració a `wrangler.jsonc` (SPA: les rutes desconegudes serveixen `index.html`).
 
 ### Provar-ho
 

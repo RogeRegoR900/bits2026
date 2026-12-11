@@ -1,0 +1,14 @@
+// Web estàtica servida per Cloudflare Workers (static assets). Es publica sola amb cada push a main
+// (vegeu .github/workflows/desplega.yml). No hi ha cap credencial en aquest fitxer.
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "dema-millor",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "single-page-application"
+	},
+	"workers_dev": true,
+	"preview_urls": true
+	// Quan tinguem nom: "routes": [{ "pattern": "<subdomini>.aularibit.cat", "custom_domain": true }]
+}
