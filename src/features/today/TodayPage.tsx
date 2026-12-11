@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { DiaryCard } from '../checkin/DiaryCard'
 import { usePrediction } from '../prediction/usePrediction'
 
 export function TodayPage() {
@@ -8,6 +9,7 @@ export function TodayPage() {
     return (
       <div className="space-y-4">
         <h1 className="text-3xl font-bold">Demà millor</h1>
+        <DiaryCard />
         <p>Encara no hi ha dades. Fes el primer registre o carrega el pacient demo a Ajustos.</p>
         <Link className="underline" to="/ajustos">Anar a Ajustos</Link>
       </div>
@@ -15,6 +17,7 @@ export function TodayPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Avui</h1>
+      <DiaryCard />
       {[{ t: 'Avui', x: p.today }, { t: 'Demà', x: p.tomorrow }].map(({ t, x }) => (
         <section key={t} className="rounded-2xl border border-gray-200 p-5 dark:border-gray-800">
           <h2 className="text-lg font-semibold">{t}</h2>
