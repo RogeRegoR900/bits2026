@@ -41,6 +41,14 @@ Requisits tècnics del repte (cal complir-los tots):
 
 Es pot desenvolupar amb **dades sintètiques calibrades amb la literatura**, i explorar Floodlight Open i dades meteorològiques històriques.
 
+### Notes clau de la presentació (vegeu [docs/repte.md](docs/repte.md))
+
+- **El model prediu pseudobrots i mals dies de fatiga, no brots reals.** Si els símptomes duren més de 24 h, l'app ha d'avisar que pot ser un brot i derivar a l'equip clínic.
+- Cal afegir **hores de llum** i **primers freds** als factors.
+- Privacitat: s'hi demana **xifratge de les dades**.
+- La xifra estrella del cost ocult és el **cost assumit de la pròpia butxaca abans que arribi l'ajut**, que es pot agregar per a polítiques públiques.
+- L'organització dona un **dataset sintètic**: quan el tinguem, el fem servir per entrenar els pesos poblacionals.
+
 ## Funcionalitats de l'app
 
 | Funcionalitat | Requisit del repte |
