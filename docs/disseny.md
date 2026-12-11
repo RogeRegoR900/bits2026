@@ -81,7 +81,15 @@ Vista **Setmana**: títol amb el rang de dates, 7 càpsules que s'omplen segons 
 - Gràfic per hores: **banda només on cal** (variant B). La franja al voltant de la corba només apareix als trams on la incertesa és gran, amb més opacitat com més incert.
 - Setmana: **barres verticals amb bigoti i color d'estat**. La barra arriba al valor probable i es pinta verda, groga o vermella segons el dia; un bigoti fosc marca el mínim i el màxim. Els **dies passats** es veuen **apagats amb ratlles en diagonal** (com mostrar-ne el resultat real encara està per decidir).
 
-**«Què m'afecta ara»** (pesos oberts, variant C1): mostra l'efecte de **cada factor en aquest moment** (pes × valor actual), no el pes general. Al mig, la icona del factor; a l'esquerra, en verd, el que t'ajuda, amb el nom del pol positiu a la punta («Dormir bé») i un número **positiu** («+0,9»); a la dreta, en vermell, el que et pesa («Calor», «−1,2»). El número són punts d'energia sobre 10. Ordenat pel que més compta ara, i a sota el total. La comparació **tu i la majoria** (punt de la població contra punt personal) es reserva per a l'**informe del metge**.
+**«Què m'afecta ara»** (pesos oberts, variant C1): mostra l'efecte de **cada factor en aquest moment** (pes × valor actual), no el pes general. Al mig, la icona del factor; a l'esquerra, en verd, el que t'ajuda, amb el nom del pol positiu a la punta («Dormir bé») i un número **positiu** («+0,9»); a la dreta, en vermell, el que et pesa («Calor», «−1,2»). El número són punts d'energia sobre 10. Ordenat pel que més compta ara, i a sota el total. A Pronòstic, sota els 3 cercles de factors hi ha una **línia divisòria**; en lliscar cap avall apareix la llista completa de «Què m'afecta ara» (és l'única part de la pantalla que demana desplaçar-se). El text dels pols va sempre a les puntes (verd a l'esquerra, vermell a la dreta); la posició dels números està en proves (N1–N3).
+
+**Enllaç per a amics**: mostra **el mateix gràfic de Pronòstic**, però només del **dia que la persona tria compartir**, sense factors ni dades de salut. S'actualitza en **temps real** quan l'amic l'obre.
+
+**Diari**: calendari del mes amb cada dia pintat segons com va anar (verd, groc, vermell). Què es veu en entrar en un dia està en proves (D1 fitxa, D2 línia del dia, D3 previst i real).
+
+**Ajustos**: de moment hi van totes les opcions; l'ordre es decidirà més endavant.
+
+La comparació **tu i la majoria** (punt de la població contra punt personal) es reserva per a l'**informe del metge**.
 
 Idees aprovades per a més endavant: percentatge d'encert de la previsió com a gamificació; enllaç per a amics que segueix en temps real l'estat durant el període que la persona triï; notificació al vespre si demà ve un dia difícil, com a opció a Ajustos.
 
