@@ -19,7 +19,7 @@ L'EM és una malaltia crònica i imprevisible: fatiga, brots, problemes de visi�
 
 ## Estat
 
-🚧 En construcció durant la hackató. Les decisions de producte i tecnologia es documenten a [`AGENTS.md`](AGENTS.md).
+En construcció durant la hackató. Les decisions de producte i tecnologia es documenten a [`AGENTS.md`](AGENTS.md).
 
 ## Criteris del jurat
 

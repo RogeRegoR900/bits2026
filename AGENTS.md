@@ -10,6 +10,7 @@ Guia per a qualsevol agent de codi (Claude, Copilot, Cursor...) i per a l'equip 
 - El jurat valora **tecnologia** (dificultat, enginy, efecte wow) i **resolució del repte** (utilitat real).
 - Prioritat absoluta: **ha d'entrar pels ulls**. UI polida, animacions suaus, res que sembli una plantilla.
 - **Abans de tocar cap pantalla, llegiu [docs/disseny.md](docs/disseny.md)**: nom, colors, navegació i pantalla principal.
+- **Abans de tocar el model, llegiu [docs/model.md](docs/model.md)**: símptomes, factors amb la seva evidència i icones (`src/core/catalog.ts`).
 
 ## Usuaris i restriccions de disseny
 
@@ -118,6 +119,24 @@ scripts/          utilitats (check-model)
 - `npm run dev` → també accessible des del mòbil a la mateixa wifi (`server.host`).
 - Ajustos → **Carrega pacient demo**: 1 any de dades sintètiques en un toc.
 - Ajustos → codi QR per obrir l'app al mòbil.
+
+## Decisions
+
+| # | Decisió | Estat |
+|---|---------|-------|
+| 1 | Web app instal·lable (PWA), mobile-first, des de Chrome | Decidit |
+| 2 | Funcionalitats: vegeu la taula de dalt | Decidit |
+| 3 | Sense IA generativa; model interpretable de pesos oberts, substituïble | Decidit |
+| 4 | Rellotge intel·ligent simulat per a la demo | Decidit |
+| 5 | Equip de 3-4 persones, ~24 h | Decidit |
+| 6 | Vite + React + TS + Tailwind + Motion + Dexie + lucide-react | Decidit |
+| 7 | Dades al dispositiu; compartir amb l'estat dins de l'URL | Decidit |
+| 8 | Disseny: [docs/disseny.md](docs/disseny.md) i [docs/prototip/](docs/prototip/) | Decidit (falta la icona) |
+| 9 | Publicació: Cloudflare Workers via GitHub Actions a `clariana.aularibit.cat` | Decidit (falta el token) |
+| 10 | Nom de l'app: **Clariana** | Decidit |
+| 11 | Dades demo amb un toc a Ajustos | Decidit |
+| 12 | Model: base d'evidència a [docs/model.md](docs/model.md) | En curs |
+| 13 | Res d'emojis a la UI, al codi ni als documents | Decidit |
 
 ## Normes de treball
 

@@ -57,15 +57,28 @@ Accessibilitat (molta gent no distingeix el vermell del verd):
 
 ## Pantalla principal: Pronòstic
 
-És el que surt només obrir l'app.
+És el que surt només obrir l'app. Referència exacta: [prototip/Pronostic.dc.html](prototip/Pronostic.dc.html).
 
 1. **Selector a dalt**: **Avui · Demà · Setmana** (control segmentat).
-2. **Titular d'una línia** ("Tarda més pesada") i una pastilla amb el **millor moment** ("Millor: 9 – 12 h").
-3. **Corba d'energia per hores**: una forma verda que puja i baixa, amb la marca **"Ara"**. Sobre la corba hi ha **icones dels factors** a l'hora on actuen, pintades amb el color del seu estat (per exemple, un termòmetre vermell a la tarda).
-4. **Factors (diagnòstic)**: cercles amb una icona (calor, fred, son, estrès, activitat...) pintats amb el **color d'estat**, amb l'etiqueta a sota.
-5. **Recomanació de prevenció**: **una sola frase molt breu** a la part de baix, que diu què fer. Per exemple: *"Surt abans de les 12 h i beu aigua fresca."*
+2. **Titular d'una línia** ("Energia més baixa a la tarda") i una pastilla amb el **millor moment** ("Millor moment: 9 – 13 h").
+3. **Gràfic d'energia per hores**: corba verda amb la marca **"Ara"**.
+   - **Icones dels factors** sobre la corba, a l'hora on actuen, amb el color del seu estat. En tocar-les s'obre el seu detall.
+   - **Zoom** amb dos botons (+ i −): 6–24 h, 7–22 h (per defecte) i 9–15 h.
+   - **Capes** que s'activen i desactiven amb **4 pastilles de la mateixa mida en una graella**: Dia/nit (per defecte activada), Temperatura, Humitat i Marge d'incertesa.
+   - **Dia/nit**: franges blavoses amb **transició difuminada** a la sortida i la posta del sol (res de talls bruscos).
+4. **"Et convé"**: tres escales amb una bola que indica on et convé estar avui: **Fred – Calor**, **Estrès – Calma**, **Activitat – Repòs**.
+5. **Factors**: tres cercles amb icona i color d'estat. **En tocar-ne un** s'obre una targeta amb **"Per què?"** i **"Què pots fer:"**.
+6. **Recomanació de prevenció**: una sola frase a la part de baixa (quan no hi ha cap factor obert).
 
-Vista **Setmana**: 7 càpsules verticals que s'omplen segons l'energia de cada dia, amb la icona del factor principal a sobre.
+Vista **Setmana**: 7 càpsules verticals que s'omplen segons l'energia del dia, amb la icona del factor principal a sobre. **En tocar un dia s'obre aquell dia per hores.**
+
+## Textos
+
+- **Han d'entendre'ls tothom**: infants, adults i gent gran. Frases curtes i paraules comunes, sense deixar de ser precisos ("els canvis bruscos de temperatura poden augmentar el cansament").
+- **Genèrics**: no sabem els hàbits de la persona. **No recomanem activitats concretes** (fer la compra, quedar amb algú...). Recomanem **quan** estarà millor ("Fes les activitats que costen més esforç abans de les 13 h").
+- L'única excepció és l'activitat física, que sí que registrem.
+- **Res d'emojis**, ni a la UI ni al codi ni als documents. Les icones són de `lucide-react`.
+- To seriós i proper: ni alarmista ni infantil.
 
 ## Pendent
 

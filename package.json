@@ -13,6 +13,7 @@
   "dependencies": {
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "lucide-react": "^1.90.0",
     "lz-string": "^1.5.0",
     "motion": "^15.0.2",
     "qrcode.react": "^4.2.0",
