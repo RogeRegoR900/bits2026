@@ -9,6 +9,7 @@ Guia per a qualsevol agent de codi (Claude, Copilot, Cursor...) i per a l'equip 
 - Format: **web app instal·lable (PWA)** que funcioni a tots els dispositius.
 - El jurat valora **tecnologia** (dificultat, enginy, efecte wow) i **resolució del repte** (utilitat real).
 - Prioritat absoluta: **ha d'entrar pels ulls**. UI polida, animacions suaus, res que sembli una plantilla.
+- **Abans de tocar cap pantalla, llegiu [docs/disseny.md](docs/disseny.md)**: nom, colors, navegació i pantalla principal.
 
 ## Usuaris i restriccions de disseny
 

@@ -9,6 +9,7 @@
 		"not_found_handling": "single-page-application"
 	},
 	"workers_dev": true,
-	"preview_urls": true
-	// Quan tinguem nom: "routes": [{ "pattern": "<subdomini>.aularibit.cat", "custom_domain": true }]
+	"preview_urls": true,
+	// Subdomini propi i separat de la web d'AulariBIT: per eliminar-lo, esborreu el worker "dema-millor".
+	"routes": [{ "pattern": "clariana.aularibit.cat", "custom_domain": true }]
 }
