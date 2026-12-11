@@ -1,12 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { TriangleAlert } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
+import { db } from '../../core/db'
 import { endEpisode } from '../../core/diary/actions'
 import { hoursSince } from '../../core/diary/day'
-import { db } from '../../core/db'
+import { episodeLabel } from '../../core/diary/options'
 
 /**
- * Pseudobrot (Uhthoff) = menys de 24 h. Si un símptoma anotat porta més de 24 h en curs, pot ser un brot real:
- * fora de l'abast del model, l'app avisa i deriva a l'equip clínic. No és un diagnòstic.
+ * Pseudobrot (Uhthoff) = menys de 24 h. Si un símptoma anotat porta més de 24 h en curs, pot ser un brot:
+ * queda fora de l'abast del model, i l'app avisa i deriva a l'equip clínic. No és un diagnòstic.
  */
 export function LongSymptomAlert() {
   const open = useLiveQuery(() => db.episodes.filter((e) => !!e.ongoing).toArray()) ?? []
@@ -17,20 +20,23 @@ export function LongSymptomAlert() {
   }, [])
   const long = open.filter((e) => hoursSince(e.start, now) >= 24)
   if (!long.length) return null
+  const names = long.map((e) => (e.type === 'brot' ? 'els símptomes del brot' : episodeLabel(e.type).toLowerCase())).join(', ')
   return (
-    <section role="alert" className="space-y-3 rounded-3xl border-2 border-red-600 bg-red-50 p-5 text-red-950 dark:bg-red-950 dark:text-red-50">
-      <h2 className="text-xl font-bold">⚠️ Fa més de 24 hores</h2>
-      <p>
-        Portes més d'un dia amb {long.map((e) => (e.type === 'brot' ? 'els símptomes del brot' : e.type)).join(', ')}. Una pujada de calor passatgera no sol durar tant:
-        <strong> pot ser un brot</strong>. Contacta amb el teu equip clínic perquè ho valori. L'app no pot fer aquest diagnòstic.
+    <motion.section role="alert" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="mt-3.5 space-y-3 rounded-[22px] border-2 border-danger bg-danger-card p-4 text-ink">
+      <h2 className="flex items-center gap-2 text-lg text-danger">
+        <TriangleAlert size={22} strokeWidth={2.4} aria-hidden="true" />
+        Fa més de 24 hores
+      </h2>
+      <p className="text-[15px] leading-snug">
+        Portes més d’un dia amb {names}. Quan dura tant, <b>pot ser un brot</b>. Parla amb el teu equip clínic perquè ho miri. L’app no pot fer aquest diagnòstic.
       </p>
       <div className="flex flex-wrap gap-2">
         {long.map((e) => (
-          <button key={e.id} onClick={() => endEpisode(e.id!)} className="min-h-12 rounded-xl border-2 border-current px-4 font-semibold">
-            Ja m'ha passat: {e.type}
+          <button key={e.id} onClick={() => endEpisode(e.id!)} className="min-h-12 rounded-full bg-surface px-4 font-bold text-ink">
+            Ja m’ha passat: {episodeLabel(e.type).toLowerCase()}
           </button>
         ))}
       </div>
-    </section>
+    </motion.section>
   )
 }

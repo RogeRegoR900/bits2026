@@ -1,8 +1,44 @@
+@import '@fontsource/fredoka/500.css';
+@import '@fontsource/fredoka/600.css';
+@import '@fontsource/atkinson-hyperlegible-next/400.css';
+@import '@fontsource/atkinson-hyperlegible-next/600.css';
+@import '@fontsource/atkinson-hyperlegible-next/700.css';
 @import 'tailwindcss';
 
-/* Tokens provisionals: es substituiran pel sistema de disseny triat. */
+/* Clariana · tokens de docs/disseny.md. Qualsevol pantalla nova els ha de fer servir. */
 @theme {
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fredoka', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+
+  --color-bg: #f3f7f2;
+  --color-surface: #ffffff;
+  --color-ink: #14301f;
+  --color-muted: #4f6b5a;
+  --color-primary: #2f7a4f;
+  --color-primary-soft: #d5eedc;
+
+  /* Semàfor: el color mai va sol (sempre icona + etiqueta). */
+  --color-good: #1f7a45;
+  --color-good-soft: #d5eedc;
+  --color-warn: #8a6100;
+  --color-warn-soft: #fcefc4;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fadbd8;
+
+  /* Valors exactes del prototip (docs/prototip/Pronostic.dc.html). */
+  --color-good-card: #e6f4ea;
+  --color-warn-card: #fdf5dc;
+  --color-warn-ring: #d9a21b;
+  --color-danger-card: #fce9e7;
+  --color-track: #e1ece3;
+  --color-line: #d9e5dc;
+  --color-night: #dce3f3;
+  --color-weather: #3d6fb6;
+  --color-humidity: #bcd3ef;
+
+  --radius-card: 1.5rem;
+  --shadow-soft: 0 1px 3px rgb(20 48 31 / 0.08);
+  --shadow-nav: 0 -4px 20px rgb(20 48 31 / 0.06);
 }
 
 :root {
@@ -14,5 +50,13 @@ html {
 }
 
 body {
-  @apply bg-white text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100;
+  @apply bg-bg text-ink antialiased;
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
 }

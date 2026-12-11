@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../core/db'
+import { episodeLabel } from '../../core/diary/options'
 import { addDays, isoDay } from '../../core/predictor/features'
 import { FEATURE_LABELS } from '../../core/predictor/labels'
 import { FEATURES } from '../../core/predictor/types'
@@ -25,7 +26,7 @@ export function ReportPage() {
         <h2 className="font-semibold">Episodis ({episodes.length})</h2>
         <ul className="text-sm">
           {episodes.map((e) => (
-            <li key={e.id}>{e.start.slice(0, 10)} · {e.type} · intensitat {e.intensity}{e.note ? ` · ${e.note}` : ''}</li>
+            <li key={e.id}>{e.start.slice(0, 10)} · {episodeLabel(e.type)} · intensitat {e.intensity}{e.note ? ` · ${e.note}` : ''}</li>
           ))}
         </ul>
       </section>

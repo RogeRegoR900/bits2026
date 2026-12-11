@@ -11,6 +11,8 @@
     "check-model": "tsx scripts/check-model.ts"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource/fredoka": "^5.3.1",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "lucide-react": "^1.90.0",

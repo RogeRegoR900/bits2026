@@ -8,17 +8,19 @@ export interface HourEnergy {
 }
 
 /**
- * Corba d'energia horària per a demà: parteix del risc del dia i la modula amb el ritme
- * típic de la fatiga en EM (millor al matí, pitjor a la tarda) i amb la calor de cada hora.
+ * Corba d'energia horària: parteix del risc del dia i la modula amb el ritme típic de la fatiga
+ * en EM (millor al matí, pitjor a mitja tarda, una mica millor al vespre) i amb la calor de cada hora.
+ * El ritme és continu perquè la corba no faci esglaons.
  */
-export function energyCurve(dayRisk: number, hours: WeatherHour[]): HourEnergy[] {
+const circadian = (h: number) => 0.1 - 0.22 * Math.exp(-((h - 16) ** 2) / (2 * 2.5 ** 2))
+
+export function energyCurve(dayRisk: number, hours: WeatherHour[], from = 7, to = 22): HourEnergy[] {
   const byHour = new Map(hours.map((h) => [Number(h.hour.slice(11, 13)), h]))
-  return Array.from({ length: 16 }, (_, i) => {
-    const hour = i + 7
-    const circadian = hour < 13 ? 0.1 : hour < 18 ? -0.12 : -0.05
-    const temp = byHour.get(hour)?.temp
+  return Array.from({ length: to - from + 1 }, (_, i) => {
+    const hour = i + from
+    const temp = byHour.get(hour % 24)?.temp
     const heat = temp !== undefined && temp > 27 ? -(temp - 27) * 0.04 : 0
-    const energy = Math.max(0, Math.min(1, 1 - dayRisk + circadian + heat))
+    const energy = Math.max(0, Math.min(1, 1 - dayRisk + circadian(hour) + heat))
     return { hour, energy, reason: heat < -0.08 ? `Calor (${Math.round(temp!)} °C)` : undefined }
   })
 }
