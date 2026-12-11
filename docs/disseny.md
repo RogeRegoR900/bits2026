@@ -77,6 +77,14 @@ Accessibilitat (molta gent no distingeix el vermell del verd):
 
 Vista **Setmana**: títol amb el rang de dates, 7 càpsules que s'omplen segons l'energia del dia i la icona del factor principal a sobre. **En tocar un dia s'obre aquell dia per hores.**
 
+**Incertesa** (decidit, proves a l'artefacte «Clariana · proves d'incertesa»):
+- Gràfic per hores: **banda només on cal** (variant B). La franja al voltant de la corba només apareix als trams on la incertesa és gran, amb més opacitat com més incert.
+- Setmana: **barres verticals amb bigoti i color d'estat**. La barra arriba al valor probable i es pinta verda, groga o vermella segons el dia; un bigoti fosc marca el mínim i el màxim. Els **dies passats** es veuen **apagats amb ratlles en diagonal** (com mostrar-ne el resultat real encara està per decidir).
+
+**«Què m'afecta»** (pesos oberts): **barres a banda i banda** (P1). Al mig, la icona del factor; a l'esquerra, en verd, el que t'ajuda; a la dreta, en vermell, el que et pesa; ordenat per importància. Encara falta decidir com s'hi integren els contraris de cada factor (proves C1–C3 a l'artefacte «Clariana · setmana i pesos»). La comparació **tu i la majoria** (punt de la població contra punt personal) es reserva per a l'**informe del metge**.
+
+Idees aprovades per a més endavant: percentatge d'encert de la previsió com a gamificació; enllaç per a amics que segueix en temps real l'estat durant el període que la persona triï; notificació al vespre si demà ve un dia difícil, com a opció a Ajustos.
+
 Capes descartades: **Humitat** (no hi ha evidència que afecti prou) i **Plans** (no coneixem l'agenda de la persona).
 
 ## Textos
