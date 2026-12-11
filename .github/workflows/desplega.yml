@@ -42,11 +42,12 @@ jobs:
         if: steps.secret.outputs.hi_es == 'si' && github.ref == 'refs/heads/main'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy | tee -a "$GITHUB_STEP_SUMMARY"
+        run: set -o pipefail; npx wrangler deploy | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publica una versió de prova de la branca
         if: steps.secret.outputs.hi_es == 'si' && github.ref != 'refs/heads/main'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
+          set -o pipefail
           alias=$(echo "${GITHUB_REF_NAME}" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-' '-' | cut -c1-40 | sed 's/-*$//')
           npx wrangler versions upload --preview-alias "$alias" | tee -a "$GITHUB_STEP_SUMMARY"
