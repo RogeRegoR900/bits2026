@@ -58,19 +58,26 @@ Accessibilitat (molta gent no distingeix el vermell del verd):
 ## Pantalla principal: Pronòstic
 
 És el que surt només obrir l'app. Referència exacta: [prototip/Pronostic.dc.html](prototip/Pronostic.dc.html).
+**Tot ha de cabre en una sola pantalla de mòbil, sense desplaçar-se cap avall.**
 
 1. **Selector a dalt**: **Avui · Demà · Setmana** (control segmentat).
-2. **Titular d'una línia** ("Energia més baixa a la tarda") i una pastilla amb el **millor moment** ("Millor moment: 9 – 13 h").
-3. **Gràfic d'energia per hores**: corba verda amb la marca **"Ara"**.
-   - **Icones dels factors** sobre la corba, a l'hora on actuen, amb el color del seu estat. En tocar-les s'obre el seu detall.
-   - **Zoom** amb dos botons (+ i −): 6–24 h, 7–22 h (per defecte) i 9–15 h.
-   - **Capes** que s'activen i desactiven amb **4 pastilles de la mateixa mida en una graella**: Dia/nit (per defecte activada), Temperatura, Humitat i Marge d'incertesa.
-   - **Dia/nit**: franges blavoses amb **transició difuminada** a la sortida i la posta del sol (res de talls bruscos).
-4. **"Et convé"**: tres escales amb una bola que indica on et convé estar avui: **Fred – Calor**, **Estrès – Calma**, **Activitat – Repòs**.
-5. **Factors**: tres cercles amb icona i color d'estat. **En tocar-ne un** s'obre una targeta amb **"Per què?"** i **"Què pots fer:"**.
-6. **Recomanació de prevenció**: una sola frase a la part de baixa (quan no hi ha cap factor obert).
+2. **Data** com a títol ("Dijous, 11 de desembre") i, a la mateixa línia, la pastilla del **millor moment** ("Millor: 9 – 13 h").
+3. **Capes** just a sota, **abans del gràfic**: 4 pastilles de la mateixa mida en una graella. Són Dia/nit (activada per defecte), Temperatura, Canvis bruscos i Marge d'incertesa.
+4. **Gràfic d'energia per hores** (per defecte, de 6 a 24 h):
+   - Corba verda amb l'àrea a sota.
+   - **Ara**: línia vertical fosca, un punt sobre la corba i una etiqueta amb l'hora ("Ara · 11:30"). Ha de destacar.
+   - **Hores**: números ben llegibles (14 px, en negreta) amb **línies verticals discontínues** a cada marca (cada 3 h; cada hora quan s'amplia).
+   - **Dia/nit**: franges blavoses de nit, amb una **vora difuminada** a la sortida i la posta del sol, i una **icona de sol o lluna** de fons, suau, a cada zona.
+   - **Temperatura** i **Canvis bruscos**: dades **normalitzades** a l'alçada del gràfic i dibuixades **per sobre** de la corba, semitransparents. La temperatura és una línia blava amb la màxima i la mínima. Els canvis bruscos són barres taronges amb una etiqueta ("−7° en 3 h").
+   - **Icones dels factors** sobre la corba, a l'hora on actuen. En tocar-les s'obre el detall.
+   - **Zoom amb els dits** (pessigar) o doble toc. Sense botons + i − dins del gràfic. Quan està ampliat, a sota apareix **"Veure el dia sencer"**.
+5. **"Et convé"**: tres escales amb una bola que indica on et convé estar: **Fred – Calor**, **Estrès – Calma**, **Activitat – Repòs**.
+6. **Factors**: tres cercles amb icona i color d'estat. **En tocar-ne un**, la seva targeta **"Per què?" / "Què pots fer:"** ocupa el lloc de "Et convé" (així no cal desplaçar-se).
+7. **Recomanació de prevenció**: una frase a la part de baix.
 
-Vista **Setmana**: 7 càpsules verticals que s'omplen segons l'energia del dia, amb la icona del factor principal a sobre. **En tocar un dia s'obre aquell dia per hores.**
+Vista **Setmana**: títol amb el rang de dates, 7 càpsules que s'omplen segons l'energia del dia i la icona del factor principal a sobre. **En tocar un dia s'obre aquell dia per hores.**
+
+Capes descartades: **Humitat** (no hi ha evidència que afecti prou) i **Plans** (no coneixem l'agenda de la persona).
 
 ## Textos
 
