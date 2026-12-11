@@ -41,7 +41,7 @@ export function Layout() {
       <HeaderSlotCtx.Provider value={slot}>
         <QuickProvider>
           <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
-            <header className="sticky top-0 z-30 flex h-[88px] items-center justify-between gap-2.5 bg-bg px-5 pt-[calc(env(safe-area-inset-top)+20px)] box-content">
+            <header className="sticky top-0 z-30 flex h-[calc(88px+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2.5 bg-bg px-5 pt-[calc(env(safe-area-inset-top)+20px)]">
               <Link to="/ajustos" aria-label="Configuració" className={roundBtn}>
                 <SlidersHorizontal size={24} strokeWidth={2} aria-hidden="true" />
               </Link>

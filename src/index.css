@@ -32,9 +32,12 @@
   --color-danger-card: #fce9e7;
   --color-track: #e1ece3;
   --color-line: #d9e5dc;
-  --color-night: #dce3f3;
+  --color-night: #e3e9f6;
+  --color-night-edge: #afbce0;
   --color-weather: #3d6fb6;
-  --color-humidity: #bcd3ef;
+  --color-change: #e08a1e;
+  --color-change-ink: #9a5b00;
+  --color-tick: #c9d6cd;
 
   --radius-card: 1.5rem;
   --shadow-soft: 0 1px 3px rgb(20 48 31 / 0.08);

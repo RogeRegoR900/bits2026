@@ -100,18 +100,6 @@ export function bestWindow(curve: HourEnergy[]) {
   return { from: a, to: b + 1, label: `${hh(a)} – ${hh(b + 1)} h` }
 }
 
-const avg = (curve: HourEnergy[], from: number, to: number) => {
-  const xs = curve.filter((c) => c.hour >= from && c.hour <= to).map((c) => c.energy)
-  return xs.reduce((s, x) => s + x, 0) / (xs.length || 1)
-}
-
-export function headline(risk: number, curve: HourEnergy[]) {
-  if (risk >= 0.55) return 'Dia per anar amb calma'
-  if (avg(curve, 14, 20) < avg(curve, 8, 13) - 0.12) return 'Energia més baixa a la tarda'
-  if (risk < 0.3) return 'Dia estable'
-  return 'Energia moderada'
-}
-
 export function tip(risk: number, win: { from: number; to: number }) {
   const when = win.from <= 9 ? `abans de les ${hh(win.to)} h` : `entre les ${hh(win.from)} i les ${hh(win.to)} h`
   if (risk < 0.3) return `Bon dia per a les activitats que demanen més energia, sobretot ${when}.`
@@ -136,3 +124,21 @@ export function suitability(p: Prediction) {
 export const WEEKDAY = ['Dg', 'Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds']
 export const WEEKDAY_LONG = ['Diumenge', 'Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Divendres', 'Dissabte']
 export const dayOf = (date: string) => new Date(date + 'T12:00')
+
+const MONTHS = ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre']
+/** "de desembre", però "d’abril", "d’agost", "d’octubre". */
+const ofMonth = (m: number) => (/^[aeiou]/.test(MONTHS[m]) ? `d’${MONTHS[m]}` : `de ${MONTHS[m]}`)
+
+/** "Dijous, 11 de desembre" */
+export function longDate(date: string) {
+  const d = dayOf(date)
+  return `${WEEKDAY_LONG[d.getDay()]}, ${d.getDate()} ${ofMonth(d.getMonth())}`
+}
+
+/** "11 – 17 de desembre", o "28 de novembre – 4 de desembre" si canvia de mes. */
+export function dateRange(from: string, to: string) {
+  const a = dayOf(from)
+  const b = dayOf(to)
+  if (a.getMonth() === b.getMonth()) return `${a.getDate()} – ${b.getDate()} ${ofMonth(b.getMonth())}`
+  return `${a.getDate()} ${ofMonth(a.getMonth())} – ${b.getDate()} ${ofMonth(b.getMonth())}`
+}

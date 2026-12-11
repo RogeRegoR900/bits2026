@@ -1,4 +1,4 @@
-import { BatteryLow, Check, CloudLightning, Frown, Meh, Minus, Moon, PersonStanding, Plus, Smile, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Check, Frown, Meh, Minus, Plus, Smile, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { SYMPTOMS } from '../../core/catalog'
@@ -19,13 +19,8 @@ import {
 } from '../../core/diary/options'
 import { LevelBars } from '../../ui/LevelBars'
 import { Sheet } from '../../ui/Sheet'
+import { HUB, type SheetKind, type SheetState } from './hub'
 
-export type SheetKind = 'hub' | 'sleep' | 'activity' | 'stress' | 'fatigue' | 'symptom' | 'relapse'
-export interface SheetState {
-  kind: SheetKind
-  /** Per a estrès i fatiga: anotació d'un moment o resum de tot el dia (abans d'anar a dormir). */
-  scope?: 'moment' | 'dia'
-}
 
 const TITLES: Record<SheetKind, string> = {
   hub: 'Com estàs?',
@@ -96,12 +91,6 @@ export function QuickSheet({ state, date, onClose, onOpen }: { state: SheetState
   )
 }
 
-export const HUB: { state: SheetState; icon: LucideIcon; title: string; hint: string }[] = [
-  { state: { kind: 'sleep' }, icon: Moon, title: 'Son', hint: 'Quan et lleves' },
-  { state: { kind: 'fatigue' }, icon: BatteryLow, title: 'Fatiga', hint: 'Com et trobes' },
-  { state: { kind: 'stress' }, icon: CloudLightning, title: 'Estrès', hint: 'Ara o del dia' },
-  { state: { kind: 'activity' }, icon: PersonStanding, title: 'Activitat', hint: 'Què has fet' },
-]
 
 /** "Com estic": punt d'entrada a les quatre anotacions del dia. */
 function Hub({ onPick }: { onPick: (s: SheetState) => void }) {

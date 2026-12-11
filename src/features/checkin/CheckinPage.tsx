@@ -13,7 +13,7 @@ import { useDiary, useStreak } from '../../core/diary/useDiary'
 import { addDays } from '../../core/predictor/features'
 import { Flame } from '../../ui/Flame'
 import { LongSymptomAlert } from './LongSymptomAlert'
-import { HUB } from './QuickSheets'
+import { HUB } from './hub'
 
 interface TimelineItem {
   key: string
