@@ -282,9 +282,9 @@ export function WatchPicker() {
   )
 }
 
-const AVATAR: Record<string, string> = { marta: 'bg-warn-soft text-warn', jordi: 'bg-night text-weather', nuria: 'bg-primary-soft text-primary' }
+const AVATAR: Record<string, string> = { marta: 'bg-warn-soft text-warn', jordi: 'bg-night text-weather', nuria: 'bg-primary-soft text-primary', laia: 'bg-ink text-surface' }
 
-/** Els 3 perfils demo com a targetes grans. En tocar-ne un, es genera un any de dades. */
+/** Els perfils demo com a targetes grans. En tocar-ne un, es genera un any de dades. */
 export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
   const { demo } = usePrefs()
   const [busy, setBusy] = useState<string | null>(null)

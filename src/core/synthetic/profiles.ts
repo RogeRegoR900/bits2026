@@ -9,6 +9,8 @@ import type { SymptomKey } from '../catalog'
  * - Marta: la calor la tomba (el cas típic d'Uhthoff, 58 %).
  * - Jordi: el fred i els canvis bruscos (el 13 % només fred).
  * - Núria: ELA, molta dependència i molta despesa: el cost ocult en estat pur.
+ * - Laia: la demo completa. Li afecta tot el clima i té de tot: brots, els vuit símptomes,
+ *   despeses de totes les categories i ajuts en tots els estats.
  */
 export interface DemoProfile {
   id: string
@@ -124,6 +126,44 @@ export const PROFILES: DemoProfile[] = [
       { kind: 'discapacitat', name: 'Reconeixement del grau de discapacitat', amount: 0, period: 'once', status: 'concedit', covers: [], appliedDaysAgo: 330, resolvedDaysAgo: 250 },
     ],
     relapses: 0,
+  },
+  {
+    id: 'laia',
+    name: 'Laia',
+    age: 45,
+    condition: 'EM',
+    sensitivity: ['heat', 'cold', 'swings', 'humid'],
+    city: { name: 'Tarragona', lat: 41.12, lon: 1.25 },
+    wearable: 'apple',
+    truth: { tempMax: 0.8, coldMin: 0.4, tempDelta24h: 0.4, humidity: 0.3, sleepHours: -0.6, stress: 0.5 },
+    bias: -1,
+    symptoms: ['fatigue', 'weakness', 'gait', 'cognition', 'vision', 'pain', 'tingling', 'mood'],
+    recurring: [
+      { amount: 40, category: 'terapia', every: 'week', note: 'Fisioteràpia', startDaysAgo: 364 },
+      { amount: 55, category: 'medicacio', every: 'month', note: 'Copagament de medicació', startDaysAgo: 364 },
+      { amount: 35, category: 'transport', every: 'month', note: 'Aparcament i tren a l’hospital', startDaysAgo: 360 },
+      { amount: 48, category: 'cuidador', every: 'week', note: 'Ajuda a casa, 4 h', startDaysAgo: 210 },
+    ],
+    once: [
+      { daysAgo: 345, amount: 220, category: 'material', note: 'Armilla i mocador refrigerants' },
+      { daysAgo: 290, amount: 890, category: 'casa', note: 'Aire condicionat al dormitori' },
+      { daysAgo: 215, amount: 140, category: 'altres', note: 'Informe mèdic privat' },
+      { daysAgo: 160, amount: 1480, category: 'casa', note: 'Plat de dutxa i barres al bany' },
+      { daysAgo: 95, amount: 310, category: 'material', note: 'Bastó plegable i plantilles' },
+      { daysAgo: 50, amount: 180, category: 'terapia', note: 'Psicòloga, 3 sessions' },
+      { daysAgo: 12, amount: 75, category: 'altres', note: 'Manta elèctrica' },
+    ],
+    careHoursBadDay: 3,
+    aids: [
+      { kind: 'discapacitat', name: 'Reconeixement del grau de discapacitat', amount: 0, period: 'once', status: 'concedit', covers: [], appliedDaysAgo: 355, resolvedDaysAgo: 190 },
+      { kind: 'entitat', name: 'Ajuts d’entitats (FEM i altres)', amount: 80, period: 'month', status: 'concedit', covers: ['terapia'], appliedDaysAgo: 300, resolvedDaysAgo: 250, payInDays: -220 },
+      { kind: 'pua', name: 'Ajuts d’atenció social a persones amb discapacitat (PUA)', amount: 600, period: 'once', status: 'concedit', covers: ['material'], appliedDaysAgo: 170, resolvedDaysAgo: 30, payInDays: 20 },
+      { kind: 'habitatge', name: 'Subvencions per adaptar l’interior de l’habitatge', amount: 1200, period: 'once', status: 'pendent', covers: ['casa'], appliedDaysAgo: 150 },
+      { kind: 'dependencia', name: 'Prestació per dependència', amount: 290, period: 'month', status: 'pendent', covers: ['cures', 'cuidador'], appliedDaysAgo: 200, retroactive: true },
+      { kind: 'incapacitat', name: 'Incapacitat permanent', amount: 850, period: 'month', status: 'denegat', covers: ['feina'], appliedDaysAgo: 320, resolvedDaysAgo: 110 },
+      { kind: 'matricula', name: 'Matrícula gratuïta a la universitat', amount: 1100, period: 'once', status: 'preparant', covers: ['altres'], docs: ['dni'] },
+    ],
+    relapses: 2,
   },
 ]
 
