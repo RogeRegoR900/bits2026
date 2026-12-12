@@ -70,16 +70,16 @@ export function parseStress(text: string): 2 | 5 | 8 | undefined {
   return n <= 3 ? 2 : n <= 6 ? 5 : 8
 }
 
-/** Fatiga del 0 al 10, en número o en paraules. */
+/** Fatiga de l’1 al 10, en número o en paraules. */
 export function parseFatigue(text: string): number | undefined {
   const t = normalize(text)
-  if (has(t, 'gens', 'cap', 'res')) return 0
+  if (has(t, 'gens', 'cap', 'res')) return 1
   if (has(t, 'extrem', 'extrema', 'esgotat', 'esgotada', 'rebentat', 'rebentada', 'moltíssim', 'moltíssima')) return 9
   if (has(t, 'una mica', 'poc', 'poca')) return 3
   if (has(t, 'normal', 'regular', 'mitjana')) return 5
   if (has(t, 'molt', 'molta', 'bastant', 'força')) return 7
   const n = parseNumber(t)
-  return n !== undefined && n <= 10 ? Math.round(n) : undefined
+  return n !== undefined && n <= 10 ? Math.max(1, Math.round(n)) : undefined
 }
 
 /** «Sí, desa-ho» / «no». undefined si no és clar. */

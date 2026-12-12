@@ -21,7 +21,7 @@ import { POP, TAP, TAP_ROUND } from '../../ui/motion'
 
 /**
  * «Com estic»: el registre del dia en una sola pantalla i amb valors ja posats.
- * Son (del rellotge si n'hi ha), fatiga 0-10, estrès en 3 opcions i minuts d'activitat.
+ * Son (del rellotge si n'hi ha), fatiga de l’1 al 10, estrès en 3 opcions i minuts d'activitat.
  * Si tot és com proposa l'app, n'hi ha prou amb un toc a «Desa».
  * Quan el demana el Pronòstic en lloc del gràfic (`asked`), la fatiga surt sense triar (perquè la dada sigui d'ara) i
  * es pot ometre. El son es pregunta un sol cop al dia i els minuts, al primer registre si no hi són; després,
@@ -66,7 +66,7 @@ async function loadPastDay(date: string): Promise<Defaults> {
   return {
     sleep: s.sleep?.hours ?? own?.sleepHours ?? DEFAULT_SLEEP_HOURS,
     fromWatch: false,
-    fatigue: Math.round(s.fatigue?.peak ?? last?.fatigue ?? 3),
+    fatigue: Math.max(1, Math.round(s.fatigue?.peak ?? last?.fatigue ?? 3)),
     stress: stress === undefined ? 5 : nearest(STRESS.map((x) => x.value), stress),
     minutes: nearest(MINUTES, minutes),
     logged: { sleep: s.sleep?.hours, fatigue: s.fatigue?.peak, stress: s.stress?.value, minutes: s.activity.sessions ? minutes : -1 },
@@ -94,7 +94,7 @@ async function loadDefaults(date: string): Promise<Defaults> {
   return {
     sleep: loggedSleep ?? DEFAULT_SLEEP_HOURS,
     fromWatch: false,
-    fatigue: Math.round(latest('fatigue') ?? last?.fatigue ?? 3),
+    fatigue: Math.max(1, Math.round(latest('fatigue') ?? last?.fatigue ?? 3)),
     stress: stress === undefined ? 5 : nearest(STRESS.map((s) => s.value), stress),
     minutes: nearest(MINUTES, minutes),
     logged: { sleep: loggedSleep, minutes, state: latest('fatigue') !== undefined },
@@ -185,8 +185,8 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
     }
     const steps: { key: Exclude<Step, 'confirm'>; q: string; parse: (t: string) => number | undefined; set: (n: number) => void }[] = [
       { key: 'sleep', q: `${ask.sleep} Ara posa ${fmtHours(v.sleep)}.`, parse: (t) => { const n = parseNumber(t); return n !== undefined && n <= 14 ? Math.round(n * 2) / 2 : undefined }, set: (n) => setSleep((v.sleep = n)) },
-      { key: 'fatigue', q: `${ask.fatigue} Del 0 al 10.`, parse: parseFatigue, set: (n) => { told = true; setFatigue((v.fatigue = n)) } },
-      { key: 'stress', q: `${ask.stress} Calma, normal o molt?`, parse: parseStress, set: (n) => setStress((v.stress = n)) },
+      { key: 'fatigue', q: `${ask.fatigue} De l’1 al 10.`, parse: parseFatigue, set: (n) => { told = true; setFatigue((v.fatigue = n)) } },
+      { key: 'stress', q: `${ask.stress} Calma, normal o estrès?`, parse: parseStress, set: (n) => setStress((v.stress = n)) },
       { key: 'minutes', q: ask.minutes, parse: (t) => { const m = parseMinutes(t); return m === undefined ? undefined : nearest(MINUTES, m) }, set: (n) => setMinutes((v.minutes = n)) },
     ]
     try {
@@ -314,10 +314,10 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
 
       <Part on={step === 'fatigue'}>
       <Q>{ask.fatigue}</Q>
-      {/* 6 per fila si hi caben amb 48 px cadascun; amb text gran o mòbil estret, 4. En rem perquè segueixi la mida del text. */}
+      {/* Dues files de 5, de l’1 al 10. */}
       <div className="@container">
-        <div role="radiogroup" aria-label="Fatiga de 0 a 10" className="grid grid-cols-4 gap-2 @min-[20.5rem]:grid-cols-6">
-          {Array.from({ length: 11 }, (_, v) => {
+        <div role="radiogroup" aria-label="Fatiga de l’1 al 10" className="grid grid-cols-5 gap-2">
+          {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => {
             const on = fatigue === v
             const tone = fatigueTone(v)
             return (
