@@ -378,8 +378,9 @@ export function ReportPage() {
           <button
             onClick={() => setPicking(true)}
             aria-label="Crea el PDF de l’informe"
-            className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft"
+            className="flex h-12 items-center gap-1.5 rounded-full bg-surface px-4 text-body font-bold text-ink shadow-soft"
           >
+            PDF
             <FileText size={22} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>
