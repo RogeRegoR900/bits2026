@@ -168,9 +168,9 @@ function FactorSheet({ f, points, onClose }: { f?: ShownFactor; points?: number;
 /** «Què m'afecta ara»: cada factor, el que t'ajuda a l'esquerra (verd) i el que et pesa a la dreta (vermell). */
 function Affects({ p, hours, best, onPick }: { p: Prediction; hours: WeatherHour[]; best: string; onPick: (f: ShownFactor, points: number) => void }) {
   const rows = contributions(p)
-    .filter((c) => Math.abs(c.points) >= 0.5)
+    .filter((c) => Math.abs(c.points) >= 1)
     .sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
-    .slice(0, 8)
+    .slice(0, 6)
   const max = Math.max(4, ...rows.map((r) => Math.abs(r.points)))
   return (
     <section aria-labelledby="affects" className="mt-6">

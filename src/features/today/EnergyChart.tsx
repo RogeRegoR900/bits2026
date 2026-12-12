@@ -384,7 +384,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
           markers.map(({ f, i, x }, k) => {
             const c = STATUS[f.status]
             const Icon = factorByKey[f.key].icon
-            const y = clamp(ey(xToHour(x)) - 30, TOP, BOT - 20)
+            const cy = ey(xToHour(x))
+            const y = cy - 30 < TOP + 6 ? Math.min(BOT - 22, cy + 32) : cy - 30
             return (
               <motion.button
                 key={f.key}
