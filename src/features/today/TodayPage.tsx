@@ -12,7 +12,7 @@ import { factorByKey, symptomByKey, type SymptomKey } from '../../core/catalog'
 import { db, type WeatherHour } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { usePrefs } from '../../core/prefs/prefs'
-import { addDays, bandOf, contributionsAt, energyAt, energyCurve, marginAt, nowcast, wellbeing, type EpisodePattern, type Nowcast, type Prediction } from '../../core/predictor'
+import { addDays, bandOf, contributionsAt, energyAt, energyCurve, fatigueScore, marginAt, nowcast, wellbeing, type EpisodePattern, type Nowcast, type Prediction } from '../../core/predictor'
 import type { OpenWeights } from '../../core/predictor/types'
 import { BAND_COLOR, Gauge } from '../../ui/Gauge'
 import { Leaves } from '../../ui/Leaves'
@@ -28,6 +28,9 @@ import { EnergyChart, type Mark, type Point } from './EnergyChart'
 import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, dayOf, explainFactor, longDate, topFactors, type ShownFactor } from './forecast'
 import { useLayers } from './layers'
 import { GLIDE, TAP } from '../../ui/motion'
+import { HeaderTabs } from '../../ui/HeaderTabs'
+import { dayScore } from '../diary/data'
+import { episodesOnDay } from '../../core/diary/summary'
 
 type View = 'avui' | 'dema' | 'setmana'
 const TABS: { key: View; label: string }[] = [
@@ -358,7 +361,7 @@ function usePast(date: string) {
   const eps = useLiveQuery(() => db.episodes.where('start').startsWith(date).toArray(), [date]) ?? []
   const checks: Point[] = entries
     .filter((e) => e.kind === 'fatigue' && !e.retro)
-    .map((e) => ({ hour: Number(e.at.slice(11, 13)) + Number(e.at.slice(14, 16)) / 60, energy: 1 - e.value / 10 }))
+    .map((e) => ({ hour: Number(e.at.slice(11, 13)) + Number(e.at.slice(14, 16)) / 60, energy: fatigueScore(e.value) / 100 }))
   const episodes: Mark[] = eps.map((e) => ({
     id: e.id!,
     hour: Number(e.start.slice(11, 13)) + Number(e.start.slice(14, 16)) / 60,
@@ -450,6 +453,7 @@ function WeekView({ week, pattern, onOpen, onScore }: { week: { date: string; pr
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const weather = useLiveQuery(() => db.weather.where('hour').between(monday, addDays(monday, 8)).toArray(), [monday]) ?? NO_HOURS
   const checkins = useLiveQuery(() => db.checkins.where('date').between(monday, sunday, true, true).toArray(), [monday, sunday]) ?? []
+  const allEps = useLiveQuery(() => db.episodes.toArray(), []) ?? []
   const { checks, eps: todayEps } = usePast(today)
   const clockNow = useNow()
   const nowHour = clockNow.getHours() + clockNow.getMinutes() / 60
@@ -461,7 +465,7 @@ function WeekView({ week, pattern, onOpen, onScore }: { week: { date: string; pr
     // Avui, la mateixa corba corregida que es veu a «Avui».
     const score = base && wellbeing(date === today ? nowcast(base, date, todayEps, checks, pattern, nowHour >= 6 ? nowHour : undefined).curve : base)
     const real = checkins.find((c) => c.date === date)
-    const pastScore = real ? Math.round(100 - real.fatigue * 8) : undefined
+    const pastScore = real ? dayScore(real, episodesOnDay(date, allEps, today)) : undefined
     const ahead = Math.max(0, (Date.parse(date) - Date.parse(today)) / 86_400_000)
     const m = pred ? Math.round(marginAt(pred.confidence, ahead * 24) * 100) : 0
     const top = pred ? [...pred.factors].sort((a, b) => b.impact - a.impact)[0] : undefined
@@ -609,22 +613,6 @@ function WeekRecap({ title, monday, today, rows }: { title: string; monday: stri
   )
 }
 
-function PeriodTabs({ view, onPick }: { view: View; onPick: (v: View) => void }) {
-  return (
-    <div role="tablist" aria-label="Període" className="flex gap-0.5 rounded-card bg-track p-1">
-      {TABS.map((t) => {
-        const on = t.key === view
-        return (
-          <button key={t.key} role="tab" aria-selected={on} onClick={() => onPick(t.key)} className={`relative min-h-10 rounded-card px-3 text-caption font-bold ${on ? 'text-ink' : 'text-muted'}`}>
-            {on && <motion.span layoutId="period-pill" className="absolute inset-0 rounded-seg bg-surface shadow-soft" transition={GLIDE} />}
-            <span className="relative">{t.label}</span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
 /** El número de dalt: valor, què representa i, si s'ha triat una hora, com tornar a ara. */
 type Score = (n: number, caption: string, reset?: () => void) => void
 
@@ -646,7 +634,7 @@ export function TodayPage() {
 
   const header = (
     <HeaderCenter>
-      <PeriodTabs view={view} onPick={pick} />
+      <HeaderTabs label="Període" tabs={TABS} value={view} onPick={pick} />
     </HeaderCenter>
   )
   if (!p) return header

@@ -87,7 +87,7 @@ async function due(kind: NotifyKind, now: Date, today: string): Promise<NotifyMe
       if (h < 19 || h >= 21.5) return null
       const f = await forecast(today)
       if (!f || bandOf(f.tomorrow) !== 'bad') return null
-      return { title: 'Demà pot costar més', body: `Benestar previst: ${f.tomorrow}. Deixa per a un altre dia el que pugui esperar.`, url: '/' }
+      return { title: 'Demà pot ser un dia difícil', body: `Benestar previst: ${f.tomorrow}. Deixa per a un altre dia el que pugui esperar.`, url: '/' }
     }
     case 'streak': {
       if (h < 19 || h >= 21.5) return null

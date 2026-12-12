@@ -1,8 +1,8 @@
 import { factorByKey, type FactorKey } from '../../core/catalog'
 import { hiddenCost } from '../../core/costs/hiddenCost'
-import { db, type Episode, type WeatherHour } from '../../core/db'
+import { db, type Checkin, type Episode, type WearableDay, type WeatherHour } from '../../core/db'
 import { localDay, localStamp } from '../../core/diary/day'
-import { addDays, buildSources, createModel, FEATURES, featuresFor, isBadDay, labeledHistory, priorFor, type FeatureKey } from '../../core/predictor'
+import { addDays, buildSources, createModel, FEATURES, featuresFor, inRelapse, isBadDay, labeledHistory, priorFor, type FeatureKey } from '../../core/predictor'
 import type { Prefs } from '../../core/prefs/prefs'
 import { episodesOnDay } from '../../core/diary/summary'
 import { dayTone } from '../diary/data'
@@ -62,6 +62,23 @@ export interface Trigger {
   n: number
 }
 
+/** Finestra de comprovació de l'encert (dies). */
+const CHECK_DAYS = 60
+
+/**
+ * Encert de la previsió, sense fer trampa: el model s'entrena només amb els dies d'abans de la
+ * finestra i es compara el que hauria previst (risc ≥ 0,5) amb el que va passar cada dia.
+ */
+function forecastAccuracy(checkins: Checkin[], weather: WeatherHour[], wearable: WearableDay[], episodes: Episode[], { location, sensitivity }: Prefs, today: string) {
+  const cutoff = addDays(today, -CHECK_DAYS)
+  const all = buildSources(checkins, weather, wearable, episodes, location)
+  const model = createModel(sensitivity)
+  model.train(labeledHistory(buildSources(checkins.filter((c) => c.date < cutoff), weather, wearable, episodes, location)))
+  const days = checkins.filter((c) => c.date >= cutoff && c.date < today && !inRelapse(c.date, episodes))
+  const hits = days.filter((c) => model.predict(featuresFor(c.date, all)).risk >= 0.5 === isBadDay(c, episodes)).length
+  return days.length >= 7 ? Math.round((hits / days.length) * 100) : undefined
+}
+
 export async function loadReport(prefs: Prefs) {
   const today = localDay()
   const since = addDays(today, -PAST_WEEKS * 7)
@@ -91,6 +108,8 @@ export async function loadReport(prefs: Prefs) {
   // «Dia bo» vol dir el mateix que al Diari: ni fatiga de 5 o més ni cap episodi.
   const goodDays = inPeriod.filter((c) => dayTone(c, episodesOnDay(c.date, episodes, today)) === 'good').length
   const badDays = inPeriod.filter((c) => isBadDay(c, episodes)).length
+
+  const accuracy = forecastAccuracy(checkins, weather, wearable, episodes, prefs, today)
 
   // Setmanes passades (dilluns a diumenge).
   const d0 = new Date(today + 'T12:00')
@@ -198,6 +217,7 @@ export async function loadReport(prefs: Prefs) {
     periodDays: Math.round((Date.parse(today) - Date.parse(since)) / 86_400_000) + 1,
     badDays,
     goodDays,
+    accuracy,
     episodes: eps,
     relapses,
     long,

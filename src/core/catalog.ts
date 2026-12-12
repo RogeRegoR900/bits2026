@@ -22,7 +22,7 @@ import {
   Thermometer,
   ThermometerSnowflake,
   ThermometerSun,
-  Zap,
+  Bandage,
   type LucideIcon,
 } from 'lucide-react'
 import { Tired, Stressed } from './icons'
@@ -50,7 +50,7 @@ export const SYMPTOMS: Symptom[] = [
   { key: 'gait', label: 'Caminar i equilibri', icon: Footprints },
   { key: 'cognition', label: 'Boira mental', icon: Brain },
   { key: 'vision', label: 'Visió', icon: EyeOff },
-  { key: 'pain', label: 'Dolor i rigidesa', icon: Zap },
+  { key: 'pain', label: 'Dolor i rigidesa', icon: Bandage },
   { key: 'tingling', label: 'Formigueig', icon: Hand },
   { key: 'mood', label: 'Ànim', icon: Frown },
 ]

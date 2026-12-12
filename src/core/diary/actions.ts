@@ -4,15 +4,32 @@ import { syncCheckin, syncRange } from './summary'
 
 type NewEntry = Omit<DiaryEntry, 'id' | 'at' | 'retro'>
 
+/**
+ * Treu les anotacions d'un tipus d'aquell dia. Es llegeixen abans d'esborrar: les files van xifrades
+ * i un `filter().delete()` de Dexie les miraria sense desxifrar i no en trobaria cap.
+ */
+async function removeKind(date: string, kind: DiaryEntry['kind']) {
+  const rows = await db.entries.where('date').equals(date).toArray()
+  await db.entries.bulkDelete(rows.filter((x) => x.kind === kind).map((x) => x.id))
+}
+
 /** Afegeix una anotació al dia indicat. Si el dia ja ha passat, es marca com a retroactiva. */
 export async function addEntry(e: NewEntry) {
   const isToday = e.date === localDay()
   if (e.kind === 'sleep') {
     // una sola anotació de son per dia: la nova substitueix l'anterior
-    await db.entries.where('date').equals(e.date).filter((x) => x.kind === 'sleep').delete()
+    await removeKind(e.date, 'sleep')
   }
   await db.entries.add({ ...e, at: isToday ? localStamp() : `${e.date}T12:00`, ...(isToday ? {} : { retro: true }) })
   await syncCheckin(e.date)
+}
+
+/** Corregeix un dia passat: el valor nou substitueix el que hi havia d'aquell tipus. */
+export async function replaceEntry(e: NewEntry) {
+  await removeKind(e.date, e.kind)
+  // Zero minuts d'activitat és no tenir-ne cap d'anotada.
+  if (e.kind === 'activity' && !e.minutes) await syncCheckin(e.date)
+  else await addEntry(e)
 }
 
 export async function deleteEntry(id: number) {

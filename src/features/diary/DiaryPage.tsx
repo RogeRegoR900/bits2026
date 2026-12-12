@@ -1,9 +1,8 @@
 import { StatTile } from '../../ui/kit'
-import { BadgeCheck, ChevronLeft, ChevronRight, Coins } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Coins } from 'lucide-react'
 import { AnimatePresence, motion, type PanInfo } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { HeaderCenter } from '../../app/HeaderSlot'
 import { eur } from '../../core/costs/categories'
 import { localDay } from '../../core/diary/day'
 import { useStreak } from '../../core/diary/useDiary'
@@ -12,8 +11,11 @@ import { useSavedDay } from '../../ui/savedDay'
 import { useCalm } from '../../ui/useCalm'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
 import { DayView } from './DayView'
-import { addMonths, monthKey, useForecastCheck, useMonth, type DayTone, type MonthDay } from './data'
+import { DiaryTabs } from './DiaryTabs'
+import { addMonths, monthKey, useMonth, type DayTone, type MonthDay } from './data'
 import { GLIDE, TAP_ROUND } from '../../ui/motion'
+
+let autoOpened = false
 
 const WEEKDAYS = ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg']
 const SLIDE = {
@@ -141,7 +143,6 @@ export function DiaryPage() {
   const openDay = dia && DAY_RE.test(dia) ? dia : null
   const [month, setMonth] = useState(() => monthKey(openDay ?? today))
   const streak = useStreak()
-  const check = useForecastCheck()
   const data = useMonth(month)
   
   const open = (d: string) => {
@@ -151,21 +152,19 @@ export function DiaryPage() {
   const close = () => setParams({})
 
   // Si avui encara no has respost, el diari s'obre directament al dia d'avui.
-  // Només un cop per visita: en tornar al calendari t'hi quedes.
-  const autoOpened = useRef(false)
+  // Només un cop per sessió: en tornar al calendari, o de Costos, t'hi quedes.
   useEffect(() => {
-    if (!streak || autoOpened.current) return
-    autoOpened.current = true
+    if (!streak || autoOpened) return
+    autoOpened = true
     if (!openDay && !streak.loggedToday) setParams({ dia: today }, { replace: true })
   }, [streak, openDay, today, setParams])
 
   if (openDay) {
-    const p = check?.days.get(openDay)
     return (
       <div className="pt-3.5">
         <LongSymptomAlert />
         <div className="mt-3.5">
-          <DayView date={openDay} prediction={p} onBack={close} onDay={open} />
+          <DayView date={openDay} onBack={close} onDay={open} />
         </div>
       </div>
     )
@@ -173,20 +172,13 @@ export function DiaryPage() {
 
   return (
     <div className="space-y-4 pt-3.5">
-      <HeaderCenter>
-        <h1 className="text-title">Diari</h1>
-      </HeaderCenter>
+      <DiaryTabs at="diari" />
       <LongSymptomAlert />
 
       <Calendar month={month} onMonth={setMonth} onOpen={open} />
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <StatTile icon={<Flame lit={!!streak?.loggedToday} size={22} />} value={streak?.count ?? '–'} label="dies seguits" />
-        <StatTile
-          icon={BadgeCheck}
-          value={check?.accuracy !== undefined ? `${check.accuracy} %` : '–'}
-          label="encert"
-        />
         <StatTile icon={Coins} value={data ? eur(data.spent) : '–'} label="despeses" to="/costos" />
       </div>
     </div>

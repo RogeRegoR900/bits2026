@@ -4,7 +4,8 @@ import { Stressed } from '../../core/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
-import { addEntry } from '../../core/diary/actions'
+import { addEntry, replaceEntry } from '../../core/diary/actions'
+import { summarize } from '../../core/diary/summary'
 import { DEFAULT_SLEEP_HOURS, halfHour } from '../../core/diary/options'
 import { dayName, localDay } from '../../core/diary/day'
 import { loggedDays } from '../../core/diary/useDiary'
@@ -45,11 +46,39 @@ interface Defaults {
   fatigue: number
   stress: number
   minutes: number
-  logged: { sleep?: number; minutes: number }
+  logged: { sleep?: number; fatigue?: number; stress?: number; minutes: number }
+}
+
+/** Un dia passat: el resum del que es va anotar, per corregir-lo sense perdre res. */
+async function loadPastDay(date: string): Promise<Defaults> {
+  const [entries, last] = await Promise.all([
+    db.entries.where('date').equals(date).toArray(),
+    db.checkins.where('date').between(addDays(date, -14), date, true, true).last(),
+  ])
+  const s = summarize(date, entries, [])
+  const own = last?.date === date ? last : undefined
+  const stress = s.stress?.value ?? last?.stress
+  // Sense anotacions soltes només hi ha la càrrega (0-10): 12 minuts d'activitat normal en són un punt.
+  const minutes = s.activity.sessions ? s.activity.minutes : (own?.activity ?? 0) * 12
+  return {
+    sleep: s.sleep?.hours ?? own?.sleepHours ?? DEFAULT_SLEEP_HOURS,
+    fromWatch: false,
+    fatigue: Math.round(s.fatigue?.peak ?? last?.fatigue ?? 3),
+    stress: stress === undefined ? 5 : nearest(STRESS.map((x) => x.value), stress),
+    minutes: nearest(MINUTES, minutes),
+    logged: { sleep: s.sleep?.hours, fatigue: s.fatigue?.peak, stress: s.stress?.value, minutes: s.activity.sessions ? minutes : -1 },
+  }
+}
+
+/** Les mateixes preguntes, en passat quan s'anota un altre dia. */
+const ASK = {
+  now: { sleep: 'Quantes hores has dormit?', fatigue: 'Quanta fatiga tens ara?', stress: 'Quin estrès tens?', minutes: 'Quants minuts t’has mogut?' },
+  past: { sleep: 'Quantes hores vas dormir?', fatigue: 'Quanta fatiga vas tenir?', stress: 'Quin estrès vas tenir?', minutes: 'Quants minuts et vas moure?' },
 }
 
 /** Valors proposats: el que ja s'ha anotat avui, si no el rellotge, si no l'últim dia registrat. */
 async function loadDefaults(date: string): Promise<Defaults> {
+  if (date !== localDay()) return loadPastDay(date)
   const [entries, last] = await Promise.all([
     db.entries.where('date').equals(date).toArray(),
     db.checkins.where('date').between(addDays(date, -14), date, true, true).last(),
@@ -111,6 +140,8 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
   const [voiceMsg, setVoiceMsg] = useState('')
   const run = useRef(0)
 
+  const ask = ASK[date === today ? 'now' : 'past']
+
   const sleepNow = () => sleep
   const fatigueNow = () => fatigue
   const stressNow = () => stress
@@ -133,7 +164,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
     setVoiceMsg('')
     // Sense cap veu al dispositiu, les preguntes només es veuen (emmarcades).
     const talk = await hasVoices()
-    const ask = async (text: string): Promise<string[] | null> => {
+    const say = async (text: string): Promise<string[] | null> => {
       if (talk) await speak(text)
       if (!alive()) return null
       setListening(true)
@@ -144,16 +175,16 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
       }
     }
     const steps: { key: Exclude<Step, 'confirm'>; q: string; parse: (t: string) => number | undefined; set: (n: number) => void }[] = [
-      { key: 'sleep', q: `Quantes hores has dormit? Ara posa ${fmtHours(v.sleep)}.`, parse: (t) => { const n = parseNumber(t); return n !== undefined && n <= 14 ? Math.round(n * 2) / 2 : undefined }, set: (n) => setSleep((v.sleep = n)) },
-      { key: 'fatigue', q: 'Quanta fatiga tens ara, del 0 al 10?', parse: parseFatigue, set: (n) => setFatigue((v.fatigue = n)) },
-      { key: 'stress', q: 'Quin estrès tens? Calma, normal o molt?', parse: parseStress, set: (n) => setStress((v.stress = n)) },
-      { key: 'minutes', q: 'Quants minuts t’has mogut avui?', parse: (t) => { const m = parseMinutes(t); return m === undefined ? undefined : nearest(MINUTES, m) }, set: (n) => setMinutes((v.minutes = n)) },
+      { key: 'sleep', q: `${ask.sleep} Ara posa ${fmtHours(v.sleep)}.`, parse: (t) => { const n = parseNumber(t); return n !== undefined && n <= 14 ? Math.round(n * 2) / 2 : undefined }, set: (n) => setSleep((v.sleep = n)) },
+      { key: 'fatigue', q: `${ask.fatigue} Del 0 al 10.`, parse: parseFatigue, set: (n) => setFatigue((v.fatigue = n)) },
+      { key: 'stress', q: `${ask.stress} Calma, normal o molt?`, parse: parseStress, set: (n) => setStress((v.stress = n)) },
+      { key: 'minutes', q: ask.minutes, parse: (t) => { const m = parseMinutes(t); return m === undefined ? undefined : nearest(MINUTES, m) }, set: (n) => setMinutes((v.minutes = n)) },
     ]
     try {
       for (const s of steps) {
         setStep(s.key)
         for (let attempt = 0; attempt < 2; attempt++) {
-          const heard = await ask(attempt ? 'No t’he entès. Torna-ho a dir.' : s.q)
+          const heard = await say(attempt ? 'No t’he entès. Torna-ho a dir.' : s.q)
           if (!heard) return
           const n = firstParsed(heard, s.parse)
           if (n !== undefined) {
@@ -165,7 +196,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
       }
       setStep('confirm')
       const stressName = STRESS.find((x) => x.value === v.stress)?.label.toLowerCase()
-      const heard = await ask(`${fmtHours(v.sleep)} hores de son, fatiga ${v.fatigue}, estrès ${stressName}, ${v.minutes} minuts. Ho deso?`)
+      const heard = await say(`${fmtHours(v.sleep)} hores de son, fatiga ${v.fatigue}, estrès ${stressName}, ${v.minutes} minuts. Ho deso?`)
       if (!heard) return
       if (firstParsed(heard, parseYesNo)) {
         setStep(null)
@@ -187,6 +218,19 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
     if (busy) return
     setBusy(true)
     const before = streak(await loggedDays())
+    if (date !== today) {
+      // Un dia passat es corregeix: només canvia el que s'ha tocat, i el valor nou mana.
+      const day = { date, extra: 'dia' }
+      if (sleep !== d.logged.sleep) await replaceEntry({ date, kind: 'sleep', value: sleep })
+      if (d.logged.stress === undefined || stress !== d.stress) await replaceEntry({ ...day, kind: 'stress', value: stress })
+      if (d.logged.minutes < 0 || minutes !== d.minutes) await replaceEntry({ date, kind: 'activity', value: 2, minutes, extra: 'Activitat' })
+      if (d.logged.fatigue === undefined || fatigue !== d.fatigue) await replaceEntry({ ...day, kind: 'fatigue', value: fatigue })
+      const after = streak(await loggedDays())
+      markSaved(date)
+      navigator.vibrate?.(30)
+      onSaved({ before, after })
+      return
+    }
     if (sleep !== d.logged.sleep) await addEntry({ date, kind: 'sleep', value: sleep, extra: d.fromWatch && sleep === d.sleep ? 'rellotge' : undefined })
     await addEntry({ date, kind: 'fatigue', value: fatigue, extra: 'moment' })
     await addEntry({ date, kind: 'stress', value: stress, extra: 'moment' })
@@ -236,7 +280,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
           )
         }
       >
-        Quantes hores has dormit?
+        {ask.sleep}
       </Q>
       <div className="flex items-center justify-between gap-3 rounded-card bg-bg p-2">
         <motion.button whileTap={TAP_ROUND} aria-label="Mitja hora menys" onClick={() => setSleep((h) => Math.max(0, halfHour(h - 0.5)))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
@@ -254,7 +298,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
       </Part>
 
       <Part on={step === 'fatigue'}>
-      <Q>Quanta fatiga tens ara?</Q>
+      <Q>{ask.fatigue}</Q>
       <div role="radiogroup" aria-label="Fatiga de 0 a 10" className="space-y-2">
         {[
           [0, 1, 2, 3, 4, 5],
@@ -286,7 +330,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
       </Part>
 
       <Part on={step === 'stress'}>
-      <Q>Quin estrès tens?</Q>
+      <Q>{ask.stress}</Q>
       <div role="radiogroup" aria-label="Estrès" className="grid grid-cols-3 gap-2">
         {STRESS.map((s) => {
           const on = stress === s.value
@@ -310,7 +354,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
       </Part>
 
       <Part on={step === 'minutes'}>
-      <Q icon={PersonStanding}>Quants minuts t’has mogut?</Q>
+      <Q icon={PersonStanding}>{ask.minutes}</Q>
       <div role="radiogroup" aria-label="Minuts d’activitat avui" className="grid grid-cols-5 gap-1.5">
         {MINUTES.map((m) => {
           const on = minutes === m
@@ -353,6 +397,14 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
     const t = setTimeout(() => setLit(true), 650)
     return () => clearTimeout(t)
   }, [lit])
+  // Es tanca sola per estalviar un toc cada dia; una fita espera que la persona la vegi.
+  const close = useRef(onDone)
+  close.current = onDone
+  useEffect(() => {
+    if (!lit || milestone) return
+    const t = setTimeout(() => close.current(), 3000)
+    return () => clearTimeout(t)
+  }, [lit, milestone])
   return (
     <div className="flex flex-col items-center pb-1 pt-2 text-center" role="status">
       <div className="relative grid size-36 place-items-center">
@@ -430,9 +482,11 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
         })}
       </div>
 
-      <motion.button whileTap={TAP} onClick={onDone} className="mt-6 min-h-14 w-full rounded-full bg-primary text-title font-bold text-surface">
-        Fet
-      </motion.button>
+      {milestone && (
+        <motion.button whileTap={TAP} onClick={onDone} className="mt-6 min-h-14 w-full rounded-full bg-primary text-title font-bold text-surface">
+          Fet
+        </motion.button>
+      )}
     </div>
   )
 }

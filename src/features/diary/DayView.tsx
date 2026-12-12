@@ -9,6 +9,7 @@ import {
   HandCoins,
   Meh,
   Moon,
+  PencilLine,
   PersonStanding,
   Smile,
   Thermometer,
@@ -31,10 +32,9 @@ import { hoursSince, localDay, timeOf } from '../../core/diary/day'
 import { episodeLabel } from '../../core/diary/options'
 import { episodesOnDay, summarize } from '../../core/diary/summary'
 import { addDays, bandOf, energyCurve, wellbeing } from '../../core/predictor'
-import { HUB } from '../checkin/hub'
 import { usePrediction } from '../prediction/usePrediction'
 import { dayTone, pendingAid, type DayTone } from './data'
-import { GLIDE, TAP_ROUND } from '../../ui/motion'
+import { GLIDE, TAP } from '../../ui/motion'
 
 type Tone = 'good' | 'warn' | 'bad' | 'neutral'
 const BUBBLE: Record<Tone, string> = {
@@ -168,7 +168,7 @@ function ForecastPill({ date }: { date: string }) {
   )
 }
 
-export function DayView({ date, prediction, onBack, onDay }: { date: string; prediction?: { risk: number; hit: boolean }; onBack: () => void; onDay: (d: string) => void }) {
+export function DayView({ date, onBack, onDay }: { date: string; onBack: () => void; onDay: (d: string) => void }) {
   const today = localDay()
   const quick = useQuick()
   const day = useDay(date)
@@ -195,6 +195,8 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
     aid: c.aid,
   }))
   const all = [...items, ...costItems]
+  // Els dies anotats després no tenen hora: sense cap hora, la columna no hi és.
+  const timed = all.some((it) => it.time)
   const spent = day.costs.reduce((s, c) => s + c.amount, 0)
   const pending = day.costs.filter((c) => c.aid).reduce((s, c) => s + c.amount, 0)
 
@@ -248,11 +250,6 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
               {FACE[tone].label}
             </Pill>
           )}
-          {past && prediction && (
-            <Pill icon={prediction.risk >= 0.5 ? Frown : Smile} cls="bg-track text-muted">
-              Previst
-            </Pill>
-          )}
           {!past && <ForecastPill date={date} />}
         </div>
         <nav aria-label="Dies" className="flex shrink-0 items-center rounded-full bg-surface shadow-soft">
@@ -278,7 +275,7 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
 
       {all.length > 0 && (
         <ol className="relative space-y-1 rounded-card bg-surface py-3 pl-3 pr-2 shadow-soft">
-          <span aria-hidden="true" className="absolute bottom-6 left-[calc(5.5rem-1.5px)] top-6 w-[3px] rounded-full bg-line" />
+          <span aria-hidden="true" className={`absolute bottom-6 top-6 w-[3px] rounded-full bg-line ${timed ? 'left-[calc(5.5rem-1.5px)]' : 'left-[calc(2.25rem-1.5px)]'}`} />
           <AnimatePresence initial={false}>
             {all.map((it) => {
               const Icon = it.icon
@@ -291,7 +288,7 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
                     className="flex min-h-12 w-full items-center gap-2 text-left"
                     disabled={!it.onDelete}
                   >
-                    <time className="num w-12 shrink-0 text-right text-caption text-muted">{it.time}</time>
+                    {timed && <time className="num w-12 shrink-0 text-right text-caption text-muted">{it.time}</time>}
                     <span className={`relative z-10 grid size-12 shrink-0 place-items-center rounded-full ring-4 ring-surface ${BUBBLE[it.tone]}`}>
                       <Icon size={22} strokeWidth={2.3} aria-hidden="true" />
                     </span>
@@ -346,19 +343,10 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
       )}
 
       {!future && (
-        <div role="group" aria-label="Afegeix a aquest dia" className="grid grid-cols-4 gap-2 pt-1">
-          {HUB.map((a) => {
-            const Icon = a.icon
-            return (
-              <motion.button key={a.title} whileTap={TAP_ROUND} onClick={() => quick.open(a.state, date)} className="flex flex-col items-center gap-1 text-micro font-bold text-muted">
-                <span className="grid size-14 place-items-center rounded-full border-2 border-dashed border-line text-primary">
-                  <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
-                </span>
-                {a.title}
-              </motion.button>
-            )
-          })}
-        </div>
+        <motion.button whileTap={TAP} onClick={() => quick.open({ kind: 'hub' }, date)} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface">
+          <PencilLine size={22} strokeWidth={2.4} aria-hidden="true" />
+          Anota aquest dia
+        </motion.button>
       )}
     </motion.div>
   )

@@ -1,4 +1,4 @@
-import { HeaderCenter } from '../../app/HeaderSlot'
+import { DiaryTabs } from '../diary/DiaryTabs'
 import { Fit, SECTION_TITLE } from '../../ui/kit'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, CircleCheck, CircleX, FileClock, Hourglass, Plus, Repeat, Scale, Trash2 } from 'lucide-react'
@@ -152,9 +152,7 @@ export function CostsPage() {
 
   return (
     <div className="space-y-4 pt-3.5">
-      <HeaderCenter>
-        <h1 className="text-title">Costos</h1>
-      </HeaderCenter>
+      <DiaryTabs at="costos" />
       {/* Peça principal: la guardiola */}
       <section className={`${card} flex flex-col items-center pt-5 text-center`} aria-labelledby="piggy-title">
         <p id="piggy-title" className="text-caption font-bold text-muted">

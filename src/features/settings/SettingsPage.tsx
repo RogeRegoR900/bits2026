@@ -239,7 +239,7 @@ const when = (iso: string) => new Date(iso).toLocaleString('ca', { day: 'numeric
 const NOTIFY: { key: NotifyKind; label: string; icon: LucideIcon }[] = [
   { key: 'morning', label: 'Millor moment del dia', icon: Sunrise },
   { key: 'ahead', label: 'Calor o canvi brusc', icon: CloudAlert },
-  { key: 'hardTomorrow', label: 'Demà pot costar', icon: Tired },
+  { key: 'hardTomorrow', label: 'Dia difícil demà', icon: Tired },
   { key: 'evening', label: 'Com ha anat el dia?', icon: MoonStar },
   { key: 'streak', label: 'Ratxa', icon: Flame },
   { key: 'aids', label: 'Terminis dels ajuts', icon: FileClock },

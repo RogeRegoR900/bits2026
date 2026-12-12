@@ -13,6 +13,8 @@ import { ReadAloudButton } from '../ui/ReadAloud'
 function BottomBar() {
   const k = useTargetScale()
   const icon = Math.round(28 * k)
+  // Costos és una vista del Diari: la pestanya hi continua activa.
+  const inDiary = /^\/(diari|costos)/.test(useLocation().pathname)
   const tab = ({ isActive }: { isActive: boolean }) =>
     `flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 justify-self-center text-micro ${isActive ? 'font-bold text-primary' : 'font-semibold text-muted'}`
   return (
@@ -23,10 +25,10 @@ function BottomBar() {
           Pronòstic
         </NavLink>
         <div />
-        <NavLink to="/diari" className={tab}>
+        <Link to="/diari" aria-current={inDiary ? 'page' : undefined} className={tab({ isActive: inDiary })}>
           <CalendarCheck size={icon} strokeWidth={2} aria-hidden="true" />
           Diari
-        </NavLink>
+        </Link>
       </div>
       <RadialMenu />
       {/* Llegeix en veu alta (si està activat): a sobre de la barra, a la dreta. */}

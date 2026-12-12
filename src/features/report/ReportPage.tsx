@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { toBlob } from 'html-to-image'
-import { ArrowLeft, ChevronLeft, ChevronRight, Printer, Share, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, Printer, Share, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { factorByKey } from '../../core/catalog'
@@ -85,7 +85,7 @@ function Cover({ r, name, condition, foot }: { r: ReportData; name: string; cond
       </div>
       <div className="mt-6">
         <WeekDots r={r} />
-        <p className="mt-2 text-micro font-bold opacity-75">Cada quadrat és una setmana. Vermell: molts dies durs.</p>
+        <p className="mt-2 text-micro font-bold opacity-75">Cada quadrat és una setmana. Vermell: molts dies difícils.</p>
       </div>
     </Card>
   )
@@ -96,8 +96,8 @@ function Months({ r, foot }: { r: ReportData; foot: string }) {
   const max = Math.max(1, ...rows.map((m) => m.bad))
   const worst = rows.reduce((a, b) => (b.bad > a.bad ? b : a), rows[0])
   return (
-    <Card tone={TONES[1]} kicker="Mes a mes" title={worst && worst.bad > 0 ? `El més dur va ser ${MONTHS_LONG[Number(worst.month.slice(5)) - 1]}` : 'Mesos tranquils'} foot={foot}>
-      <p className="text-caption text-muted">Dies durs cada mes</p>
+    <Card tone={TONES[1]} kicker="Mes a mes" title={worst && worst.bad > 0 ? `El més difícil va ser ${MONTHS_LONG[Number(worst.month.slice(5)) - 1]}` : 'Mesos tranquils'} foot={foot}>
+      <p className="text-caption text-muted">Dies difícils cada mes</p>
       <div className="mt-3 grid flex-1 grid-cols-6 items-end gap-2">
         {rows.map((m) => (
           <div key={m.month} className="flex h-full flex-col items-center justify-end gap-1.5">
@@ -125,14 +125,14 @@ function Triggers({ r, foot }: { r: ReportData; foot: string }) {
               </span>
               <span className="min-w-0 flex-1">
                 <Fit className="text-body font-bold">{featureLabel(t.key)}</Fit>
-                <Fit className="text-caption text-muted">{Math.round(t.rate * 100)} % de dies durs</Fit>
+                <Fit className="text-caption text-muted">{Math.round(t.rate * 100)} % de dies difícils</Fit>
               </span>
               <span className="num shrink-0 text-title text-danger">×{n1(x)}</span>
             </li>
           )
         })}
       </ul>
-      <p className="mt-auto pt-3 text-caption text-muted">×2 vol dir el doble de dies durs que de costum.</p>
+      <p className="mt-auto pt-3 text-caption text-muted">×2 vol dir el doble de dies difícils que de costum.</p>
     </Card>
   )
 }
@@ -211,7 +211,13 @@ function Ahead({ r, foot }: { r: ReportData; foot: string }) {
   const hard = next.reduce((a, b) => (b.value > a.value ? b : a), next[0])
   return (
     <Card tone={TONES[5]} kicker="Què ve" title={hard ? `Compte la setmana del ${fmtShort(hard.start)}` : 'Les pròximes setmanes'} foot={foot}>
-      <p className="text-caption text-muted">Dies durs esperats cada setmana</p>
+      <p className="text-caption text-muted">Dies difícils esperats cada setmana</p>
+      {r.accuracy !== undefined && (
+        <p className="mt-2 inline-flex items-center gap-1.5 self-start rounded-full bg-good-soft px-3 py-1.5 text-caption font-bold text-good">
+          <BadgeCheck size={16} strokeWidth={2.4} aria-hidden="true" />
+          Ha encertat el {r.accuracy} % dels últims 60 dies
+        </p>
+      )}
       <div className="mt-3 grid flex-1 items-end gap-1.5" style={{ gridTemplateColumns: `repeat(${next.length}, minmax(0, 1fr))` }}>
         {next.map((w) => (
           <span
