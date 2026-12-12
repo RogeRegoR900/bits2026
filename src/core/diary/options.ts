@@ -32,6 +32,8 @@ export const levelLabel = (levels: Level[], value: number) =>
 export const levelIndex = (value: number) => Math.min(5, Math.max(1, Math.round((value + 1) / 2)))
 
 export const SLEEP_PRESETS = [5, 6, 7, 8, 9]
+/** Hores de son per defecte en qualsevol registre nou. */
+export const DEFAULT_SLEEP_HOURS = 7
 export const SLEEP_QUALITY = [
   { value: 'descansat', label: 'He descansat' },
   { value: 'normal', label: 'Normal' },

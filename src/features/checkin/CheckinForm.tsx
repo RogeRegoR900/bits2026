@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
 import { addEntry } from '../../core/diary/actions'
+import { DEFAULT_SLEEP_HOURS } from '../../core/diary/options'
 import { dayName, localDay } from '../../core/diary/day'
 import { loggedDays } from '../../core/diary/useDiary'
 import { MILESTONES, nextMilestone, reachedMilestone, streak } from '../../core/gamification'
@@ -27,7 +28,6 @@ const STRESS: { value: number; label: string; icon: LucideIcon }[] = [
 const MINUTES = [0, 15, 30, 60, 90]
 
 const nearest = (xs: readonly number[], v: number) => xs.reduce((b, x) => (Math.abs(x - v) < Math.abs(b - v) ? x : b))
-const half = (h: number) => Math.round(h * 2) / 2
 const fmtHours = (h: number) => String(h).replace('.', ',')
 
 /** Color de cada número de fatiga: baix t'ajuda, mitjà compte, alt atenció. */
@@ -46,20 +46,18 @@ interface Defaults {
 
 /** Valors proposats: el que ja s'ha anotat avui, si no el rellotge, si no l'últim dia registrat. */
 async function loadDefaults(date: string): Promise<Defaults> {
-  const [entries, wear, last] = await Promise.all([
+  const [entries, last] = await Promise.all([
     db.entries.where('date').equals(date).toArray(),
-    db.wearable.get(date),
     db.checkins.where('date').between(addDays(date, -14), date, true, true).last(),
   ])
   const byTime = entries.sort((a, b) => a.at.localeCompare(b.at))
   const latest = (k: string) => byTime.filter((e) => e.kind === k).at(-1)?.value
   const loggedSleep = latest('sleep')
-  const watchSleep = wear?.sleepMin ? half(wear.sleepMin / 60) : undefined
   const minutes = byTime.filter((e) => e.kind === 'activity').reduce((s, e) => s + (e.minutes ?? 0), 0)
   const stress = latest('stress') ?? last?.stress
   return {
-    sleep: loggedSleep ?? watchSleep ?? half(last?.sleepHours ?? 7),
-    fromWatch: loggedSleep === undefined && watchSleep !== undefined,
+    sleep: loggedSleep ?? DEFAULT_SLEEP_HOURS,
+    fromWatch: false,
     fatigue: Math.round(latest('fatigue') ?? last?.fatigue ?? 3),
     stress: stress === undefined ? 5 : nearest(STRESS.map((s) => s.value), stress),
     minutes: nearest(MINUTES, minutes),

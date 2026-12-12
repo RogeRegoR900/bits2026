@@ -12,6 +12,7 @@ import {
   EPISODE_INTENSITY,
   episodeLabel,
   FATIGUE_LEVELS,
+  DEFAULT_SLEEP_HOURS,
   SLEEP_PRESETS,
   SLEEP_QUALITY,
   STARTED_AGO,
@@ -121,7 +122,7 @@ interface FormProps {
 const QUALITY_ICON: Record<string, LucideIcon> = { descansat: Smile, normal: Meh, cansat: Frown }
 
 function SleepForm({ date, onDone }: FormProps) {
-  const [hours, setHours] = useState(7)
+  const [hours, setHours] = useState(DEFAULT_SLEEP_HOURS)
   const [quality, setQuality] = useState<string>('normal')
   return (
     <>
