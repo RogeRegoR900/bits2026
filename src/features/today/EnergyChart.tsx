@@ -1,28 +1,28 @@
-import { ChevronLeft, ChevronRight, CircleCheck, type LucideIcon } from 'lucide-react'
+import { CircleCheck, Maximize2, X, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { factorByKey, WEATHER_FACTORS } from '../../core/catalog'
 import type { WeatherHour } from '../../core/db'
 import { usePrefs, useTargetScale } from '../../core/prefs/prefs'
 import { useWidth } from '../../ui/useWidth'
+import { Gauge } from '../../ui/Gauge'
 import { Sheet } from '../../ui/Sheet'
-import { bandEdges, bandOf, energyAt, marginAt, type HourEnergy } from '../../core/predictor'
+import { useModal } from '../../ui/useModal'
+import { bandEdges, bandOf, energyAt, marginAt, wellbeing, type HourEnergy } from '../../core/predictor'
 import { STATUS, type ShownFactor } from './forecast'
 import { chartPlacement, freeSpot, labelSpot, type Bounds } from './chartPlacement'
 import { LAYERS, type LayerKey, type Layers } from './layers'
 import { useFitGroup } from '../../ui/kit'
 import { POP, TAP_ROUND } from '../../ui/motion'
 
-/* Geometria del gràfic. */
-const W = 350
+/* Geometria del gràfic petit (a pantalla completa, la mida la dona la pantalla). */
+const SMALL = { w: 350, h: 244 }
 /** A dalt (fins a `TOP`) hi ha la franja dels registres: així no toquen mai la corba, encara que sigui a 100. */
-const H = 244
 const TOP = 66
-const BOT = 218
 type Range = [number, number]
 const FULL: Range = [6, 24]
 const FULL_SPAN = FULL[1] - FULL[0]
-const MIN_SPAN = 4
 const SAMPLES = 72
 /** Color de cada «Com estic» segons com estaves (com el número de dalt). */
 /** Color de cada «Com estic» segons com estaves (com el número de dalt). */
@@ -58,13 +58,6 @@ interface Mini {
   y: number
 }
 
-/** Amplada completa: dues vores i una fletxa que les uneix. */
-const FitWidth = () => (
-  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 5v14M21 5v14M8 9l-3 3 3 3M16 9l3 3-3 3M5 12h14" />
-  </svg>
-)
-
 const LANE_TITLE = { personal: 'Estat del dia', weather: 'Clima', state: 'Com estic', episode: 'Episodis' } as const
 interface Slot {
   items: Bubble[]
@@ -77,19 +70,13 @@ interface Slot {
 const pct = (v: number, of: number) => `${(v / of) * 100}%`
 const smooth = (t: number) => t * t * (3 - 2 * t)
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
-const spanOf = (len: number) => clamp(len, MIN_SPAN, FULL_SPAN)
-const rangeAt = (start: number, len: number): Range => {
-  const l = spanOf(len)
-  const s = clamp(start, FULL[0], FULL[1] - l)
-  return [s, s + l]
-}
 
-/** El que es veu d'entrada: 12 h. Avui, 5 h enrere i 7 h endavant (interessa sobretot el que ve); un altre dia, de 7 a 19 h (des del son). */
+/** El gràfic petit: 12 h fixes. Avui, 5 h enrere i 7 h endavant (interessa sobretot el que ve); un altre dia, de 7 a 19 h (des del son). */
 const HOME_SPAN = 12
-const homeRange = (now?: number): Range => rangeAt(now === undefined ? 7 : Math.floor(now) - 5, HOME_SPAN)
-
-/** Des d'aquí cap avall (la fila d'hores i una mica més), arrossegar mou el dia. */
-const AXIS_TOP = BOT - 14
+const homeRange = (now?: number): Range => {
+  const s = clamp(now === undefined ? 7 : now - 5, FULL[0], FULL[1] - HOME_SPAN)
+  return [s, s + HOME_SPAN]
+}
 
 function interp(points: { hour: number; v: number }[], h: number) {
   if (!points.length) return 0
@@ -136,20 +123,20 @@ function useTween(target: Range, instant: boolean): Range {
 
 const WIPE = { duration: 0.5, ease: 'easeOut' } as const
 
-function RevealLayer({ id, instant, children }: { id: string; instant: boolean; children: ReactNode }) {
+function RevealLayer({ id, w, h, instant, children }: { id: string; w: number; h: number; instant: boolean; children: ReactNode }) {
   const present = useIsPresent()
   const width = useMotionValue(0)
   useLayoutEffect(() => {
     if (!present || instant) return
     width.set(0)
-    const wipe = animate(width, W, WIPE)
+    const wipe = animate(width, w, WIPE)
     return () => wipe.stop()
-  }, [present, instant, width])
+  }, [present, instant, width, w])
 
   return (
     <motion.g initial={false} animate={{ opacity: 1, transition: { duration: 0 } }} exit={{ opacity: 0, transition: instant ? { duration: 0 } : undefined }}>
       <defs>
-        <clipPath id={id}><motion.rect height={H} width={instant ? W : width} /></clipPath>
+        <clipPath id={id}><motion.rect height={h} width={instant ? w : width} /></clipPath>
       </defs>
       <g clipPath={`url(#${id})`}>{children}</g>
     </motion.g>
@@ -226,12 +213,23 @@ interface ChartProps {
   onScrub?: (hour: number | null) => void
 }
 
+/** El gràfic a pantalla completa: mida en píxels i si està girat (mòbil dret). */
+interface FullView {
+  w: number
+  h: number
+  rotated: boolean
+  onList: (b: Bubble[]) => void
+}
+
 /**
  * Gràfic d'energia per hores: corba neutra; fins ara, punts del rellotge; des d'ara, previsió amb el marge.
- * D'entrada es veuen 12 h. Al gràfic, un dit mira l'hora (toc o arrossegar); a la fila d'hores de sota, mou el dia.
- * Dos dits mouen i amplien (o la roda: horitzontal mou, amb Ctrl amplia).
+ * El petit ensenya 12 h fixes; a pantalla completa, el dia sencer en horitzontal. El dit només fa una cosa: mirar l'hora (toc o arrossegar).
  */
-export function EnergyChart({ curve, hours, factors, now, confidence, margin, label, layers, measured, reports = [], onReport, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
+export function EnergyChart(props: ChartProps & { full?: FullView }) {
+  const { curve, hours, factors, now, confidence, margin, label, layers, measured, reports = [], onReport, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub, full } = props
+  const W = full?.w ?? SMALL.w
+  const H = full?.h ?? SMALL.h
+  const BOT = H - 26
   const [scrubOwn, setScrubOwn] = useState<number | null>(null)
   const scrub = scrubProp !== undefined ? scrubProp : scrubOwn
   const setScrub = (h: number | null) => {
@@ -243,124 +241,50 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const targetScale = useTargetScale()
   const osReduce = useReducedMotion()
   const instant = reduceMotion || !!osReduce
-  const [range, setRange] = useState<Range>(() => homeRange(now?.hour))
   const [listed, setListed] = useState<Bubble[] | null>(null)
-  const [gesture, setGesture] = useState(false)
-  const [H0, H1] = useTween(range, gesture || instant)
+  const [big, setBig] = useState(false)
+  const isFull = !!full
+  const nowHour = now && Math.floor(now.hour)
+  const range = useMemo(() => (isFull ? FULL : homeRange(nowHour)), [isFull, nowHour])
+  const [H0, H1] = useTween(range, instant)
   const span = H1 - H0
-  const zoomed = range[1] - range[0] < FULL_SPAN - 0.01
-  // La vista ja no és la de 12 h d'entrada (s'ha mogut, ampliat o reduït): surt la icona per tornar-hi.
-  const home = homeRange(now?.hour)
-  const away = Math.abs(range[0] - home[0]) > 0.25 || Math.abs(range[1] - home[1]) > 0.25
-  const moreBefore = H0 > FULL[0] + 0.1
-  const moreAfter = H1 < FULL[1] - 0.1
   const hx = (h: number) => ((h - H0) / span) * W
   const inRange = (h: number) => h >= H0 && h <= H1
 
   // --- gestos ---
   const [box, width] = useWidth<HTMLDivElement>(0)
-  const pts = useRef(new Map<number, number>())
-  const pinch = useRef<{ d0: number; r0: Range; mid: number } | null>(null)
-  const drag = useRef<{ x0: number; y0: number; r0: Range; moved: boolean; axis: boolean } | null>(null)
-  const scrubBefore = useRef<number | null>(null)
-  const hadPinch = useRef(false)
+  const drag = useRef<{ id: number; x0: number; y0: number; moved: boolean } | null>(null)
   const swallowClick = useRef(false)
-  const rangeRef = useRef(range)
-  useEffect(() => {
-    rangeRef.current = range
-  }, [range])
-
-  const fracAt = (clientX: number) => {
-    const r = box.current!.getBoundingClientRect()
-    return clamp((clientX - r.left) / r.width, 0, 1)
-  }
-  const scrubAt = (clientX: number) => {
-    const [a, b] = rangeRef.current
-    setScrub(clamp(Math.round((a + fracAt(clientX) * (b - a)) * 4) / 4, FULL[0], FULL[1]))
+  const scrubAt = (e: PointerEvent) => {
+    const b = box.current!.getBoundingClientRect()
+    // Girat 90°, l'eix de les hores va de dalt a baix de la pantalla.
+    const f = full?.rotated ? (e.clientY - b.top) / b.height : (e.clientX - b.left) / b.width
+    setScrub(Math.round((H0 + clamp(f, 0, 1) * span) * 4) / 4)
   }
   const down = (e: PointerEvent) => {
+    if (drag.current) return
     swallowClick.current = false
-    pts.current.set(e.pointerId, e.clientX)
-    if (pts.current.size === 2) {
-      const [a, b] = [...pts.current.values()]
-      pinch.current = { d0: Math.max(20, Math.abs(a - b)), r0: range, mid: (fracAt(a) + fracAt(b)) / 2 }
-      if (drag.current) setScrub(scrubBefore.current) // el primer dit del pessic no tria cap hora
-      drag.current = null
-      hadPinch.current = true
-      setGesture(true)
-    } else if (pts.current.size === 1) {
-      const r = box.current!.getBoundingClientRect()
-      const axis = zoomed && ((e.clientY - r.top) / r.height) * H > AXIS_TOP
-      drag.current = { x0: e.clientX, y0: e.clientY, r0: range, moved: false, axis }
-      scrubBefore.current = scrub
-      if (!axis && !(e.target as Element).closest('button')) scrubAt(e.clientX)
-    }
+    drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false }
+    if (!(e.target as Element).closest('button')) scrubAt(e)
   }
   const move = (e: PointerEvent) => {
-    if (!pts.current.has(e.pointerId)) return
-    pts.current.set(e.pointerId, e.clientX)
-    const p = pinch.current
-    if (p && pts.current.size >= 2) {
-      const [a, b] = [...pts.current.values()]
-      const len0 = p.r0[1] - p.r0[0]
-      const len = spanOf((len0 * p.d0) / Math.max(20, Math.abs(a - b)))
-      const hMid = p.r0[0] + p.mid * len0
-      const midNow = (fracAt(a) + fracAt(b)) / 2
-      setRange(rangeAt(hMid - midNow * len, len))
-      return
-    }
     const d = drag.current
-    if (!d) return
+    if (d?.id !== e.pointerId) return
     if (!d.moved) {
       if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 8) return
       d.moved = true
-      setGesture(true)
       box.current!.setPointerCapture(e.pointerId)
     }
-    if (d.axis) {
-      const len = d.r0[1] - d.r0[0]
-      setRange(rangeAt(d.r0[0] - ((e.clientX - d.x0) / box.current!.clientWidth) * len, len))
-    } else scrubAt(e.clientX)
+    scrubAt(e)
   }
-  const end = (e: PointerEvent, isUp: boolean) => {
-    if (!pts.current.has(e.pointerId)) return
-    pts.current.delete(e.pointerId)
-    if (pts.current.size < 2 && pinch.current) {
-      pinch.current = null
-      setRange((r) => (r[1] - r[0] > FULL_SPAN - 1 ? FULL : r))
+  const end = (e: PointerEvent) => {
+    if (drag.current?.id !== e.pointerId) return
+    if (drag.current.moved) {
+      swallowClick.current = true // només el clic d'aquest mateix gest
+      setTimeout(() => (swallowClick.current = false), 60)
     }
-    if (pts.current.size > 0) return
-    const moved = !!drag.current?.moved
-    if (moved) swallowClick.current = true
-    const tap = isUp && !moved && !hadPinch.current && !(e.target as Element).closest('button')
     drag.current = null
-    hadPinch.current = false
-    setGesture(false)
-    if (tap) scrubAt(e.clientX)
   }
-
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      const r = rangeRef.current
-      const len0 = r[1] - r[0]
-      if (!e.ctrlKey) {
-        // Ampliat, el desplaçament horitzontal del trackpad (o Maj + roda) mou el gràfic.
-        if (len0 > FULL_SPAN - 0.01 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
-        e.preventDefault()
-        setRange(rangeAt(r[0] + (e.deltaX / el.clientWidth) * len0, len0))
-        return
-      }
-      e.preventDefault() // pessigar al trackpad arriba com a Ctrl + roda
-      const len = spanOf(len0 * Math.exp(e.deltaY * 0.01))
-      const rect = el.getBoundingClientRect()
-      const f = clamp((e.clientX - rect.left) / rect.width, 0, 1)
-      setRange(len > FULL_SPAN - 0.5 ? FULL : rangeAt(r[0] + f * len0 - f * len, len))
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [box])
 
   // --- geometria ---
   const ey = (h: number) => BOT - energyAt(curve, h) * (BOT - TOP)
@@ -424,10 +348,10 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const nowX = showNow ? hx(now!.hour) : -40
   const showScrub = scrub !== null && inRange(scrub)
   const scrubX = showScrub ? hx(scrub!) : -40
-  const hhmm = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
+  const hhmm = time
 
-  // Marques horàries: cada 3 h, i més sovint com més s'amplia.
-  const step = span > 12 ? 3 : span > 7 ? 2 : 1
+  // Marques horàries: cada 2 h al petit; a pantalla completa, cada hora si hi caben.
+  const step = full && W > 600 ? 1 : 2
   const ticks: number[] = []
   for (let t = Math.ceil(H0 / step) * step; t <= H1; t += step) if (t > H0 + 0.2 && t < H1 - 0.2) ticks.push(t)
 
@@ -439,7 +363,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   // Els factors personals (son, estrès, cansament...), a l'hora en què més es noten i enganxats a la previsió;
   // els del clima, petits i en blau, damunt de la línia de temperatura, a la seva hora. La resta no tapa la franja, la línia ni cap altra icona:
   // les del mateix tipus que es trepitjarien fan una sola bola (la que més pesa) amb un «+N» (les que amaga) per veure la resta.
-  const unit = width > 0 ? W / width : 0
+  const unit = full ? 1 : width > 0 ? W / width : 0
   const r = 24 * targetScale * unit
   // Franja de dalt, compartida pels registres i l'hora (l'etiqueta de l'hora els passa per sobre).
   const topLimit = 3 * unit
@@ -475,7 +399,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         bubbles.push({ key: `r${rep.id}`, lane: 'state', rank: 20, hour: rep.hour, energy: rep.energy, icon: CircleCheck, round: false, label: `Com estic · ${Math.round(rep.energy * 100)}`, say: 'Com estic', bg: t.bg, fg: t.fg, edge: 'var(--color-surface)', open: () => onReport?.(rep.id) })
       }
   }
-  const fitX = away ? W - 32 * unit : W // la icona de tornar a les 12 h, a la cantonada
+  const cornerX = W - 32 * unit // la icona de pantalla completa, a la cantonada
   const slots: Slot[] = []
   // Clima: grups de les que es trepitjarien (la que més pesa, amb «+N»).
   const rMini = 16 * targetScale * unit
@@ -527,7 +451,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     slots.sort((a, b) => a.items[0].rank - b.items[0].rank)
     const isRecord = (sl: Slot) => sl.items[0].lane === 'state' || sl.items[0].lane === 'episode'
     // Primer els registres, a la franja de dalt: només es poden moure de costat (és d'una fila).
-    const placeRecord = chartPlacement(W, topLimit, laneBottom, [], away ? [{ left: fitX, right: W, top: 0, bottom: laneBottom }] : [])
+    const placeRecord = chartPlacement(W, topLimit, laneBottom, [], full ? [] : [{ left: cornerX, right: W, top: 0, bottom: laneBottom }])
     for (const sl of slots.filter(isRecord)) Object.assign(sl, placeRecord(hx(sl.hour), sl.target, r + 1, 5 * r))
     // Els graus de la màxima i la mínima del que es veu, sempre: tocant la línia si hi ha lloc; si no, al punt lliure més proper,
     // encara que sigui fora de la zona de la corba (a la franja de dalt o a la de les hores).
@@ -550,6 +474,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     const place = chartPlacement(W, TOP - 6, BOT, line, occupied)
     for (const sl of slots.filter((x) => !isRecord(x))) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1, 2 * r))
   }
+  const list = full?.onList ?? setListed
   const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
   return (
@@ -559,15 +484,16 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         ref={box}
         onPointerDown={down}
         onPointerMove={move}
-        onPointerUp={(ev) => end(ev, true)}
-        onPointerCancel={(ev) => end(ev, false)}
-        onPointerLeave={(ev) => end(ev, false)}
+        onPointerUp={end}
+        onPointerCancel={end}
+        onPointerLeave={end}
         onClickCapture={(ev) => {
           if (!swallowClick.current) return
           swallowClick.current = false
           ev.stopPropagation()
         }}
-        className="relative aspect-[350/244] touch-none select-none overflow-hidden rounded-card bg-surface"
+        className="relative touch-none select-none overflow-hidden rounded-card bg-surface"
+        style={full ? { width: W, height: H } : { aspectRatio: `${W}/${H}` }}
       >
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden="true">
           <defs>
@@ -582,7 +508,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
 
           <AnimatePresence>
             {layers.forecast && (
-              <RevealLayer key="fc" id={`${uid}forecast`} instant={instant}>
+              <RevealLayer key="fc" id={`${uid}forecast`} w={W} h={H} instant={instant}>
                 <path d={area} fill="var(--color-primary-soft)" opacity={0.75} />
                 {forecast && <path d={band} fill="var(--color-curve)" opacity={0.28} />}
               </RevealLayer>
@@ -594,7 +520,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
 
           <AnimatePresence>
             {showTemp && tempLine && (
-              <RevealLayer key="temp" id={`${uid}temp`} instant={instant}>
+              <RevealLayer key="temp" id={`${uid}temp`} w={W} h={H} instant={instant}>
                 <path d={tempLine} fill="none" stroke="var(--color-weather)" strokeWidth="3" strokeLinecap="round" />
               </RevealLayer>
             )}
@@ -624,14 +550,12 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           </svg>
         )}
 
-        {/* Torna a la vista de 12 h. Discreta, fosa amb el fons: 20 px a la vista, 48 per tocar. */}
-        <AnimatePresence>
-          {away && (
-            <motion.button key="home" initial={{ opacity: 0 }} animate={{ opacity: 0.7 }} exit={{ opacity: 0 }} onClick={() => setRange(home)} aria-label="Torna a la vista de 12 hores" className="absolute right-1.5 top-1.5 z-10 grid size-6 place-items-center text-muted after:absolute after:-inset-3 after:content-['']">
-              <FitWidth />
-            </motion.button>
-          )}
-        </AnimatePresence>
+        {/* Pantalla completa. Discreta, fosa amb el fons: 20 px a la vista, 48 per tocar. */}
+        {!full && (
+          <button onClick={() => setBig(true)} aria-label="Veure el dia sencer a pantalla completa" className="absolute right-1.5 top-1.5 z-10 grid size-6 place-items-center text-muted opacity-70 after:absolute after:-inset-3 after:content-['']">
+            <Maximize2 size={20} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        )}
 
         {slots.map((sl) => {
           const b = sl.items[0]
@@ -641,7 +565,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
             <motion.button
               key={b.key}
               {...ball}
-              onClick={() => (more ? setListed(sl.items) : b.open())}
+              onClick={() => (more ? list(sl.items) : b.open())}
               aria-label={more ? `${b.label} i ${more} més. Obre la llista` : `${b.label}, ${b.say}, a les ${hhmm(b.hour)}. Obre`}
               className={`absolute grid size-12 place-items-center border-[3px] shadow-ball after:absolute after:-inset-px after:content-[''] ${b.round ? 'rounded-full' : 'rounded-[14px]'}`}
               style={{ left: pct(sl.x, W), top: pct(sl.y, H), translate: '-50% -50%', background: b.bg, color: b.fg, borderColor: b.edge }}
@@ -656,16 +580,13 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           )
         })}
 
-        {minis.map((m) => <MiniClimate key={m.items[0].key} m={m} at={{ left: pct(m.x, W), top: pct(m.y, H) }} hhmm={hhmm} onList={setListed} />)}
+        {minis.map((m) => <MiniClimate key={m.items[0].key} m={m} at={{ left: pct(m.x, W), top: pct(m.y, H) }} hhmm={hhmm} onList={list} />)}
 
-        {ticks.filter((t) => !(moreBefore && hx(t) < 28) && !(moreAfter && hx(t) > W - 28)).map((t) => (
+        {ticks.map((t) => (
           <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-caption text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>
             {t % 24}
           </span>
         ))}
-        {/* Hi ha més dia cap aquí: la fila d'hores s'arrossega. */}
-        {moreBefore && <ChevronLeft size={18} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute left-1 text-muted" style={{ top: pct(BOT + 5, H) }} />}
-        {moreAfter && <ChevronRight size={18} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute right-1 text-muted" style={{ top: pct(BOT + 5, H) }} />}
 
       </div>
         {/* Les etiquetes d'hora, centrades a la seva línia: fora del retall de la targeta, passen per sobre de tot, vora inclosa. */}
@@ -710,6 +631,19 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         })}
       </div></div>}
 
+      {big && (
+        <FullChart
+          {...props}
+          scrub={scrub}
+          onScrub={setScrub}
+          onClose={() => {
+            setBig(false)
+            if (scrub !== null && !inRange(scrub)) setScrub(null)
+          }}
+          onList={setListed}
+        />
+      )}
+
       <Sheet open={!!listed} title={listed ? LANE_TITLE[listed[0].lane] : ''} onClose={() => setListed(null)}>
         <ul className="grid gap-2">
           {listed?.map((b) => {
@@ -738,5 +672,54 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         </ul>
       </Sheet>
     </>
+  )
+}
+
+const PAD = 24
+const HEAD = 60
+const time = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
+
+/** El dia sencer a pantalla completa i en horitzontal. Amb el mòbil dret, es gira sol: no cal tocar la rotació del mòbil. */
+function FullChart({ onClose, onList, ...chart }: ChartProps & { onClose: () => void; onList: (b: Bubble[]) => void }) {
+  const [screen, setScreen] = useState({ w: window.innerWidth, h: window.innerHeight })
+  const { now, curve, scrub = null } = chart
+  useEffect(() => {
+    const resize = () => setScreen({ w: window.innerWidth, h: window.innerHeight })
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [])
+  const wrap = useRef<HTMLDivElement>(null)
+  const close = useRef<HTMLButtonElement>(null)
+  useModal(true, wrap, close, onClose)
+  const rotated = screen.h > screen.w
+  const w = rotated ? screen.h : screen.w
+  const h = rotated ? screen.w : screen.h
+  // Les fitxes s'obren a la pantalla normal.
+  const leave = <A,>(f?: (a: A) => void) => (a: A) => {
+    onClose()
+    f?.(a)
+  }
+  return createPortal(
+    <div ref={wrap} role="dialog" aria-modal="true" aria-label="El dia sencer" className="fixed inset-0 z-40 touch-none overflow-hidden bg-bg">
+      <div className="absolute left-0 top-0 origin-top-left" style={{ width: w, height: h, padding: `0 ${PAD}px`, transform: rotated ? `translateX(${h}px) rotate(90deg)` : undefined }}>
+        {/* Com a la pantalla principal: l'arc amb el número i, al costat, l'hora (un toc torna a ara). */}
+        <div className="relative flex items-center justify-center gap-3" style={{ height: HEAD }}>
+          <div className="shrink-0"><Gauge score={wellbeing(curve, scrub ?? now?.hour)} small /></div>
+          {scrub !== null ? (
+            <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num relative flex h-9 w-32 items-center justify-center gap-1.5 rounded-full bg-primary-soft text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
+              a les {time(scrub)}
+              <X size={16} strokeWidth={2.6} aria-hidden="true" />
+            </button>
+          ) : (
+            <span className="w-32 text-caption font-semibold text-muted">{now ? 'ara' : 'de mitjana'}</span>
+          )}
+          <button ref={close} onClick={onClose} aria-label="Tanca la pantalla completa" className="absolute right-0 top-1.5 grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
+            <X size={24} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        </div>
+        <EnergyChart {...chart} onToggle={undefined} onPick={leave(chart.onPick)} onReport={leave(chart.onReport)} onEpisode={leave(chart.onEpisode)} full={{ w: w - 2 * PAD, h: h - HEAD - 12, rotated, onList: leave(onList) }} />
+      </div>
+    </div>,
+    document.body,
   )
 }

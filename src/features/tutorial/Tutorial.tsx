@@ -32,7 +32,7 @@ import {
   Type,
   X,
   Zap,
-  ZoomOut,
+  Maximize2,
   type LucideIcon,
 } from 'lucide-react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
@@ -90,8 +90,8 @@ const STEPS: Step[] = [
     scene: ChartScene,
     points: [
       [MousePointerClick, 'Toca una hora i veuràs com estaràs llavors.'],
-      [MoveHorizontal, 'Arrossega les hores de sota per moure el dia.'],
-      [ZoomOut, 'Pessiga amb dos dits per veure el dia sencer.'],
+      [MoveHorizontal, 'Arrossega el dit per mirar hora a hora.'],
+      [Maximize2, 'A pantalla completa veuràs el dia sencer.'],
     ],
   },
   {
