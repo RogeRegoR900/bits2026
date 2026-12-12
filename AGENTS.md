@@ -77,6 +77,7 @@ PWA (Chrome → "Instal·la l'aplicació")
  ├─ Fonts: Open-Meteo (previsió + històric) · rellotge simulat · pacient sintètic
  ├─ Predictor: regressió logística de pesos oberts (personalitzada al dispositiu)
  └─ Compartir: estat dins del fragment (#) de l'URL → cap servidor el veu
+Worker (worker/index.ts): només /api/*, la llista d'enllaços aturats (Durable Object, sense dades de salut)
 Desplegament: Cloudflare Workers (static assets) via GitHub Actions
 ```
 

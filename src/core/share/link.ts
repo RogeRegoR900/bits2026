@@ -4,8 +4,8 @@ import type { Condition } from '../prefs/prefs'
 
 /**
  * Enllaç per a amics i família. Tot l'estat va dins del fragment (#) de l'URL: el navegador
- * no l'envia mai a cap servidor. Com que no hi ha servidor, l'enllaç porta la seva caducitat
- * i qui l'obre la comprova; «aturar» un enllaç només el treu de la llista local.
+ * no l'envia mai a cap servidor. L'enllaç porta la seva caducitat i qui l'obre la comprova;
+ * per aturar-lo abans, el servidor només guarda l'identificador revocat (vegeu `revoke.ts`).
  */
 
 export type ShareSpan = 1 | 2 | 7

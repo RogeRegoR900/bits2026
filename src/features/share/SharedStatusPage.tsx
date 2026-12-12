@@ -5,6 +5,7 @@ import { factorByKey } from '../../core/catalog'
 import { localDay } from '../../core/diary/day'
 import { addDays, bandOf, marginAt, wellbeing } from '../../core/predictor'
 import { decodeLink, isExpired, untilText, type SharedLink } from '../../core/share/link'
+import { isRevoked } from '../../core/share/revoke'
 import { BAND_INK, Gauge } from '../../ui/Gauge'
 import { Sheet } from '../../ui/Sheet'
 import { EnergyChart } from '../today/EnergyChart'
@@ -216,6 +217,13 @@ function Status({ s }: { s: SharedLink }) {
 export function SharedStatusPage() {
   const s = useLink()
   const now = useNow(60_000)
+  // Qui l'ha creat el pot aturar: es pregunta al servidor només per l'identificador (cada cop que es refresca l'hora).
+  const [revoked, setRevoked] = useState<string | null>(null)
+  const id = s?.id
+  const minute = Math.floor(now.getTime() / 300_000)
+  useEffect(() => {
+    if (id) void isRevoked(id).then((r) => r && setRevoked(id))
+  }, [id, minute])
   useEffect(() => {
     document.title = s?.n ? `${s.n} · Clariana` : 'Clariana'
   }, [s])
@@ -224,6 +232,8 @@ export function SharedStatusPage() {
       <Brand />
       {!s ? (
         <Empty title="Aquest enllaç no funciona" text="Potser s’ha copiat a mitges. Demana’n un de nou." />
+      ) : revoked === s.id ? (
+        <Empty title="Aquest enllaç ja no està actiu" text="Qui te l’ha enviat l’ha aturat." />
       ) : isExpired(s, now.getTime()) ? (
         <Empty title="Aquest enllaç ha caducat" text="Demana-li un enllaç nou." />
       ) : (

@@ -44,6 +44,8 @@ export function usePrediction() {
       week,
       horizon: learnHorizon(past, sources, (f) => model.predict(f).risk, week.map((d) => d.prediction)),
       pattern: episodePattern(episodes, today, past),
+      /** Qualsevol dia, també més enllà de la previsió meteo (amb tota la incertesa). */
+      predict: (day: string) => predict(day, '48h'),
     }
   }, [location.lat, location.lon, sensitivity])
 }

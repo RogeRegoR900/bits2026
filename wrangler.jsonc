@@ -1,13 +1,21 @@
 // Web estàtica servida per Cloudflare Workers (static assets). Es publica sola amb cada push a main
 // (vegeu .github/workflows/desplega.yml). No hi ha cap credencial en aquest fitxer.
+// El Worker (worker/index.ts) només respon /api/*: la llista d'enllaços de compartir aturats.
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "dema-millor",
 	"compatibility_date": "2026-12-01",
+	"main": "worker/index.ts",
 	"assets": {
 		"directory": "./dist",
-		"not_found_handling": "single-page-application"
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/api/*"]
 	},
+	"durable_objects": {
+		"bindings": [{ "name": "REVOKED", "class_name": "Revoked" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Revoked"] }],
 	"workers_dev": true,
 	"preview_urls": true,
 	// Subdomini propi i separat de la web d'AulariBIT: per eliminar-lo, esborreu el worker "dema-millor".

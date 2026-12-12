@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, CalendarDays, CalendarRange, Check, Copy, Eye, Gauge as GaugeIcon, Hourglass, Link2, Minus, Pencil, Plus, Radio, Shapes, Share, Sun, Sunrise, Tag, X } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CalendarRange, Check, Copy, Eye, Gauge as GaugeIcon, Hourglass, Link2, Link2Off, Minus, Pencil, Plus, QrCode, Radio, Shapes, Share, Sun, Sunrise, Tag, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -8,13 +8,14 @@ import { db } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { addDays, energyAt, energyCurve, fatigueScore, nowcast, wellbeing, type HourEnergy } from '../../core/predictor'
 import { usePrefs, useTargetScale } from '../../core/prefs/prefs'
-import { renameLink, useActiveLinks, type ActiveLink } from '../../core/share/activeLinks'
-import { DURATION_STEPS, durationText, HOUR_FROM, HOUR_TO, linkUrl, type Duration, type SharedLink, type ShareOptions, type ShareSpan } from '../../core/share/link'
+import { renameLink, stopLink, useActiveLinks, type ActiveLink } from '../../core/share/activeLinks'
+import { DURATION_STEPS, durationText, HOUR_FROM, HOUR_TO, linkUrl, type Duration, type ShareOptions, type ShareSpan } from '../../core/share/link'
+import { newIdentity } from '../../core/share/revoke'
 import { Button, Segmented } from '../../ui/kit'
 import { Sheet } from '../../ui/Sheet'
 import { usePrediction } from '../prediction/usePrediction'
 import { ActiveLinks } from './ActiveLinks'
-import { buildLink, DEFAULT_SHARE, MAX_DAYS, sendLink } from './createShare'
+import { buildLink, copyUrl, DEFAULT_SHARE, FAR_DAYS, saveLink, shareUrl } from './createShare'
 import { POP } from './labels'
 import { MonthPicker } from './MonthPicker'
 import { SharePreview } from './SharePreview'
@@ -60,26 +61,57 @@ function Card({ icon: Icon, label, children }: { icon: typeof Tag; label: string
   )
 }
 
-/** Enllaç enviat: ocupa el lloc de les opcions. */
-function Sent({ link, result, onCopy, onDone }: { link: SharedLink; result: string; onCopy: () => void; onDone: () => void }) {
+/** Un enllaç a punt (nou o dels actius): comparteix-lo, mostra'n el QR o copia'l. */
+function Ready({ url, name, who }: { url: string; name: string; who: string }) {
+  const [qr, setQr] = useState(false)
+  const [done, setDone] = useState<'shared' | 'copied' | null>(null)
+  const act = (r: 'shared' | 'copied' | 'cancelled') => setDone(r === 'cancelled' ? null : r)
+  const tile = 'flex min-h-20 flex-col items-center justify-center gap-1 rounded-card px-1 text-caption font-bold'
+  const options = [
+    { key: 'share', label: 'Comparteix', icon: Share, on: false, run: () => void shareUrl(url, who).then(act) },
+    { key: 'qr', label: 'Codi QR', icon: QrCode, on: qr, run: () => setQr((v) => !v) },
+    { key: 'copy', label: 'Copia', icon: Copy, on: false, run: () => void copyUrl(url).then(act) },
+  ]
   return (
-    <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="grid justify-items-center gap-3">
-      <span role="status" className="flex items-center gap-2 text-title font-bold text-good">
-        <Check size={22} strokeWidth={3} aria-hidden="true" />
-        {result === 'copied' ? 'Enllaç copiat' : result === 'shared' ? 'Enllaç enviat' : 'Enllaç a punt'}
-      </span>
-      <div className="rounded-inner bg-white p-3">
-        <QRCodeSVG value={linkUrl(link)} size={300} className="h-auto max-w-full" level="L" aria-label="Codi QR de l'enllaç" />
+    <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <p role="status" className="flex min-h-12 items-center justify-center gap-2 text-center text-title font-bold text-good">
+        <Check size={22} strokeWidth={3} className="shrink-0" aria-hidden="true" />
+        <span className="min-w-0 truncate">
+          {done === 'copied' ? 'Enllaç copiat' : done === 'shared' ? 'Enllaç enviat' : name ? `Enllaç per a ${name}` : 'Enllaç a punt'}
+        </span>
+      </p>
+      <div className="grid grid-cols-3 gap-2">
+        {options.map(({ key, label, icon: Icon, on, run }) => (
+          <button key={key} onClick={run} aria-pressed={key === 'qr' ? on : undefined} className={`${tile} ${on ? 'bg-primary text-surface' : 'bg-bg text-ink'}`}>
+            <Icon size={26} strokeWidth={2.4} aria-hidden="true" />
+            {label}
+          </button>
+        ))}
       </div>
-      <div className="grid w-full grid-cols-2 gap-2">
-        <Button kind="quiet" icon={Copy} onClick={onCopy}>
-          Copia
-        </Button>
-        <Button icon={Link2} onClick={onDone}>
-          Actius
-        </Button>
-      </div>
+      <AnimatePresence initial={false}>
+        {qr && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+            <div className="mx-auto w-fit rounded-inner bg-white p-3">
+              <QRCodeSVG value={url} size={300} className="h-auto max-w-full" level="L" aria-label="Codi QR de l'enllaç" />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
+  )
+}
+
+/** Atura l'enllaç: dos tocs, perquè no es pot desfer. */
+function StopButton({ onStop }: { onStop: () => void }) {
+  const [sure, setSure] = useState(false)
+  return (
+    <button
+      onClick={() => (sure ? onStop() : setSure(true))}
+      className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-full px-5 text-title font-bold ${sure ? 'bg-danger text-surface' : 'bg-bg text-danger'}`}
+    >
+      <Link2Off size={22} strokeWidth={2.4} aria-hidden="true" />
+      {sure ? 'Toca per aturar-lo' : 'Atura l’enllaç'}
+    </button>
   )
 }
 
@@ -94,20 +126,26 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
   const prefs = usePrefs()
   const p = usePrediction()
   const today = localDay()
-  const weather = useLiveQuery(() => db.weather.where('hour').between(today, addDays(today, MAX_DAYS)).toArray(), [today])
+  const weather = useLiveQuery(() => db.weather.where('hour').between(today, addDays(today, FAR_DAYS)).toArray(), [today])
   const links = useActiveLinks()
   const fresh = (): ShareOptions => ({ ...DEFAULT_SHARE, day: today, ...initial })
   const [tab, setTab] = useState<'new' | 'active'>('new')
   const [o, setO] = useState<ShareOptions>(fresh)
   const [editing, setEditing] = useState<{ id: string; was: ShareOptions } | null>(null)
-  const [sent, setSent] = useState<{ link: SharedLink; result: string } | null>(null)
+  const [ready, setReady] = useState<{ url: string; name: string } | null>(null)
   const set = (patch: Partial<ShareOptions>) => setO((x) => ({ ...x, ...patch }))
+
+  // Els dies que es poden triar: la previsió (14 dies) i, més enllà, la del model sense meteo.
+  const days = useMemo(
+    () => (p ? [...p.week, ...Array.from({ length: FAR_DAYS - p.week.length }, (_, i) => addDays(today, p.week.length + i)).map((date) => ({ date, prediction: p.predict(date) }))] : null),
+    [p, today],
+  )
 
   // Avui, la mateixa correcció que el Pronòstic (episodis i «Com estic» d'avui), perquè els números coincideixin.
   const eps = useLiveQuery(() => db.episodes.where('start').startsWith(today).toArray(), [today])
   const entries = useLiveQuery(() => db.entries.where('date').equals(today).toArray(), [today])
   const link = useMemo(() => {
-    if (!p || !weather || !eps || !entries) return null
+    if (!p || !days || !weather || !eps || !entries) return null
     const t = new Date()
     const h = t.getHours() + t.getMinutes() / 60
     const checks = entries
@@ -122,15 +160,15 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
       const gap = energyAt(live, h) - energyAt(hourly, h)
       return hourly.map((c) => (Math.abs(c.hour - h) < 1 ? { ...c, energy: Math.max(0.03, Math.min(0.97, c.energy + gap)) } : c))
     }
-    return buildLink(o, prefs, p.week, weather, adjust)
-  }, [o, prefs, p, weather, eps, entries, today])
+    return buildLink(o, prefs, days, weather, adjust)
+  }, [o, prefs, p, days, weather, eps, entries, today])
   // Número de cada dia, per triar el dia concret.
   const dayScores = useMemo(
     () =>
-      p && weather
-        ? p.week.slice(0, MAX_DAYS).map((w) => ({ d: w.date, score: wellbeing(energyCurve(w.prediction.risk, weather.filter((h) => h.hour.startsWith(w.date)), HOUR_FROM, HOUR_TO)) }))
+      days && weather
+        ? days.map((w) => ({ d: w.date, score: wellbeing(energyCurve(w.prediction.risk, weather.filter((h) => h.hour.startsWith(w.date)), HOUR_FROM, HOUR_TO)) }))
         : [],
-    [p, weather],
+    [days, weather],
   )
 
   // Si només canvia el nom, no cal tornar a enviar res.
@@ -138,14 +176,14 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
 
   const reset = (next: 'new' | 'active') => {
     setEditing(null)
-    setSent(null)
+    setReady(null)
     setO(fresh())
     setTab(next)
   }
   const edit = (l: ActiveLink) => {
     const was = optionsOf(l, today)
     setEditing({ id: l.id, was })
-    setSent(null)
+    setReady(null)
     setO(was)
     setTab('new')
   }
@@ -157,8 +195,17 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
       reset('active')
       return
     }
-    const out = editing ? { ...link, id: editing.id } : link
-    setSent({ link: out, result: await sendLink(out, opts) })
+    // Un enllaç nou porta un identificador que surt de la seva clau (per poder-lo revocar); editat, conserva els seus.
+    const old = editing && links.find((l) => l.id === editing.id)
+    const me = old ? { id: old.id, key: old.key } : newIdentity()
+    const out = { ...link, id: me.id }
+    saveLink(out, opts, me.key)
+    setEditing(null)
+    setReady({ url: linkUrl(out), name: opts.label })
+  }
+  const stop = () => {
+    if (editing) stopLink(editing.id)
+    reset('active')
   }
 
   const showActive = tab === 'active' && links.length > 0
@@ -187,10 +234,10 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
         )
       )}
 
-      {showActive ? (
-        <ActiveLinks links={links} onEdit={edit} />
-      ) : sent ? (
-        <Sent link={sent.link} result={sent.result} onDone={() => reset('active')} onCopy={() => navigator.clipboard?.writeText(linkUrl(sent.link)).then(() => setSent({ ...sent, result: 'copied' }))} />
+      {ready ? (
+        <Ready key={ready.url} url={ready.url} name={ready.name} who={prefs.name} />
+      ) : showActive ? (
+        <ActiveLinks links={links} onEdit={edit} onShare={(l) => setReady({ url: l.url, name: l.label })} />
       ) : (
         <>
           <label className="flex min-h-14 items-center gap-3 rounded-full border-2 border-line bg-surface px-4 focus-within:border-primary">
@@ -248,6 +295,8 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
               { key: 'yes', label: 'Amb les causes', icon: <Shapes size={20} strokeWidth={2.4} aria-hidden="true" /> },
             ]}
           />
+
+          {editing && <StopButton onStop={stop} />}
 
           <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] -mx-5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] grid gap-1 bg-surface px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2">
             {editing && !onlyName && <p className="text-center text-caption text-muted">L’enllaç antic no canvia: cal enviar aquest.</p>}
