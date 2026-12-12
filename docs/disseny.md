@@ -38,7 +38,7 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
 ### Més decisions (12 de desembre)
 - **Diari, en tocar un dia**: la **línia del dia amb registres i despeses** al seu moment (D2 + costos), i al peu el que ha costat el dia i quant espera un ajut. Referència: pantalla 6 de [prototip/vistes.html](prototip/vistes.html).
 - **Capes del gràfic**: **qualsevol element del gràfic s'ha de poder activar i desactivar**: previsió (línia i marge), els teus registres (punts del rellotge i anelles de «Com estic»), temperatura, dia/nit, millor moment i icones de factors. Totes en un sol full de capes (botó a la cantonada del gràfic), amb icona per a cada una. Per defecte actives: previsió, registres, icones i millor moment; temperatura desactivada.
-- **Dia/nit**: les franges blaves molesten. Proposta: treure les franges i marcar la nit amb una **franja fina fosca sota l'eix de les hores**, amb una icona petita de sol a la sortida i de lluna a la posta. A validar.
+- **Dia/nit**: les franges blaves molesten; vegeu «Decisions delegades a Claude».
 - **Compartir** (full del botó de dalt a la dreta), tot amb valors per defecte perquè n'hi hagi prou amb un toc:
   - **Què es veu**: només l'estat (número i corba) *(per defecte)* o també les causes (factors).
   - **Quins dies**: avui *(per defecte)*, també demà, o la setmana.
@@ -46,6 +46,14 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
   - **Aturar a l'instant**: els enllaços actius es veuen al mateix full, cadascun amb un botó per tallar-lo.
   - Afegits per fer-ho intuïtiu: una **vista prèvia petita** del que veurà l'altra persona, que canvia en directe amb les opcions, i un **nom opcional** per a cada enllaç («Mare», «Feina») per saber quin aturar.
   - L'**informe del metge** s'obre **des del mateix full de Compartir**, com a opció separada (és més tècnic: pesos, estàndard contra pacient, mesos passats i vinents).
+
+### Decisions delegades a Claude (12 de desembre)
+L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure-la feta, es canvia.
+- **Dia/nit**: sense franges blaves. Una **franja fina fosca sota l'eix de les hores** marca la nit, amb una icona petita de **sol** a la sortida i de **lluna** a la posta. Capa activable com les altres.
+- **Setmana, dies passats**: apagats i ratllats; **en tocar-los s'obre la fitxa del Diari** d'aquell dia (línia del dia amb despeses).
+- **Ajustos en 4 pestanyes**, cadascuna amb icona: **Accessibilitat** (mida del text Petita · Mitjana · Gran, contrast alt, botons grans, menys animacions, mode fosc) · **Perfil** (calor o fred, rellotge) · **Dades** (permisos, exportar per a recerca, esborrar-ho tot, avisos) · **App** (instal·lar, pacient de prova).
+- **Mode fosc**: sí, com a opció a Accessibilitat (per defecte, el del sistema). Mateixos colors d'estat, fons verd molt fosc.
+- **Benvinguda**: inclou la pregunta **«Què et va pitjor?»** amb tres opcions amb icona (calor, fred, tots dos). Ajusta els pesos inicials del model (proposta de `docs/model.md`). Màxim 3 pantalles, totes saltables.
 
 ### Setmana
 - La vista de barres agrada. **Fora** la targeta de millor/pitjor dia i la frase de consell: no aporten res.
