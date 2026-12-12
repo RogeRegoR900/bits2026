@@ -166,9 +166,9 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
     <>
       <div className="flex flex-1 flex-col items-center justify-center pt-4 text-center">
         <motion.img
-          src="/favicon.svg"
+          src="/sun.svg"
           alt=""
-          className="size-36 rounded-[40px] shadow-soft"
+          className="size-36"
           initial={{ scale: 0.6, rotate: -60, opacity: 0 }}
           animate={{ scale: 1, rotate: 0, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 140, damping: 16 }}

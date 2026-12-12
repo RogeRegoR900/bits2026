@@ -165,7 +165,7 @@ export function InstallGuide({ open, onClose }: { open: boolean; onClose: () => 
             transition={SHEET}
           >
             <div className="flex items-center gap-3">
-              <img src="/favicon.svg" alt="" className="size-12 rounded-inner" />
+              <img src="/sun.svg" alt="" className="size-12" />
               <h2 className="min-w-0 flex-1 text-title font-bold">Instal·la Clariana</h2>
               <button ref={closeRef} onClick={onClose} className="grid size-12 shrink-0 place-items-center rounded-full bg-bg text-ink" aria-label="Tanca">
                 <X size={22} strokeWidth={2.4} aria-hidden="true" />

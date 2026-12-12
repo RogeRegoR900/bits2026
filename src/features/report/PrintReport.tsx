@@ -166,7 +166,7 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
       <header>
         <div>
           <p className="brand">
-            <img src="/favicon.svg" alt="" />
+            <img src="/sun.svg" alt="" />
             Clariana
           </p>
           <h1>Informe detallat</h1>

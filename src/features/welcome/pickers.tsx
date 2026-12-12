@@ -326,7 +326,7 @@ export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
             <AnimatePresence>
               {loading && (
                 <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 flex items-center justify-center gap-3 bg-surface/95 font-bold text-primary">
-                  <motion.img src="/favicon.svg" alt="" className="size-10" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2.4, ease: 'linear' }} />
+                  <motion.img src="/sun.svg" alt="" className="size-10" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2.4, ease: 'linear' }} />
                   Preparant un any de dades
                 </motion.span>
               )}

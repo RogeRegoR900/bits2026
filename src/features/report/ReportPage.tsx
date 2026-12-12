@@ -38,7 +38,7 @@ function Card({ tone, title, kicker, children, foot }: { tone: string; title: st
       <h2 className="mt-1 text-headline font-bold leading-tight">{title}</h2>
       <div className="mt-4 flex flex-1 flex-col">{children}</div>
       <p className="mt-3 flex items-center gap-2 text-micro font-bold opacity-70">
-        <img src="/favicon.svg" alt="" className="size-5" />
+        <img src="/sun.svg" alt="" className="size-5" />
         {foot}
       </p>
     </div>

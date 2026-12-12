@@ -42,7 +42,7 @@ const hhmm = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, 
 function Brand() {
   return (
     <div className="flex h-16 items-center gap-2 pt-[env(safe-area-inset-top)]">
-      <img src="/favicon.svg" alt="" className="size-8" />
+      <img src="/sun.svg" alt="" className="size-8" />
       <span className="text-title font-bold text-ink">Clariana</span>
     </div>
   )
