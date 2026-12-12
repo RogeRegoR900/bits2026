@@ -47,19 +47,19 @@ function peakHour(hours: WeatherHour[], pick: (h: WeatherHour) => number, fallba
  * favorable («Sense fred»). Així «+3» mai acompanya una cosa que sona dolenta.
  */
 const GOOD_LABEL: Record<FeatureKey, string> = {
-  tempMax: 'Sense calor',
-  coldMin: 'Sense fred',
-  firstCold: 'Temperatura habitual',
-  daylight: 'Prou hores de llum',
-  tempDelta24h: 'Temperatura estable',
-  humidity: 'Humitat normal',
+  tempMax: 'Bona temperatura',
+  coldMin: 'Temps suau',
+  firstCold: 'Temps de temporada',
+  daylight: 'Molta llum',
+  tempDelta24h: 'Temps estable',
+  humidity: 'Aire lleuger',
   pressureDrop24h: 'Pressió estable',
-  sleepHours: 'Has dormit bé',
-  stress: 'Poc estrès',
-  activity: 'Activitat regular',
-  fatigue3d: 'Poc cansament',
-  daysSinceRelapse: 'Cap brot recent',
-  restingHrDelta: 'Pols normal',
+  sleepHours: 'Bon descans',
+  stress: 'Calma',
+  activity: 'Moviment',
+  fatigue3d: 'Energia recuperada',
+  daysSinceRelapse: 'Estabilitat',
+  restingHrDelta: 'Pols en calma',
 }
 const BAD_LABEL: Partial<Record<FeatureKey, string>> = {
   sleepHours: 'Poc son',
@@ -95,7 +95,7 @@ export function explainFactor(f: ModelFactor, hours: WeatherHour[], best: string
       shown('daylight', 18, bad ? `Avui només hi haurà ${fmt(v, 1)} h de llum.` : `Avui hi haurà ${fmt(v, 1)} h de llum.`, 'Aprofita la llum del matí.'),
     tempDelta24h: () =>
       shown('tempChange', 17, bad ? `La temperatura canviarà uns ${fmt(v)} °C respecte d’ahir. Els canvis bruscos de temperatura poden augmentar el cansament.` : 'La temperatura serà semblant a la d’ahir.'),
-    humidity: () => shown('humidity', peakHour(hours, (h) => h.humidity, 20), bad ? `Hi haurà molta humitat (${fmt(v)} %).` : 'La humitat serà normal.'),
+    humidity: () => shown('humidity', peakHour(hours, (h) => h.humidity, 20), bad ? `Hi haurà molta humitat (${fmt(v)} %).` : 'L’aire no serà gaire humit.'),
     pressureDrop24h: () => shown('pressure', 12, bad ? 'La pressió de l’aire baixarà. A algunes persones les fa sentir més cansades.' : 'La pressió de l’aire serà estable.'),
     sleepHours: () =>
       shown('sleep', 7, bad ? `Has dormit ${fmt(v, 1)} h, menys de les habituals. Quan dormim poc, l’energia baixa abans.` : `Has dormit ${fmt(v, 1)} h. Descansar bé t’ajuda a tenir energia.`, 'Mantén l’hora d’anar a dormir.'),

@@ -174,8 +174,20 @@ interface Row {
   icon: LucideIcon
   label: string
   points: number
+  /** Color: verd si ajuda, groc si pesa una mica, vermell si pesa molt. Per defecte, segons els punts. */
+  tone?: Tone
   onPick: () => void
 }
+
+type Tone = 'good' | 'warn' | 'bad'
+/** Per a les files que no són factors del model: fins a −5 punts és «vigila» (groc). */
+const toneOf = (points: number): Tone => (points >= 0 ? 'good' : points > -5 ? 'warn' : 'bad')
+const TONE: Record<Tone, string> = {
+  good: 'bg-good-soft text-good',
+  warn: 'bg-warn-soft text-warn',
+  bad: 'bg-danger-soft text-danger',
+}
+const TONE_OF_STATUS = { ok: 'good', warn: 'warn', risk: 'bad' } as const
 
 function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Prediction; w: OpenWeights; hour?: number; when: string; hours: WeatherHour[]; best: string; extra: Row[]; onPick: (f: ShownFactor, points: number) => void }) {
   const at = hour !== undefined ? hours.find((h) => Number(h.hour.slice(11, 13)) === Math.round(hour) % 24) : undefined
@@ -183,7 +195,7 @@ function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Predicti
   const model: Row[] = contributionsAt(p, w, at).map((c) => {
     // L'etiqueta i el text segueixen el signe d'aquesta hora (punts positius = t'ajuda).
     const f = explainFactor(p.factors.find((x) => x.key === c.key)!, hours, best, -c.points / slope)
-    return { key: c.key, icon: factorByKey[f.key].icon, label: f.label, points: c.points, onPick: () => onPick(f, c.points) }
+    return { key: c.key, icon: factorByKey[f.key].icon, label: f.label, points: c.points, tone: TONE_OF_STATUS[f.status], onPick: () => onPick(f, c.points) }
   })
   const rows = [...extra, ...model]
     .filter((r) => Math.abs(r.points) >= 1)
@@ -199,6 +211,7 @@ function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Predicti
         {rows.map((r) => {
           const Icon = r.icon
           const helps = r.points > 0
+          const tone = TONE[r.tone ?? toneOf(r.points)]
           const bw = `${(Math.abs(r.points) / max) * 100}%`
           const n = `${helps ? '+' : '−'}${Math.abs(Math.round(r.points))}`
           return (
@@ -207,7 +220,7 @@ function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Predicti
                 <span className="flex items-center justify-end gap-2">
                   {!helps && <span className="truncate text-caption font-semibold text-muted">{r.label}</span>}
                   {helps && (
-                    <motion.span initial={{ width: 0 }} animate={{ width: bw }} className="num flex h-8 min-w-11 items-center justify-start rounded-full bg-good-soft px-2.5 text-caption text-good">
+                    <motion.span initial={{ width: 0 }} animate={{ width: bw }} className={`num flex h-8 min-w-11 items-center justify-start rounded-full px-2.5 text-caption ${tone}`}>
                       {n}
                     </motion.span>
                   )}
@@ -218,7 +231,7 @@ function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Predicti
                 <span className="flex items-center gap-2">
                   {helps && <span className="truncate text-caption font-semibold text-muted">{r.label}</span>}
                   {!helps && (
-                    <motion.span initial={{ width: 0 }} animate={{ width: bw }} className="num flex h-8 min-w-11 items-center justify-end rounded-full bg-danger-soft px-2.5 text-caption text-danger">
+                    <motion.span initial={{ width: 0 }} animate={{ width: bw }} className={`num flex h-8 min-w-11 items-center justify-end rounded-full px-2.5 text-caption ${tone}`}>
                       {n}
                     </motion.span>
                   )}
@@ -234,18 +247,21 @@ function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Predicti
 
 /** Fitxa senzilla per a les files que no són factors del model: punts, per què i (si cal) què pots fer. */
 function InfoSheet({ info, onClose }: { info: { icon: LucideIcon; title: string; points: number; why: string; todo?: string } | null; onClose: () => void }) {
-  const bad = (info?.points ?? 0) < 0
+  const tone = toneOf(info?.points ?? 0)
+  const card = { good: 'bg-good-soft', warn: 'bg-warn-card', bad: 'bg-danger-card' }[tone]
+  const badge = { good: 'bg-surface text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-danger-soft text-danger' }[tone]
+  const num = { good: 'text-good', warn: 'text-warn', bad: 'text-danger' }[tone]
   const Icon = info?.icon
   return (
     <Sheet open={!!info} title={info?.title ?? ''} onClose={onClose}>
       {info && Icon && (
         <div className="grid gap-3">
-          <div className={`flex items-center gap-4 rounded-card p-4 ${bad ? 'bg-danger-card' : 'bg-good-soft'}`}>
-            <span className={`grid size-14 shrink-0 place-items-center rounded-full ${bad ? 'bg-danger-soft text-danger' : 'bg-surface text-good'}`}>
+          <div className={`flex items-center gap-4 rounded-card p-4 ${card}`}>
+            <span className={`grid size-14 shrink-0 place-items-center rounded-full ${badge}`}>
               <Icon size={28} strokeWidth={2.2} aria-hidden="true" />
             </span>
             <span className="flex-1" />
-            <span className={`num text-display ${bad ? 'text-danger' : 'text-good'}`}>
+            <span className={`num text-display ${num}`}>
               {info.points > 0 ? '+' : '−'}
               {Math.abs(Math.round(info.points))}
             </span>
