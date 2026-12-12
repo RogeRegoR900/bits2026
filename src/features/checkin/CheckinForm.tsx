@@ -227,12 +227,12 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
     setVoiceMsg('')
     // Sense cap veu al dispositiu, les preguntes només es veuen (emmarcades).
     const talk = await hasVoices()
-    const say = async (text: string): Promise<string[] | null> => {
+    const say = async (text: string, enough?: (alts: string[]) => boolean): Promise<string[] | null> => {
       if (talk) await speak(text)
       if (!alive()) return null
       setListening(true)
       try {
-        return await listen()
+        return await listen(enough)
       } finally {
         if (alive()) setListening(false)
       }
@@ -247,7 +247,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
       for (const s of steps.filter((x) => (x.key !== 'sleep' || askSleep) && (x.key !== 'minutes' || askMinutes))) {
         setStep(s.key)
         for (let attempt = 0; attempt < 2; attempt++) {
-          const heard = await say(attempt ? 'No t’he entès. Torna-ho a dir.' : s.q)
+          const heard = await say(attempt ? 'No t’he entès. Torna-ho a dir.' : s.q, (alts) => firstParsed(alts, s.parse) !== undefined)
           if (!heard) return
           // Es veu què ha sentit: si no entén, se sap si és el micro o les paraules.
           setVoiceMsg(heard.length ? `He sentit «${heard[0]}»` : `No he sentit res${lastListenError && lastListenError !== 'no-speech' ? ` (${lastListenError})` : ''}`)
@@ -272,7 +272,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
       }
       setStep('confirm')
       const stressName = STRESS.find((x) => x.value === v.stress)?.label.toLowerCase()
-      const heard = await say(`${askSleep ? `${fmtHours(v.sleep)} hores de son, ` : ''}fatiga ${v.fatigue}, ${stressName}${askMinutes ? `, ${v.minutes} minuts` : ''}. Ho deso?`)
+      const heard = await say(`${askSleep ? `${fmtHours(v.sleep)} hores de son, ` : ''}fatiga ${v.fatigue}, ${stressName}${askMinutes ? `, ${v.minutes} minuts` : ''}. Ho deso?`, (alts) => firstParsed(alts, parseYesNo) !== undefined)
       if (!heard) return
       if (firstParsed(heard, parseYesNo)) {
         setStep(null)

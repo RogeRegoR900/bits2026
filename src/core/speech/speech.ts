@@ -118,7 +118,7 @@ export let lastListenError = ''
 /** Si el català dins del mòbil ha fallat un cop, ja no s'hi torna (va al servei del navegador). */
 let localBroken = false
 
-function once(lang: string, local: boolean): Promise<string[]> {
+function once(lang: string, local: boolean, enough?: (alts: string[]) => boolean): Promise<string[]> {
   const r = new Ctor!()
   r.lang = lang
   r.continuous = false
@@ -130,10 +130,21 @@ function once(lang: string, local: boolean): Promise<string[]> {
   return new Promise((resolve, reject) => {
     let heard: string[] = []
     let failed = false
+    let early: ReturnType<typeof setTimeout> | undefined
     r.onresult = (e) => {
       const res = e.results[e.results.length - 1]
       const alts = Array.from({ length: res.length }, (_, i) => res[i].transcript).filter((t) => t.trim())
       if (alts.length) heard = alts
+      // Ja hi ha una resposta que s'entén: si en 0,7 s no diu res més («set… i mitja»), es tanca el micro.
+      clearTimeout(early)
+      if (alts.length && enough?.(alts))
+        early = setTimeout(() => {
+          if (current !== r) return
+          current = null
+          r.onend = null
+          r.abort()
+          resolve(heard)
+        }, 700)
     }
     r.onerror = (e) => {
       lastListenError = e.error
@@ -143,6 +154,7 @@ function once(lang: string, local: boolean): Promise<string[]> {
       reject(e.error)
     }
     r.onend = () => {
+      clearTimeout(early)
       if (current === r) current = null
       if (!failed) resolve(heard)
     }
@@ -158,8 +170,9 @@ function once(lang: string, local: boolean): Promise<string[]> {
  * Escolta una resposta curta. Resol amb les possibles transcripcions (la més probable primer) o
  * amb [] si no ha sentit res. Si el reconeixement dins del mòbil falla, ho torna a provar amb el
  * servei del navegador, i si el català no hi és, en castellà (els números surten igual en xifres).
+ * Amb `enough`, s'atura tan bon punt el que sent ja és una resposta vàlida.
  */
-export async function listen(): Promise<string[]> {
+export async function listen(enough?: (alts: string[]) => boolean): Promise<string[]> {
   if (!Ctor) throw 'other' as ListenError
   stopListening()
   lastListenError = ''
@@ -168,7 +181,7 @@ export async function listen(): Promise<string[]> {
   tries.push([LANG, false], ['es-ES', false])
   for (const [lang, local] of tries) {
     try {
-      return await once(lang, local)
+      return await once(lang, local, enough)
     } catch (e) {
       if (e === 'not-allowed' || e === 'service-not-allowed' || e === 'audio-capture') throw 'no-mic' as ListenError
       if (local) localBroken = true
