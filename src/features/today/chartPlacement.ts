@@ -92,3 +92,20 @@ export function labelSpot(x0: number, lineY: (x: number) => number, hw: number, 
   }
   return null
 }
+
+/** El lloc lliure més proper a un punt, en qualsevol direcció i sense tocar la línia. Si tot és ple, el punt mateix. */
+export function freeSpot(x0: number, y0: number, hw: number, hh: number, area: Bounds, line: Point[], taken: Bounds[]) {
+  let best = { x: clamp(x0, area.left + hw, area.right - hw), y: clamp(y0, area.top + hh, area.bottom - hh) }
+  let bestDistance = Infinity
+  for (let x = area.left + hw; x <= area.right - hw; x += 4) {
+    const { low, high } = tempBand(line, x - hw, x + hw)
+    for (let y = area.top + hh; y <= area.bottom - hh; y += 4) {
+      const d = Math.hypot(x - x0, y - y0)
+      if (d >= bestDistance || (y + hh > low && y - hh < high)) continue
+      if (taken.some((b) => b.left < x + hw && b.right > x - hw && b.top < y + hh && b.bottom > y - hh)) continue
+      best = { x, y }
+      bestDistance = d
+    }
+  }
+  return best
+}

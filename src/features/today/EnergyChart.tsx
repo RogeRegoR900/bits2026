@@ -1,4 +1,4 @@
-import { CircleCheck, Plus, ZoomOut, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, Plus, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { factorByKey, WEATHER_FACTORS } from '../../core/catalog'
@@ -8,7 +8,7 @@ import { useWidth } from '../../ui/useWidth'
 import { Sheet } from '../../ui/Sheet'
 import { bandEdges, bandOf, energyAt, marginAt, type HourEnergy } from '../../core/predictor'
 import { STATUS, type ShownFactor } from './forecast'
-import { chartPlacement, labelSpot, type Bounds } from './chartPlacement'
+import { chartPlacement, freeSpot, labelSpot, type Bounds } from './chartPlacement'
 import { LAYERS, type LayerKey, type Layers } from './layers'
 import { useFitGroup } from '../../ui/kit'
 import { POP, TAP_ROUND } from '../../ui/motion'
@@ -58,6 +58,9 @@ interface Mini {
   y: number
 }
 
+/** Fletxa de la vora: 36 px a la vista i 48 d'alt. */
+const ARROW = "absolute z-10 grid h-12 w-9 place-items-center bg-surface/90 text-ink after:absolute after:-inset-x-1.5 after:inset-y-0 after:content-['']"
+
 const LANE_TITLE = { personal: 'Estat del dia', weather: 'Clima', state: 'Com estic', episode: 'Episodis' } as const
 interface Slot {
   items: Bubble[]
@@ -76,6 +79,10 @@ const rangeAt = (start: number, len: number): Range => {
   const s = clamp(start, FULL[0], FULL[1] - l)
   return [s, s + l]
 }
+
+/** El que es veu d'entrada: 12 h. Avui, 5 h enrere i 7 h endavant (interessa sobretot el que ve); un altre dia, de 8 a 20 h. */
+const HOME_SPAN = 12
+const homeRange = (now?: number): Range => rangeAt(now === undefined ? 8 : Math.floor(now) - 5, HOME_SPAN)
 
 function interp(points: { hour: number; v: number }[], h: number) {
   if (!points.length) return 0
@@ -213,10 +220,9 @@ interface ChartProps {
 }
 
 /**
- * Gràfic d'energia per hores (decisions del 12/12): corba neutra; fins ara, punts del rellotge;
- * des d'ara, previsió discontínua amb el marge. Un dit sobre el
- * gràfic tria una hora (i es pot arrossegar); dos dits amplien i desplacen (o Ctrl + roda); un cop ampliat, arrossegar amb un dit desplaça (l'hora es tria amb un toc), i un
- * doble toc amplia o torna al dia sencer.
+ * Gràfic d'energia per hores: corba neutra; fins ara, punts del rellotge; des d'ara, previsió amb el marge.
+ * D'entrada es veuen 12 h: un toc tria l'hora i arrossegar mou el dia. Amb el dia sencer, arrossegar resegueix les hores.
+ * Dos dits (o Ctrl + roda) amplien; un doble toc amplia a 6 h o torna a la vista d'entrada; la lupa alterna 12 h i dia sencer.
  */
 export function EnergyChart({ curve, hours, factors, now, confidence, margin, label, layers, measured, reports = [], onReport, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
   const [scrubOwn, setScrubOwn] = useState<number | null>(null)
@@ -230,7 +236,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const targetScale = useTargetScale()
   const osReduce = useReducedMotion()
   const instant = reduceMotion || !!osReduce
-  const [range, setRange] = useState<Range>(FULL)
+  const [range, setRange] = useState<Range>(() => homeRange(now?.hour))
   const [listed, setListed] = useState<Bubble[] | null>(null)
   const [gesture, setGesture] = useState(false)
   const [H0, H1] = useTween(range, gesture || instant)
@@ -261,7 +267,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     setScrub(clamp(Math.round(h * 4) / 4, FULL[0], FULL[1]))
   }
   const toggleZoomAt = (clientX: number) => {
-    if (zoomed) return setRange(FULL)
+    // Ja ben ampliat, el doble toc torna a la vista d'entrada.
+    if (span < HOME_SPAN - 0.5) return setRange(homeRange(now?.hour))
     const h = H0 + fracAt(clientX) * span
     setRange(rangeAt(h - 3, 6))
   }
@@ -429,7 +436,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
 
   // --- Icones del gràfic ---
   // Quatre tipus que no es barregen mai. Els registres (episodis i «Com estic») van a la franja de dalt, a la seva hora.
-  // Els factors, dins del gràfic: els personals (son, estrès...) enganxats a la franja de previsió, que és el que mouen;
+  // Els factors personals (son, estrès...) no tenen hora: van fora del gràfic, en una fila a dalt a la dreta;
   // els del clima, petits i en blau, damunt de la línia de temperatura, a la seva hora. La resta no tapa la franja, la línia ni cap altra icona:
   // les del mateix tipus que es trepitjarien fan una sola bola (la que més pesa) amb un «+» per veure la resta.
   const unit = width > 0 ? W / width : 0
@@ -444,6 +451,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   }
   const bubbles: Bubble[] = []
   const climate: Bubble[] = []
+  const timeless: Bubble[] = []
   factors.forEach((f, i) => {
     const weather = WEATHER_FACTORS.has(f.key)
     const c = STATUS[f.status]
@@ -453,9 +461,15 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
       bg: weather ? 'var(--color-weather-soft)' : c.bg, fg: weather ? 'var(--color-weather)' : c.fg, edge: weather ? 'var(--color-weather)' : 'var(--color-surface)',
       open: () => onPick(i),
     }
-    if (!inRange(f.hour)) return
-    if (weather && showTemp) climate.push(b)
-    if (!weather && layers.icons) bubbles.push(b)
+    if (weather && temps.length > 0) {
+      if (showTemp && inRange(f.hour)) climate.push(b)
+      return
+    }
+    // Els personals no tenen hora: van fora, a dalt a la dreta del gràfic. Sense temperatures (l'enllaç dels amics),
+    // els del clima van a prop de la franja de previsió, a la seva hora.
+    if (!layers.icons) return
+    if (weather && inRange(f.hour)) bubbles.push(b)
+    else timeless.push(b)
   })
   if (layers.records) {
     for (const e of episodes)
@@ -467,6 +481,12 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         bubbles.push({ key: `r${rep.id}`, lane: 'state', rank: 20, hour: rep.hour, energy: rep.energy, icon: CircleCheck, round: false, label: `Com estic · ${Math.round(rep.energy * 100)}`, say: 'Com estic', bg: t.bg, fg: t.fg, edge: 'var(--color-surface)', open: () => onReport?.(rep.id) })
       }
   }
+  // Registres fora de la vista: una fletxa a la vora de la franja hi porta.
+  const recordHours = layers.records ? [...episodes, ...reports].map((x) => x.hour).filter((h) => h >= FULL[0] && h <= FULL[1]) : []
+  const hiddenLeft = recordHours.some((h) => h < H0)
+  const hiddenRight = recordHours.some((h) => h > H1)
+  const cornerX = W - 2 * r - 8 * unit
+  const arrowW = 1.5 * r
   const slots: Slot[] = []
   // Clima: grups de les que es trepitjarien (la que més pesa, amb «+»).
   const rMini = 16 * targetScale * unit
@@ -499,7 +519,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     // Les icones del clima són fixes a la seva hora (amb el «+», que sobresurt) i la resta les esquiva.
     for (const m of minis) occupied.push({ left: m.x - rMini - 2, right: m.x + rMini + 6 * unit, top: m.y - rMini - 6 * unit, bottom: m.y + rMini + 2 })
     // Agrupa per tipus les que es tocarien de costat; la primera del grup és la que més pesa.
-    for (const lane of ['personal', 'state', 'episode'] as const) {
+    for (const lane of ['weather', 'state', 'episode'] as const) {
       const sorted = bubbles.filter((b) => b.lane === lane).sort((a, b) => a.hour - b.hour)
       const groups: Bubble[][] = []
       for (const b of sorted) {
@@ -513,35 +533,40 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         const band = bandAt(h)
         const above = band.hi - r - 4
         const target =
-          lane === 'personal' ? (above < TOP ? band.lo + r + 4 : above)
+          lane === 'weather' ? (above < TOP ? band.lo + r + 4 : above)
           : laneMid
         slots.push({ items: g, hour: h, target, x: 0, y: 0 })
       }
     }
     slots.sort((a, b) => a.items[0].rank - b.items[0].rank)
-    const isRecord = (sl: Slot) => sl.items[0].lane !== 'personal'
+    const isRecord = (sl: Slot) => sl.items[0].lane !== 'weather'
     // Primer els registres, a la franja de dalt: només es poden moure de costat (és d'una fila).
-    // Ampliat, la cantonada de dalt a la dreta és del botó per tornar al dia sencer.
-    const placeRecord = chartPlacement(W, topLimit, laneBottom, [], zoomed ? [{ left: W - 2 * r - 8 * unit, right: W, top: topLimit, bottom: laneBottom }] : [])
+    // La cantonada de dalt a la dreta és del botó de 12 h / dia sencer, i les vores, de les fletxes.
+    const corners: Bounds[] = [{ left: cornerX, right: W, top: 0, bottom: laneBottom }]
+    if (hiddenLeft) corners.push({ left: 0, right: arrowW, top: 0, bottom: laneBottom })
+    if (hiddenRight) corners.push({ left: cornerX - arrowW, right: cornerX, top: 0, bottom: laneBottom })
+    const placeRecord = chartPlacement(W, topLimit, laneBottom, [], [...corners])
     for (const sl of slots.filter(isRecord)) Object.assign(sl, placeRecord(hx(sl.hour), sl.target, r + 1, 5 * r))
-    pillBlocked = slots.some((sl) => isRecord(sl) && Math.abs(sl.x - pillX) < r + pillHalf) || (zoomed && pillX + pillHalf > W - 2 * r - 8 * unit)
+    pillBlocked = slots.some((sl) => isRecord(sl) && Math.abs(sl.x - pillX) < r + pillHalf) || corners.some((c) => c.left < pillX + pillHalf && c.right > pillX - pillHalf)
     if (showNow && pillBlocked) occupied.push({ left: pillX - pillHalf, right: pillX + pillHalf, top: pillLow - 12 * unit, bottom: pillLow + 12 * unit })
-    // Els graus de la màxima i la mínima: tocant la línia, al lloc lliure més proper. Si no n'hi ha cap, no es mostren.
+    // Els graus de la màxima i la mínima del que es veu, sempre: tocant la línia si hi ha lloc; si no, al punt lliure més proper,
+    // encara que sigui fora de la zona de la corba (a la franja de dalt o a la de les hores).
     if (showTemp) {
       const micro = 0.8125 * parseFloat(getComputedStyle(document.documentElement).fontSize) * unit
       const hh = (micro * 1.25) / 2
-      const taken = occupied.slice(bandBoxes)
+      const taken = [...occupied.slice(bandBoxes), ...corners, ...slots.filter(isRecord).map((sl) => ({ left: sl.x - r, right: sl.x + r, top: sl.y - r, bottom: sl.y + r }))]
+      if (showNow && !pillBlocked) taken.push({ left: pillX - pillHalf, right: pillX + pillHalf, top: laneMid - 12 * unit, bottom: laneMid + 12 * unit })
+      for (const t of ticks) taken.push({ left: hx(t) - micro, right: hx(t) + micro, top: BOT, bottom: H })
       for (const h of extrema) {
         const hw = ((String(Math.round(interp(temps, h))).length + 1) * micro) / 2 + 3 * unit
-        const spot = labelSpot(hx(h), (x) => ty(xToHour(x)), hw, hh, { left: 0, right: W, top: laneBottom, bottom: BOT }, tempPoints, taken)
-        if (!spot) continue
+        const spot = labelSpot(hx(h), (x) => ty(xToHour(x)), hw, hh, { left: 0, right: W, top: laneBottom, bottom: BOT }, tempPoints, taken) ?? freeSpot(hx(h), ty(h), hw, hh, { left: 0, right: W, top: 0, bottom: H }, tempPoints, taken)
         const b = { left: spot.x - hw, right: spot.x + hw, top: spot.y - hh, bottom: spot.y + hh }
         taken.push(b)
         occupied.push(b)
         tempLabels.push({ h, ...spot })
       }
     }
-    // Els factors personals, a prop de la franja de previsió.
+    // Els factors que queden (clima sense línia), a prop de la franja de previsió.
     const place = chartPlacement(W, TOP - 6, BOT, line, occupied)
     for (const sl of slots.filter((x) => !isRecord(x))) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1, 2 * r))
   }
@@ -553,6 +578,18 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
 
   return (
     <>
+      {timeless.length > 0 && (
+        <div role="group" aria-label="Factors de tot el dia" className="mb-2 flex justify-end gap-1.5">
+          {timeless.map((b) => {
+            const Icon = b.icon
+            return (
+              <motion.button key={b.key} {...ball} onClick={b.open} aria-label={`${b.label}: ${b.say}. Obre`} className="grid size-12 place-items-center rounded-full border-[3px] shadow-soft" style={{ background: b.bg, color: b.fg, borderColor: b.edge }}>
+                <Icon size={22} strokeWidth={2.3} aria-hidden="true" />
+              </motion.button>
+            )
+          })}
+        </div>
+      )}
       <div
         ref={box}
         onPointerDown={down}
@@ -642,12 +679,20 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         )}
 
         <AnimatePresence>
-          {zoomed && (
-            <motion.button key="reset" {...fade} onClick={() => setRange(FULL)} aria-label="Veure el dia sencer" className="absolute right-1.5 z-10 grid size-12 place-items-center rounded-full border-2 border-line bg-surface text-ink shadow-soft" style={{ top: pct(laneMid, H), translate: '0 -50%' }}>
-              <ZoomOut size={22} strokeWidth={2.4} aria-hidden="true" />
+          {hiddenLeft && (
+            <motion.button key="left" {...fade} onClick={() => setRange(rangeAt(Math.min(...recordHours) - 1, range[1] - range[0]))} aria-label="Registres d’abans" className={`${ARROW} left-0 rounded-r-full`} style={{ top: pct(laneMid, H), translate: '0 -50%' }}>
+              <ChevronLeft size={24} strokeWidth={2.6} aria-hidden="true" />
+            </motion.button>
+          )}
+          {hiddenRight && (
+            <motion.button key="right" {...fade} onClick={() => setRange(rangeAt(Math.max(...recordHours) + 1 - (range[1] - range[0]), range[1] - range[0]))} aria-label="Registres de després" className={`${ARROW} rounded-full`} style={{ left: pct(cornerX - arrowW, W), top: pct(laneMid, H), translate: '0 -50%' }}>
+              <ChevronRight size={24} strokeWidth={2.6} aria-hidden="true" />
             </motion.button>
           )}
         </AnimatePresence>
+        <button onClick={() => setRange(zoomed ? FULL : homeRange(now?.hour))} aria-label={zoomed ? 'Veure el dia sencer' : 'Veure 12 hores'} className="absolute right-1.5 z-10 grid size-12 place-items-center rounded-full border-2 border-line bg-surface text-ink shadow-soft" style={{ top: pct(laneMid, H), translate: '0 -50%' }}>
+          {zoomed ? <ZoomOut size={22} strokeWidth={2.4} aria-hidden="true" /> : <ZoomIn size={22} strokeWidth={2.4} aria-hidden="true" />}
+        </button>
 
         {slots.map((sl) => {
           const b = sl.items[0]
@@ -658,7 +703,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
               key={b.key}
               {...ball}
               onClick={() => (more ? setListed(sl.items) : b.open())}
-              aria-label={more ? `${b.label} i ${more} més a prop de les ${hhmm(b.hour)}. Obre la llista` : `${b.label}, ${b.say}, a les ${hhmm(b.hour)}. Obre`}
+              aria-label={more ? `${b.label} i ${more} més. Obre la llista` : `${b.label}, ${b.say}, a les ${hhmm(b.hour)}. Obre`}
               className={`absolute grid size-12 place-items-center border-[3px] shadow-ball after:absolute after:-inset-px after:content-[''] ${b.round ? 'rounded-full' : 'rounded-[14px]'}`}
               style={{ left: pct(sl.x, W), top: pct(sl.y, H), translate: '-50% -50%', background: b.bg, color: b.fg, borderColor: b.edge }}
             >
