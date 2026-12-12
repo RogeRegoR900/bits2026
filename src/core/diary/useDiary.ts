@@ -26,7 +26,7 @@ export function useStreak() {
 function bestStreak(days: Set<string>) {
   let best = 0
   for (const d of days) {
-    if (days.has(addDays(d, -1))) continue // només comptem des de l'inici de cada tira
+    if (days.has(addDays(d, -1))) continue // només comptem des de l’inici de cada tira
     let n = 0
     for (let x = d; days.has(x); x = addDays(x, 1)) n++
     best = Math.max(best, n)

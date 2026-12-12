@@ -12,7 +12,7 @@ export function dayName(date: string, today = localDay()) {
   const diff = Math.round((Date.parse(today + 'T12:00') - Date.parse(date + 'T12:00')) / 86_400_000)
   if (diff === 0) return 'Avui'
   if (diff === 1) return 'Ahir'
-  if (diff === 2) return "Abans d'ahir"
+  if (diff === 2) return "Abans d’ahir"
   return date
 }
 

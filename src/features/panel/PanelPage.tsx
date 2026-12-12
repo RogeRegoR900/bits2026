@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { eur } from '../../core/costs/categories'
 import { community, mean, median, savedContribution, type CommunityRecord } from '../../core/costs/community'
 import { useWidth } from '../../ui/useWidth'
+import { Segmented } from '../../ui/kit'
 
 /**
  * Panell per a entitats i administració: el cost ocult agregat.
@@ -51,7 +52,7 @@ function WaitHistogram({ rows, you }: { rows: CommunityRecord[]; you?: number[] 
   ] as const
   return (
     <div ref={ref}>
-    <svg width={W} height={H} className="block overflow-visible" role="img" aria-label="Distribució dels dies d'espera">
+    <svg width={W} height={H} className="block overflow-visible" role="img" aria-label="Distribució dels dies d’espera">
       {counts.map((c, i) => {
         const h = (c / top) * (H - pad.t - pad.b)
         const from = Math.round((i * maxD) / bins)
@@ -114,7 +115,7 @@ function Scatter({ rows: all }: { rows: CommunityRecord[] }) {
   const [hover, setHover] = useState<CommunityRecord | null>(null)
   return (
     <div ref={ref}>
-    <svg width={W} height={H} className="block overflow-visible" role="img" aria-label="Dies d'espera i diners avançats per família">
+    <svg width={W} height={H} className="block overflow-visible" role="img" aria-label="Dies d’espera i diners avançats per família">
       {[0, 10000, 20000, 30000, 40000].map((e) => (
         <g key={e}>
           <line x1={pad.l} x2={W - pad.r} y1={y(e)} y2={y(e)} stroke="var(--color-line)" strokeWidth={1} />
@@ -185,11 +186,11 @@ export function PanelPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-5 py-6">
       <header className="flex items-center gap-3">
-        <Link to="/" reloadDocument aria-label="Torna a l'app" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface shadow-soft">
+        <Link to="/" reloadDocument aria-label="Enrere" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface shadow-soft">
           <ArrowLeft size={22} strokeWidth={2.4} aria-hidden="true" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="text-headline leading-tight sm:text-headline">Cost ocult de l’EM i l’ELA</h1>
+          <h1 className="text-title leading-tight">Cost ocult de l’EM i l’ELA</h1>
           <p className="flex items-center gap-1.5 text-caption font-bold text-warn">
             <FlaskConical size={16} strokeWidth={2.6} aria-hidden="true" />
             Dades simulades · {rows.length} persones
@@ -197,13 +198,16 @@ export function PanelPage() {
         </div>
       </header>
 
-      <div role="radiogroup" aria-label="Malaltia" className="flex w-fit rounded-full bg-surface p-1 shadow-soft">
-        {(['tots', 'EM', 'ELA'] as Filter[]).map((f) => (
-          <button key={f} role="radio" aria-checked={filter === f} onClick={() => setFilter(f)} className={`min-h-12 rounded-full px-5 font-bold ${filter === f ? 'bg-primary text-white' : 'text-muted'}`}>
-            {f === 'tots' ? 'Totes' : f}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Malaltia"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { key: 'tots', label: 'Totes' },
+          { key: 'EM', label: 'EM' },
+          { key: 'ELA', label: 'ELA' },
+        ]}
+      />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Kpi icon={Hourglass} value={`${Math.round(mean(waits))}`} label="dies d’espera de mitjana" />

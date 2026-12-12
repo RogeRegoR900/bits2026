@@ -1,6 +1,7 @@
+import { HeaderCenter } from '../../app/HeaderSlot'
 import { Fit, SECTION_TITLE } from '../../ui/kit'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, CircleCheck, CircleX, FileClock, Hourglass, Plus, Repeat, Scale, Trash2, Users } from 'lucide-react'
+import { ChevronRight, CircleCheck, CircleX, FileClock, Hourglass, Plus, Repeat, Scale, Trash2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -84,10 +85,9 @@ function YouAndOthers({ myWait, myAdvanced, onContribute, contributed }: { myWai
   const pAdv = percentile(people.map((p) => p.advanced), myAdvanced)
   const x = (d: number) => `${(Math.min(d, maxD) / maxD) * 100}%`
   return (
-    <section className={card} aria-labelledby="you-others">
+    <section aria-labelledby="you-others">
       <div className="flex items-center justify-between">
-        <h2 id="you-others" className="flex items-center gap-2 text-title">
-          <Users size={22} strokeWidth={2.4} aria-hidden="true" />
+        <h2 id="you-others" className={SECTION_TITLE}>
           Tu i la resta
         </h2>
         <Link to="/panell" className="flex min-h-12 items-center gap-1 text-caption font-bold text-primary">
@@ -95,7 +95,8 @@ function YouAndOthers({ myWait, myAdvanced, onContribute, contributed }: { myWai
           <ChevronRight size={22} strokeWidth={2.6} aria-hidden="true" />
         </Link>
       </div>
-      <div className="relative mt-3 h-24" role="img" aria-label={`Esperes més que el ${pWait} % de les persones`}>
+      <div className={card}>
+      <div className="relative h-24" role="img" aria-label={`Esperes més que el ${pWait} % de les persones`}>
         <div className="absolute inset-x-0 bottom-5 flex h-[72px] items-end gap-[2px]">
           {counts.map((c, i) => (
             <motion.div key={i} className="flex-1 rounded-t-[3px] bg-track" initial={{ height: 0 }} animate={{ height: `${(c / top) * 100}%` }} transition={{ delay: i * 0.02 }} />
@@ -106,7 +107,7 @@ function YouAndOthers({ myWait, myAdvanced, onContribute, contributed }: { myWai
           180
         </span>
         <motion.div className="absolute bottom-5 top-0 flex w-0 flex-col items-center" initial={{ left: '0%' }} animate={{ left: x(myWait) }} transition={{ duration: 0.9, ease: 'easeOut' }}>
-          <span className="-mt-1 rounded-full bg-primary px-2 py-0.5 text-micro font-bold text-white">Tu</span>
+          <span className="-mt-1 rounded-full bg-primary px-2 py-0.5 text-micro font-bold text-surface">Tu</span>
           <span className="w-[3px] flex-1 bg-primary" />
         </motion.div>
         <span className="num absolute bottom-0 left-0 text-micro text-muted">0</span>
@@ -126,6 +127,7 @@ function YouAndOthers({ myWait, myAdvanced, onContribute, contributed }: { myWai
         {contributed ? <CircleCheck size={22} strokeWidth={2.4} aria-hidden="true" /> : <Scale size={22} strokeWidth={2.4} aria-hidden="true" />}
         {contributed ? 'Ja hi has aportat les teves xifres' : 'Aporta les teves xifres'}
       </button>
+      </div>
     </section>
   )
 }
@@ -149,7 +151,10 @@ export function CostsPage() {
   const maxCat = topCat[0]?.amount ?? 1
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pt-3.5">
+      <HeaderCenter>
+        <h1 className="text-title">Costos</h1>
+      </HeaderCenter>
       {/* Peça principal: la guardiola */}
       <section className={`${card} flex flex-col items-center pt-5 text-center`} aria-labelledby="piggy-title">
         <p id="piggy-title" className="text-caption font-bold text-muted">
@@ -178,7 +183,7 @@ export function CostsPage() {
           </div>
         </div>
         <div className="mt-3 grid w-full grid-cols-2 gap-2">
-          <button onClick={() => quick.open({ kind: 'expense' })} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary font-bold text-white">
+          <button onClick={() => quick.open({ kind: 'expense' })} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary font-bold text-surface">
             <Plus size={22} strokeWidth={2.6} aria-hidden="true" />
             Despesa
           </button>
@@ -237,11 +242,12 @@ export function CostsPage() {
 
       {/* On van els diners */}
       {topCat.length > 0 && (
-        <section className={card} aria-labelledby="cats-title">
-          <h2 id="cats-title" className="text-title">
+        <section aria-labelledby="cats-title">
+          <h2 id="cats-title" className={SECTION_TITLE}>
             On van els diners
           </h2>
-          <ul className="mt-3 space-y-2.5">
+          <div className={card}>
+          <ul className="space-y-2.5">
             {topCat.map((c, i) => {
               const info = categoryByKey[c.category]
               const Icon = info.icon
@@ -264,6 +270,7 @@ export function CostsPage() {
           <p className="mt-3 text-caption text-muted">
             Ara mateix, <span className="num text-ink">{eur(data.monthlyNow)}</span> al mes.
           </p>
+          </div>
         </section>
       )}
 
@@ -297,11 +304,11 @@ export function CostsPage() {
 
       {/* Últimes despeses */}
       {recent.length > 0 && (
-        <section className={card} aria-labelledby="recent-title">
-          <h2 id="recent-title" className="text-title">
+        <section aria-labelledby="recent-title">
+          <h2 id="recent-title" className={SECTION_TITLE}>
             Últimes despeses
           </h2>
-          <ul className="mt-2 divide-y divide-line">
+          <ul className={`${card} divide-y divide-line !py-1`}>
             {recent.map((e) => {
               const info = categoryByKey[e.category] ?? categoryByKey.altres
               const Icon = info.icon

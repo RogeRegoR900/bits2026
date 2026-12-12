@@ -1,5 +1,6 @@
 import { Delete } from 'lucide-react'
 import { motion } from 'motion/react'
+import { TAP_ROUND } from './motion'
 
 /**
  * Teclat numèric gran (tecles de 56 px): més ràpid i fiable que el teclat del mòbil
@@ -28,7 +29,7 @@ export function NumPad({ value, onChange, decimals = true, max = 99999, compact 
           <motion.button
             key={k}
             type="button"
-            whileTap={{ scale: 0.92 }}
+            whileTap={TAP_ROUND}
             onClick={() => press(k)}
             aria-label={k === 'del' ? 'Esborra' : k === ',' ? 'Coma' : k}
             className={`num grid place-items-center rounded-inner bg-bg text-headline text-ink ${compact ? 'h-12' : 'h-14'}`}

@@ -1,5 +1,5 @@
 import { StatTile } from '../../ui/kit'
-import { BadgeCheck, ChevronLeft, ChevronRight, Wallet } from 'lucide-react'
+import { BadgeCheck, ChevronLeft, ChevronRight, Coins } from 'lucide-react'
 import { AnimatePresence, motion, type PanInfo } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -13,6 +13,7 @@ import { useCalm } from '../../ui/useCalm'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
 import { DayView } from './DayView'
 import { addMonths, monthKey, useForecastCheck, useMonth, type DayTone, type MonthDay } from './data'
+import { GLIDE, TAP_ROUND } from '../../ui/motion'
 
 const WEEKDAYS = ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg']
 const SLIDE = {
@@ -45,7 +46,7 @@ function DayCell({ d, today, onOpen }: { d: MonthDay; today: string; onOpen: () 
   const label = `${n}${isToday ? ', avui' : ''}${fill ? `, ${fill.label}` : ''}${d.episode ? ', amb episodi' : ''}`
   return (
     <motion.button
-      whileTap={{ scale: 0.88 }}
+      whileTap={TAP_ROUND}
       animate={flash ? { scale: [1, 1, 1.25, 0.94, 1] } : { scale: 1 }}
       transition={flash ? { duration: 1.1, times: [0, 0.45, 0.65, 0.82, 1] } : undefined}
       onClick={onOpen}
@@ -113,7 +114,7 @@ function Calendar({ month, onMonth, onOpen }: { month: string; onMonth: (m: stri
           initial="enter"
           animate="center"
           exit="exit"
-          transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+          transition={GLIDE}
           drag="x"
           dragSnapToOrigin
           dragElastic={0.25}
@@ -186,7 +187,7 @@ export function DiaryPage() {
           value={check?.accuracy !== undefined ? `${check.accuracy} %` : '–'}
           label="encert"
         />
-        <StatTile icon={Wallet} value={data ? eur(data.spent) : '–'} label="despeses" to="/costos" />
+        <StatTile icon={Coins} value={data ? eur(data.spent) : '–'} label="despeses" to="/costos" />
       </div>
     </div>
   )

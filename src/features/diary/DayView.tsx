@@ -4,7 +4,6 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Coins,
   Footprints,
   Frown,
   HandCoins,
@@ -15,7 +14,7 @@ import {
   Thermometer,
   Trash2,
   TriangleAlert,
-  Wallet,
+  Coins,
   type LucideIcon,
 } from 'lucide-react'
 import { Tired, Stressed } from '../../core/icons'
@@ -35,6 +34,7 @@ import { addDays, bandOf, energyCurve, wellbeing } from '../../core/predictor'
 import { HUB } from '../checkin/hub'
 import { usePrediction } from '../prediction/usePrediction'
 import { dayTone, pendingAid, type DayTone } from './data'
+import { GLIDE, TAP_ROUND } from '../../ui/motion'
 
 type Tone = 'good' | 'warn' | 'bad' | 'neutral'
 const BUBBLE: Record<Tone, string> = {
@@ -216,7 +216,7 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
       unit: '',
       label: 'Temperatura màxima i mínima',
     },
-    { icon: Wallet, tone: 'neutral', value: spent ? eur(spent) : undefined, unit: '', label: 'Despeses' },
+    { icon: Coins, tone: 'neutral', value: spent ? eur(spent) : undefined, unit: '', label: 'Despeses' },
   ] as const satisfies readonly { icon: LucideIcon; tone: Tone; value?: string; unit: string; label: string }[]
   const shownTiles = future ? tiles.filter((t) => t.label.startsWith('Temperatura') && t.value) : tiles
 
@@ -225,7 +225,7 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
       key={date}
       initial={{ opacity: 0, x: 24 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+      transition={GLIDE}
       drag="x"
       dragSnapToOrigin
       dragElastic={0.2}
@@ -350,7 +350,7 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
           {HUB.map((a) => {
             const Icon = a.icon
             return (
-              <motion.button key={a.title} whileTap={{ scale: 0.92 }} onClick={() => quick.open(a.state, date)} className="flex flex-col items-center gap-1 text-micro font-bold text-muted">
+              <motion.button key={a.title} whileTap={TAP_ROUND} onClick={() => quick.open(a.state, date)} className="flex flex-col items-center gap-1 text-micro font-bold text-muted">
                 <span className="grid size-14 place-items-center rounded-full border-2 border-dashed border-line text-primary">
                   <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
                 </span>

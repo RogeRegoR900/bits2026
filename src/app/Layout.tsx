@@ -53,11 +53,11 @@ export function Layout() {
             <header className="sticky top-0 z-30 flex h-[calc(88px+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2.5 bg-bg px-5 pt-[calc(env(safe-area-inset-top)+20px)]">
               {/* Ajustos: si ja hi ets, el mateix botó en surt (torna on eres). */}
               {inSettings ? (
-                <button onClick={() => (loc.key !== 'default' ? nav(-1) : nav('/'))} aria-label="Tanca la configuració" className={`${HEADER_BTN} !bg-ink !text-surface`}>
+                <button onClick={() => (loc.key !== 'default' ? nav(-1) : nav('/'))} aria-label="Tanca els ajustos" className={`${HEADER_BTN} !bg-ink !text-surface`}>
                   <SlidersHorizontal size={Math.round(22 * k)} strokeWidth={2} aria-hidden="true" />
                 </button>
               ) : (
-                <Link to="/ajustos" aria-label="Configuració" className={HEADER_BTN}>
+                <Link to="/ajustos" aria-label="Ajustos" className={HEADER_BTN}>
                   <SlidersHorizontal size={Math.round(22 * k)} strokeWidth={2} aria-hidden="true" />
                 </Link>
               )}

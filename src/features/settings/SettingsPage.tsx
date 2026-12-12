@@ -65,6 +65,7 @@ import { PinPad } from '../../ui/PinPad'
 import { Sheet } from '../../ui/Sheet'
 import { Switch } from '../../ui/Switch'
 import { CityPicker, connectWatch, DemoPicker, SENSITIVITY, WATCHES } from '../welcome/pickers'
+import { GLIDE } from '../../ui/motion'
 
 /*
  * Ajustos (12/12): 4 pestanyes (Perfil, Dades, Accés, App) i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
@@ -198,7 +199,7 @@ function ContextGroup({ prefs }: { prefs: Prefs }) {
   return (
     <>
       <Group title="Connexions">
-        <Row icon={MapPin} title={prefs.location.name} sub="La meteo és d'aquí" onClick={() => setCity(true)} />
+        <Row icon={MapPin} title={prefs.location.name} sub="La meteo és d’aquí" onClick={() => setCity(true)} />
         <Row icon={Watch} title={watchName ?? 'Sense rellotge'} sub={watchName ? 'Pols, son i passos (simulats)' : 'Connecta’n un'} onClick={() => setWatch(true)} />
       </Group>
 
@@ -229,7 +230,7 @@ const CONSENTS: { key: ConsentPurpose; label: string; sub: string; icon: LucideI
   { key: 'weather', label: 'Meteo', sub: 'Només la ciutat, a Open-Meteo', icon: CloudSun },
   { key: 'wearable', label: 'Rellotge', sub: 'Pols, son i passos', icon: Watch },
   { key: 'friends', label: 'Amics i família', sub: 'Enllaços del teu estat', icon: UsersRound },
-  { key: 'doctor', label: 'Metge', sub: "L'informe complet", icon: Stethoscope },
+  { key: 'doctor', label: 'Metge', sub: "L’informe complet", icon: Stethoscope },
   { key: 'research', label: 'Recerca', sub: 'Dades anònimes per a estudis', icon: FlaskConical },
 ]
 const consentLabel = (k: ConsentPurpose) => CONSENTS.find((c) => c.key === k)?.label ?? k
@@ -385,8 +386,8 @@ function DataTab({ prefs }: { prefs: Prefs }) {
             <button
               disabled={!prefs.consents.research}
               onClick={async () => downloadJson(await researchExport(), 'clariana-recerca.json')}
-              aria-label="Descarrega l'exportació anònima"
-              className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-white disabled:bg-track disabled:text-muted"
+              aria-label="Descarrega l’exportació anònima"
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-surface disabled:bg-track disabled:text-muted"
             >
               <Download size={22} strokeWidth={2.4} aria-hidden="true" />
             </button>
@@ -447,7 +448,7 @@ function AppTab({ prefs }: { prefs: Prefs }) {
         {install.installed ? (
           <Row icon={CircleCheck} title="App instal·lada" sub="La trobaràs a la pantalla d’inici" />
         ) : (
-          <Row icon={Download} title="Instal·la l'app" sub="Com una app més, i sense connexió" onClick={install.start} />
+          <Row icon={Download} title="Instal·la l’app" sub="Com una app més, i sense connexió" onClick={install.start} />
         )}
         <Row icon={RefreshCw} title="Actualitza" sub={`Versió ${APP_BUILD}`} onClick={() => setUpdate(true)} />
         <Row icon={QrCode} title="Obre-la en un altre mòbil" sub={location.host} onClick={() => setQr(true)} />
@@ -465,7 +466,7 @@ function AppTab({ prefs }: { prefs: Prefs }) {
       <ContextGroup prefs={prefs} />
       <NotifyPermissionGroup />
 
-      <Group title="Perfils de prova" footer="Persones inventades, amb un any de dades i la meteo real de la seva ciutat.">
+      <Group title="Perfils demo" footer="Persones inventades, amb un any de dades i la meteo real de la seva ciutat.">
         <div className="py-4">
           <DemoPicker onLoaded={() => navigate('/')} />
         </div>
@@ -503,9 +504,9 @@ export function SettingsPage() {
               role="tab"
               aria-selected={on}
               onClick={() => setParams({ tab: t.key }, { replace: true })}
-              className={`relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-[20px] text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
+              className={`relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-seg text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
             >
-              {on && <motion.span layoutId="settings-tab" className="absolute inset-0 rounded-[20px] bg-surface shadow-soft" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+              {on && <motion.span layoutId="settings-tab" className="absolute inset-0 rounded-seg bg-surface shadow-soft" transition={GLIDE} />}
               <t.icon size={22} strokeWidth={2.2} className="relative" aria-hidden="true" />
               <span className="relative">{t.label}</span>
             </button>
@@ -528,7 +529,7 @@ const UPDATE_LABEL: Record<UpdateResult | 'idle' | 'checking', string> = {
   idle: 'Busca actualitzacions',
   checking: 'Buscant…',
   updating: 'Actualitzant…',
-  latest: "Ja tens l'última",
+  latest: "Ja tens l’última",
   offline: 'Sense connexió',
 }
 
@@ -538,7 +539,7 @@ function UpdateSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   return (
     <Sheet open={open} title="Actualitza" onClose={onClose}>
       <p className="text-caption text-muted">
-        Versió <span className="font-bold text-ink">{APP_BUILD}</span>. S'actualitza sola cada cop que l'obres.
+        Versió <span className="font-bold text-ink">{APP_BUILD}</span>. S’actualitza sola cada cop que l’obres.
       </p>
       <div className="mt-4 space-y-2">
         <Button

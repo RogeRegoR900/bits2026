@@ -6,6 +6,7 @@ import { setConsent } from '../../core/privacy/consent'
 import { SimulatedWearable } from '../../core/sources/simulatedWearable'
 import { loadDemo } from '../../core/synthetic/loadDemo'
 import { PROFILES } from '../../core/synthetic/profiles'
+import { TAP } from '../../ui/motion'
 
 /** Peces compartides entre la Benvinguda i Ajustos: una sola manera de triar cada cosa. */
 
@@ -36,11 +37,11 @@ export function SensitivityPicker({ value, onChange }: { value: Sensitivity; onC
         {SENSITIVITY.map((s) => {
           const on = value === s.key
           return (
-            <motion.button key={s.key} role="radio" aria-checked={on} whileTap={{ scale: 0.95 }} onClick={() => onChange(s.key)} className={`${tile} aspect-square ${on ? tileOn : tileOff}`}>
+            <motion.button key={s.key} role="radio" aria-checked={on} whileTap={TAP} onClick={() => onChange(s.key)} className={`${tile} aspect-square ${on ? tileOn : tileOff}`}>
               {s.icon(40)}
               <span className="text-caption">{s.label}</span>
               {on && (
-                <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-white">
+                <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-surface">
                   <Check size={16} strokeWidth={3} aria-hidden="true" />
                 </motion.span>
               )}
@@ -189,7 +190,7 @@ export function CityPicker({ value, onPick }: { value: Prefs['location']; onPick
         {locating ? <LoaderCircle size={22} strokeWidth={2.4} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={22} strokeWidth={2.4} aria-hidden="true" />}
         Fes servir la meva ubicació
       </button>
-      {geoError && <p className="text-center text-caption text-muted">No s'ha pogut saber on ets. Cerca la ciutat.</p>}
+      {geoError && <p className="text-center text-caption text-muted">No s’ha pogut saber on ets. Cerca la ciutat.</p>}
     </div>
   )
 }
@@ -227,7 +228,7 @@ export function WatchPicker() {
             key={w.key}
             role="radio"
             aria-checked={on}
-            whileTap={{ scale: 0.96 }}
+            whileTap={TAP}
             onClick={async () => {
               if (on) return connectWatch(null)
               setBusy(w.key)
@@ -264,7 +265,7 @@ export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 + i * 0.07 }}
-            whileTap={{ scale: 0.97 }}
+            whileTap={TAP}
             disabled={!!busy}
             onClick={async () => {
               setBusy(p.id)
@@ -300,7 +301,7 @@ export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
               )}
             </AnimatePresence>
             {demo === p.id && !loading && (
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-white">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-surface">
                 <Check size={22} strokeWidth={3} aria-label="Carregat" />
               </span>
             )}

@@ -26,12 +26,13 @@ import { Sheet } from '../../ui/Sheet'
 import { type SheetKind, type SheetState } from './hub'
 import { CheckinForm } from './CheckinForm'
 import { AidEdit, AidForm, ExpenseForm } from '../costs/CostSheets'
+import { TAP } from '../../ui/motion'
 
 const TITLES: Record<SheetKind, string> = {
   hub: 'Com estàs?',
   sleep: 'Com has dormit?',
   activity: 'Activitat feta',
-  stress: 'Com tens l’estrès?',
+  stress: 'Quin estrès tens?',
   fatigue: 'Quanta fatiga tens?',
   symptom: 'Què notes?',
   relapse: 'Crec que tinc un brot',
@@ -47,7 +48,7 @@ function Choice({ on, onClick, children, className = '' }: { on: boolean; onClic
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      whileTap={{ scale: 0.96 }}
+      whileTap={TAP}
       className={`inline-flex min-h-12 items-center gap-2 rounded-full border-2 px-4 py-2 text-left text-body font-bold transition-colors ${
         on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-ink'
       } ${className}`}
@@ -72,8 +73,8 @@ function Save({ onClick, children = 'Desa', disabled }: { onClick: () => void | 
   }
   return (
     // Sempre a la vista, encara que el full sigui més llarg que la pantalla.
-    <div className="sticky bottom-0 z-10 -mx-5 mt-3 bg-surface px-5 py-3">
-      <motion.button whileTap={{ scale: 0.97 }} disabled={disabled} onClick={save} className="min-h-14 w-full rounded-full bg-primary text-title font-bold text-surface disabled:bg-track disabled:text-muted">
+    <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] z-10 -mx-5 mt-3 bg-surface px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
+      <motion.button whileTap={TAP} disabled={disabled} onClick={save} className="min-h-14 w-full rounded-full bg-primary text-title font-bold text-surface disabled:bg-track disabled:text-muted">
         {children}
       </motion.button>
     </div>
@@ -91,7 +92,7 @@ function LevelScale({ levels, onPick }: { levels: Level[]; onPick: (v: number) =
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: i * 0.04 }}
-          whileTap={{ scale: 0.97 }}
+          whileTap={TAP}
           className="flex min-h-14 items-center gap-4 rounded-card bg-bg px-4 text-left text-title font-bold text-ink"
         >
           <LevelBars level={levelIndex(l.value)} />
@@ -150,7 +151,7 @@ function SleepForm({ date, onDone }: FormProps) {
           </Choice>
         ))}
       </div>
-      <Label>Com t'has llevat?</Label>
+      <Label>Com t’has llevat?</Label>
       <div className="grid grid-cols-3 gap-2">
         {SLEEP_QUALITY.map((q) => {
           const Icon = QUALITY_ICON[q.value]
@@ -159,7 +160,7 @@ function SleepForm({ date, onDone }: FormProps) {
             <motion.button
               key={q.value}
               aria-pressed={on}
-              whileTap={{ scale: 0.96 }}
+              whileTap={TAP}
               onClick={() => setQuality(q.value)}
               className={`flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-card border-2 px-2 text-center text-caption font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
             >
@@ -209,7 +210,7 @@ function ActivityForm({ date, onDone }: FormProps) {
             <motion.button
               key={i.value}
               aria-pressed={on}
-              whileTap={{ scale: 0.98 }}
+              whileTap={TAP}
               onClick={() => setIntensity(i.value)}
               className={`flex min-h-14 items-center gap-3 rounded-card border-2 px-4 py-2 text-left transition-colors ${on ? 'border-primary bg-primary-soft' : 'border-line bg-surface'}`}
             >
@@ -273,12 +274,12 @@ function EpisodeForm({ relapse, date, onDone, onOpen }: FormProps & { relapse: b
         <p className="flex gap-3 rounded-card bg-danger-card p-4 text-caption leading-snug text-ink">
           <TriangleAlert size={22} strokeWidth={2.2} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />
           <span>
-            Si els símptomes duren <b>més de 24 hores</b>, pot ser un brot i cal que ho miri el teu equip clínic. L'app t'ho recordarà.
+            Si els símptomes duren <b>més de 24 hores</b>, pot ser un brot i cal que ho miri el teu equip clínic. L’app t’ho recordarà.
           </span>
         </p>
       ) : (
         <>
-          <Label>Pots triar-ne més d'un</Label>
+          <Label>Pots triar-ne més d’un</Label>
           <div className="grid grid-cols-2 gap-2">
             {SYMPTOMS.map((s) => {
               const on = picked.includes(s.key)
@@ -287,7 +288,7 @@ function EpisodeForm({ relapse, date, onDone, onOpen }: FormProps & { relapse: b
                 <motion.button
                   key={s.key}
                   aria-pressed={on}
-                  whileTap={{ scale: 0.96 }}
+                  whileTap={TAP}
                   onClick={() => setPicked(on ? picked.filter((x) => x !== s.key) : [...picked, s.key])}
                   className={`flex min-h-14 items-center gap-2.5 rounded-card border-2 px-3 text-left text-caption font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-ink'}`}
                 >

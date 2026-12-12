@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useDragControls } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { stopSpeaking } from '../core/speech/speech'
 import { ReadAloudButton } from './ReadAloud'
+import { SHEET } from './motion'
 
 /** Full inferior: es tanca amb un toc fora, Escape, el botó o arrossegant la capçalera cap avall. Les animacions segueixen el MotionConfig de l'app. */
 export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
@@ -30,7 +31,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+            transition={SHEET}
             drag="y"
             dragControls={drag}
             dragListener={false}

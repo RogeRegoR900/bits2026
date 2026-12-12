@@ -55,11 +55,11 @@ function aheadAlert(hours: WeatherHour[], now: Date): NotifyMessage | null {
   for (let h = h0 + 2; h <= Math.min(23, h0 + 3); h++) {
     const t = temp.get(h)
     if (t === undefined) continue
-    if (sensitivity !== 'cold' && t >= 27) return { title: "D'aquí a 2 h, calor", body: `Arribarà a ${round(t)} °C cap a les ${h} h. Busca un lloc fresc.`, url: '/' }
+    if (sensitivity !== 'cold' && t >= 27) return { title: "D’aquí a 2 h, calor", body: `Arribarà a ${round(t)} °C cap a les ${h} h. Busca un lloc fresc.`, url: '/' }
     const before = temp.get(h - 3)
     if (before !== undefined && Math.abs(t - before) >= 6) {
       const d = round(t - before)
-      return { title: "D'aquí a 2 h, canvi brusc", body: `La temperatura ${d < 0 ? 'baixarà' : 'pujarà'} ${Math.abs(d)} °C cap a les ${h} h.`, url: '/' }
+      return { title: "D’aquí a 2 h, canvi brusc", body: `La temperatura ${d < 0 ? 'baixarà' : 'pujarà'} ${Math.abs(d)} °C cap a les ${h} h.`, url: '/' }
     }
   }
   return null
@@ -106,10 +106,10 @@ async function due(kind: NotifyKind, now: Date, today: string): Promise<NotifyMe
       for (const a of await db.aids.toArray()) {
         const info = aidInfo(a.kind)
         const name = info?.short ?? a.name
-        if (a.payAt === today) return { title: 'Avui cobres un ajut', body: `${name}: hauria d'arribar avui.`, url: '/diari' }
+        if (a.payAt === today) return { title: 'Avui cobres un ajut', body: `${name}: hauria d’arribar avui.`, url: '/costos' }
         if (a.status === 'pendent' && a.appliedAt && info?.legalDays) {
           const days = daysBetween(a.appliedAt, today)
-          if (days > info.legalDays) return { title: 'Ajut: termini superat', body: `Fa ${days} dies que vas demanar «${name}». El termini legal és de ${info.legalDays}: ja pots reclamar.`, url: '/diari' }
+          if (days > info.legalDays) return { title: 'Ajut: termini superat', body: `Fa ${days} dies que vas demanar «${name}». El termini legal és de ${info.legalDays}: ja pots reclamar.`, url: '/costos' }
         }
       }
       return null

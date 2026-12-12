@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { toBlob } from 'html-to-image'
-import { ArrowLeft, ChevronLeft, ChevronRight, Printer, Share2, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Printer, Share, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { factorByKey } from '../../core/catalog'
@@ -75,13 +75,13 @@ function WeekDots({ r }: { r: ReportData }) {
 }
 
 function Cover({ r, name, condition, foot }: { r: ReportData; name: string; condition: string; foot: string }) {
-  const good = r.logged ? Math.round(((r.logged - r.badDays) / r.logged) * 100) : 0
+  const good = r.logged ? Math.round((r.goodDays / r.logged) * 100) : 0
   return (
     <Card tone={TONES[0]} kicker={`${fmtShort(r.since)} – ${fmtShort(r.today)}`} title={name ? `Els últims 6 mesos de ${name}` : 'Els meus últims 6 mesos'} foot={foot}>
       <p className="text-body opacity-85">{condition}</p>
       <div className="mt-auto grid grid-cols-2 gap-4">
         <Big value={`${good} %`} label="dies bons" />
-        <Big value={r.logged} label="dies apuntats" />
+        <Big value={r.logged} label="dies anotats" />
       </div>
       <div className="mt-6">
         <WeekDots r={r} />
@@ -335,11 +335,11 @@ export function ReportPage() {
           </Button>
         </div>
       </Sheet>
-      <div className="flex h-20 items-center justify-between gap-2 px-5 print:hidden">
-        <button onClick={() => (history.length > 1 ? nav(-1) : nav('/'))} aria-label="Torna" className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
+      <div className="flex h-[calc(88px+env(safe-area-inset-top))] items-center justify-between gap-2 px-5 pt-[calc(env(safe-area-inset-top)+20px)] print:hidden">
+        <button onClick={() => (history.length > 1 ? nav(-1) : nav('/'))} aria-label="Enrere" className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
           <ArrowLeft size={22} strokeWidth={2.4} aria-hidden="true" />
         </button>
-        <h1 className="text-title">El meu informe</h1>
+        <h1 className="text-title">Informe per al metge</h1>
         <button
           onClick={() => askOrRun('print')}
           aria-label="Desa-ho tot en PDF"
@@ -372,8 +372,8 @@ export function ReportPage() {
 
           <div className="mt-4 flex items-center gap-3 px-5 print:hidden">
             <RoundButton icon={ChevronLeft} label="Anterior" disabled={at === 0} onClick={() => goTo(at - 1)} />
-            <button onClick={() => askOrRun('share')} disabled={busy} aria-label="Comparteix aquesta targeta" className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-body font-bold text-white disabled:opacity-60">
-              <Share2 size={22} strokeWidth={2.4} aria-hidden="true" />
+            <button onClick={() => askOrRun('share')} disabled={busy} aria-label="Comparteix aquesta targeta" className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:bg-track disabled:text-muted">
+              <Share size={22} strokeWidth={2.4} aria-hidden="true" />
               {busy ? 'Preparant…' : 'Comparteix'}
             </button>
             <RoundButton icon={ChevronRight} label="Següent" disabled={at === cards.length - 1} onClick={() => goTo(at + 1)} />

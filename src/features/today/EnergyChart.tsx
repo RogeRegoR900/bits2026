@@ -9,6 +9,7 @@ import { energyAt, marginAt, type HourEnergy } from '../../core/predictor'
 import { STATUS, type ShownFactor } from './forecast'
 import { LAYERS, type LayerKey, type Layers } from './layers'
 import { Fit } from '../../ui/kit'
+import { POP, TAP_ROUND } from '../../ui/motion'
 
 /* Geometria del gràfic. */
 const W = 350
@@ -20,7 +21,7 @@ const FULL: Range = [6, 24]
 const FULL_SPAN = FULL[1] - FULL[0]
 const MIN_SPAN = 4
 const SAMPLES = 72
-const BALL = "absolute -ml-[22px] -mt-[22px] grid size-11 place-items-center rounded-full border-[3px] border-surface shadow-[0_2px_6px_rgb(20_48_31/0.15)] after:absolute after:-inset-px after:content-['']"
+const BALL = "absolute -ml-[22px] -mt-[22px] grid size-11 place-items-center rounded-full border-[3px] border-surface shadow-ball after:absolute after:-inset-px after:content-['']"
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -319,7 +320,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
       else acc.push({ x, items: [e] })
       return acc
     }, [])
-  const ball = { whileTap: { scale: 0.9 }, initial: { scale: 0 }, animate: { scale: 1 }, transition: { type: 'spring', stiffness: 420, damping: 20, delay: 0.25 } } as const
+  const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
   return (
     <>
@@ -394,7 +395,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
 
         {showScrub && (
           <div
-            className="num pointer-events-none absolute top-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-micro text-white"
+            className="num pointer-events-none absolute top-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-micro text-surface"
             style={{ left: pct(clamp(scrubX, 30, W - 30), W) }}
           >
             {hhmm(scrub!)}
@@ -425,9 +426,9 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
                 onClick={() => onPick(i)}
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.25 }}
-                whileTap={{ scale: 0.9 }}
-                className="absolute -ml-[24px] -mt-[24px] grid size-12 place-items-center rounded-full border-[3px] border-surface shadow-[0_2px_6px_rgb(20_48_31/0.15)]"
+                transition={{ ...POP, delay: 0.25 }}
+                whileTap={TAP_ROUND}
+                className="absolute -ml-[24px] -mt-[24px] grid size-12 place-items-center rounded-full border-[3px] border-surface shadow-ball"
                 style={{ background: c.bg, color: c.fg, left: pct(x, W), top: pct(y, H) }}
               >
                 <Icon size={22} strokeWidth={2.2} aria-hidden="true" />

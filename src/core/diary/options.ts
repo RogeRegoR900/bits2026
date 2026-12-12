@@ -46,7 +46,7 @@ export const ACTIVITY_INTENSITY = [
   { value: 1, label: 'Suau', hint: 'Podia parlar sense problema' },
   { value: 2, label: 'Normal', hint: 'Em costava una mica parlar' },
   { value: 3, label: 'Intens', hint: 'Em faltava l’aire' },
-  { value: 4, label: "M'he passat", hint: 'Després he notat molt cansament o símptomes' },
+  { value: 4, label: "M’he passat", hint: 'Després he notat molt cansament o símptomes' },
 ]
 
 export const EPISODE_INTENSITY = [

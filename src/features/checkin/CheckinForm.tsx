@@ -16,6 +16,7 @@ import { useCalm } from '../../ui/useCalm'
 import { usePrefs } from '../../core/prefs/prefs'
 import { canListen, hasVoices, listen, speak, stopListening, stopSpeaking, type ListenError } from '../../core/speech/speech'
 import { firstParsed, isKeep, parseFatigue, parseMinutes, parseNumber, parseStress, parseYesNo } from '../../core/speech/parse'
+import { POP, TAP, TAP_ROUND } from '../../ui/motion'
 
 /**
  * «Com estic»: el registre del dia en una sola pantalla i amb valors ja posats.
@@ -209,7 +210,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
       {voiceInput && canListen && (
         <div className="mb-1">
           <motion.button
-            whileTap={{ scale: 0.97 }}
+            whileTap={TAP}
             onClick={step ? stopVoice : startVoice}
             aria-pressed={!!step}
             className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-body font-bold ${step ? 'bg-primary text-surface' : 'bg-primary-soft text-primary'}`}
@@ -238,14 +239,14 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         Quantes hores has dormit?
       </Q>
       <div className="flex items-center justify-between gap-3 rounded-card bg-bg p-2">
-        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora menys" onClick={() => setSleep((h) => Math.max(0, halfHour(h - 0.5)))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
+        <motion.button whileTap={TAP_ROUND} aria-label="Mitja hora menys" onClick={() => setSleep((h) => Math.max(0, halfHour(h - 0.5)))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
           <Minus size={28} strokeWidth={2.6} aria-hidden="true" />
         </motion.button>
         <motion.output key={sleep} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} className="num text-display text-ink" aria-live="polite">
           {fmtHours(sleep)}
           <span className="ml-1 text-headline text-muted">h</span>
         </motion.output>
-        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora més" onClick={() => setSleep((h) => Math.min(14, halfHour(h + 0.5)))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
+        <motion.button whileTap={TAP_ROUND} aria-label="Mitja hora més" onClick={() => setSleep((h) => Math.min(14, halfHour(h + 0.5)))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
           <Plus size={28} strokeWidth={2.6} aria-hidden="true" />
         </motion.button>
       </div>
@@ -270,7 +271,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
                   aria-checked={on}
                   aria-label={`${v} de 10`}
                   onClick={() => setFatigue(v)}
-                  whileTap={{ scale: 0.9 }}
+                  whileTap={TAP_ROUND}
                   animate={{ scale: on ? 1.08 : 1 }}
                   className={`num relative h-14 min-w-12 flex-1 rounded-inner text-title transition-colors ${on ? `${TONE_ON[tone]} z-10 shadow-soft` : TONE_SOFT[tone]}`}
                 >
@@ -296,7 +297,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
               role="radio"
               aria-checked={on}
               onClick={() => setStress(s.value)}
-              whileTap={{ scale: 0.95 }}
+              whileTap={TAP}
               className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-card border-2 text-caption font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
             >
               <Icon size={28} strokeWidth={2.1} className={on ? 'text-primary' : ''} aria-hidden="true" />
@@ -310,7 +311,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
 
       <Part on={step === 'minutes'}>
       <Q icon={PersonStanding}>Quants minuts t’has mogut?</Q>
-      <div role="radiogroup" aria-label="Minuts d'activitat avui" className="grid grid-cols-5 gap-1.5">
+      <div role="radiogroup" aria-label="Minuts d’activitat avui" className="grid grid-cols-5 gap-1.5">
         {MINUTES.map((m) => {
           const on = minutes === m
           return (
@@ -320,7 +321,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
               aria-checked={on}
               aria-label={`${m} minuts`}
               onClick={() => setMinutes(m)}
-              whileTap={{ scale: 0.94 }}
+              whileTap={TAP_ROUND}
               className={`num min-h-12 rounded-full border-2 text-body transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-ink'}`}
             >
               {m === 90 ? '90+' : m}
@@ -331,7 +332,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
 
       </Part>
 
-      <motion.button whileTap={{ scale: 0.97 }} disabled={busy} onClick={() => save()} className={`${step === 'confirm' ? 'outline-3 outline-offset-4 outline-primary' : ''} mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:opacity-60`}>
+      <motion.button whileTap={TAP} disabled={busy} onClick={() => save()} className={`${step === 'confirm' ? 'outline-3 outline-offset-4 outline-primary' : ''} mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:opacity-60`}>
         <Check size={22} strokeWidth={2.8} aria-hidden="true" />
         Desa
       </motion.button>
@@ -372,7 +373,7 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
           className={`grid size-24 place-items-center rounded-full transition-colors duration-300 ${lit ? 'bg-warn-soft' : 'bg-track'}`}
           initial={{ scale: 0.3, opacity: 0 }}
           animate={{ scale: ignites && lit ? [1, 1.3, 0.92, 1] : 1, opacity: 1 }}
-          transition={ignites && lit ? { duration: 0.6 } : { type: 'spring', stiffness: 360, damping: 16 }}
+          transition={ignites && lit ? { duration: 0.6 } : POP}
         >
           <Flame lit={lit} size={52} />
         </motion.span>
@@ -385,7 +386,7 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
             initial={{ y: '100%', opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '-100%', opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+            transition={POP}
           >
             {lit ? after : before}
           </motion.span>
@@ -398,7 +399,7 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
           <motion.p
             initial={{ scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.5, type: 'spring', stiffness: 300, damping: 18 }}
+            transition={{ ...POP, delay: 0.5 }}
             className="mt-4 flex items-center gap-2 rounded-full bg-warn-soft px-4 py-2 font-bold text-ink"
           >
             <Award size={22} strokeWidth={2.4} className="text-warn" aria-hidden="true" />
@@ -429,7 +430,7 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
         })}
       </div>
 
-      <motion.button whileTap={{ scale: 0.97 }} onClick={onDone} className="mt-6 min-h-14 w-full rounded-full bg-primary text-title font-bold text-surface">
+      <motion.button whileTap={TAP} onClick={onDone} className="mt-6 min-h-14 w-full rounded-full bg-primary text-title font-bold text-surface">
         Fet
       </motion.button>
     </div>

@@ -4,6 +4,8 @@ import { db, type Episode, type WeatherHour } from '../../core/db'
 import { localDay, localStamp } from '../../core/diary/day'
 import { addDays, buildSources, createModel, FEATURES, featuresFor, isBadDay, labeledHistory, priorFor, type FeatureKey } from '../../core/predictor'
 import type { Prefs } from '../../core/prefs/prefs'
+import { episodesOnDay } from '../../core/diary/summary'
+import { dayTone } from '../diary/data'
 
 /**
  * Dades de l'informe per al metge. El model s'obté només per core/predictor/index.ts.
@@ -86,6 +88,8 @@ export async function loadReport(prefs: Prefs) {
   const relapses = eps.filter((e) => e.type === 'brot')
   const now = localStamp()
   const long = eps.filter((e) => e.type !== 'brot' && hoursBetween(e.start, e.end ?? (e.ongoing ? now : e.start)) > 24)
+  // «Dia bo» vol dir el mateix que al Diari: ni fatiga de 5 o més ni cap episodi.
+  const goodDays = inPeriod.filter((c) => dayTone(c, episodesOnDay(c.date, episodes, today)) === 'good').length
   const badDays = inPeriod.filter((c) => isBadDay(c, episodes)).length
 
   // Setmanes passades (dilluns a diumenge).
@@ -193,6 +197,7 @@ export async function loadReport(prefs: Prefs) {
     logged: inPeriod.length,
     periodDays: Math.round((Date.parse(today) - Date.parse(since)) / 86_400_000) + 1,
     badDays,
+    goodDays,
     episodes: eps,
     relapses,
     long,

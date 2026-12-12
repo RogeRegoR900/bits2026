@@ -35,7 +35,7 @@ export function WelcomeGate({ children }: { children: ReactNode }) {
 
 type Step = 0 | 1 | 2
 
-const primaryBtn = 'flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-body font-bold text-white shadow-soft'
+const primaryBtn = 'flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-title font-bold text-surface shadow-soft'
 
 function Welcome({ onDone }: { onDone: () => void }) {
   const prefs = usePrefs()
@@ -152,7 +152,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
 
 const PROMISES = [
   { icon: TrendingUp, label: 'Com estaràs' },
-  { icon: Thermometer, label: "Què t'afecta" },
+  { icon: Thermometer, label: "Què t’afecta" },
   { icon: Coins, label: 'Què et costa' },
 ]
 
@@ -193,12 +193,12 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
               transition={{ delay: 0.6 }}
               className="mt-2 flex min-h-16 w-full items-center gap-3 rounded-card bg-surface px-4 py-3 text-left shadow-soft"
             >
-              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-white">
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-surface">
                 <Download size={22} strokeWidth={2.4} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-bold">Instal·la l'app</span>
-                <span className="block text-caption leading-snug text-muted">A la pantalla d'inici, com una més.</span>
+                <span className="block font-bold">Instal·la l’app</span>
+                <span className="block text-caption leading-snug text-muted">A la pantalla d’inici, com una més.</span>
               </span>
               <ChevronRight size={22} strokeWidth={2.4} className="shrink-0 text-muted" aria-hidden="true" />
             </motion.button>
