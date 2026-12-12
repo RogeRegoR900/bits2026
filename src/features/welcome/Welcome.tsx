@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ChevronRight, CirclePlay, CloudSun, Coins, Download, ShieldCheck, SlidersHorizontal, Thermometer, TrendingUp, Watch } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronRight, CirclePlay, CloudSun, Coins, Download, SlidersHorizontal, Thermometer, TrendingUp, Watch } from 'lucide-react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
@@ -184,13 +184,6 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
             </motion.div>
           ))}
         </div>
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-4 flex w-full items-center gap-3 rounded-card bg-primary-soft px-4 py-3 text-left">
-          <ShieldCheck size={28} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
-          <span>
-            <span className="block font-bold">Al teu mòbil, xifrat</span>
-            <span className="block text-caption leading-snug text-muted">No surt res sense el teu permís.</span>
-          </span>
-        </motion.div>
         <AnimatePresence>
           {install.canPrompt && !install.installed && (
             <motion.button
