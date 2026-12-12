@@ -124,9 +124,8 @@ function Status({ s }: { s: SharedLink }) {
     icons: s.k,
   })
   const [factor, setFactor] = useState<ShownFactor | undefined>()
-  const who = s.n || 'la teva persona'
 
-  if (!days.length) return <Empty title="Encara no hi ha previsió nova" text={`Demana a ${who} un enllaç nou.`} />
+  if (!days.length) return <Empty title="Encara no hi ha previsió nova" text="Demana-li un enllaç nou." />
 
   const i = Math.min(picked, days.length - 1)
   const day = days[i]
@@ -144,7 +143,7 @@ function Status({ s }: { s: SharedLink }) {
 
   return (
     <>
-      <h1 className="text-headline leading-tight">{s.n ? `Com està ${s.n}` : 'Com està avui'}</h1>
+      <h1 className="text-headline leading-tight">{s.n || 'Com està avui'}</h1>
       <p className="mb-4 text-muted">{isToday ? (nowHour !== undefined ? `Ara, ${hhmm(now)}` : 'Avui') : longDate(day.d)}</p>
       {days.length > 1 && <DayTabs days={scores} picked={i} today={today} onPick={setPicked} />}
       <Gauge score={score} />
@@ -213,7 +212,7 @@ export function SharedStatusPage() {
   const s = useLink()
   const now = useNow(60_000)
   useEffect(() => {
-    document.title = s?.n ? `Com està ${s.n} · Clariana` : 'Clariana'
+    document.title = s?.n ? `${s.n} · Clariana` : 'Clariana'
   }, [s])
   return (
     <main className="mx-auto min-h-dvh max-w-xl px-5 pb-12">
@@ -221,7 +220,7 @@ export function SharedStatusPage() {
       {!s ? (
         <Empty title="Aquest enllaç no funciona" text="Potser s’ha copiat a mitges. Demana’n un de nou." />
       ) : isExpired(s, now.getTime()) ? (
-        <Empty title="Aquest enllaç ha caducat" text={`Demana a ${s.n || 'la teva persona'} un enllaç nou.`} />
+        <Empty title="Aquest enllaç ha caducat" text="Demana-li un enllaç nou." />
       ) : (
         <Status s={s} />
       )}

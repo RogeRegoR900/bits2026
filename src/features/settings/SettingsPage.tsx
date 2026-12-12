@@ -64,7 +64,7 @@ import { Button, Dropdown, Group, Row, Segmented } from '../../ui/kit'
 import { PinPad } from '../../ui/PinPad'
 import { Sheet } from '../../ui/Sheet'
 import { Switch } from '../../ui/Switch'
-import { CityPicker, connectWatch, DemoPicker, SENSITIVITY, WATCHES } from '../welcome/pickers'
+import { CityPicker, connectWatch, DemoPicker, NameField, SENSITIVITY, WATCHES } from '../welcome/pickers'
 
 /*
  * Ajustos (12/12): 4 pestanyes (Perfil, Dades, Accés, App) i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
@@ -162,6 +162,11 @@ function VoiceGroup({ prefs }: { prefs: Prefs }) {
 function ProfileTab({ prefs }: { prefs: Prefs }) {
   return (
     <>
+      <Group title="El teu nom" footer="El veu qui rep un enllaç teu.">
+        <div className="py-4">
+          <NameField flat value={prefs.name} />
+        </div>
+      </Group>
       <Group title="Malaltia">
         <div className="py-4">
           <Segmented

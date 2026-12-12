@@ -53,7 +53,7 @@ export function buildLink(
   return {
     v: 2,
     id: newId(),
-    n: who.name,
+    n: who.name.trim(),
     cond: who.condition,
     t: now.getTime(),
     x,
@@ -81,7 +81,7 @@ export async function sendLink(link: SharedLink, o: ShareOptions): Promise<'shar
   if (navigator.share) {
     try {
       await navigator.share({
-        title: link.n ? `Com està ${link.n}` : 'Com estic',
+        title: link.n ? `${link.n} · Clariana` : 'El meu estat · Clariana',
         url,
       })
       return 'shared'

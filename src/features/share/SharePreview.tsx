@@ -42,7 +42,7 @@ function Fact({ icon: Icon, name, value }: { icon: typeof Radio; name: string; v
 
 /**
  * Vista prèvia del que veurà l'altra persona; cada opció de sota hi canvia alguna cosa.
- * El títol és el nom de l'enllaç («Mare»); sense nom, el que llegirà qui l'obri.
+ * El títol és el nom de l'enllaç («Mare»); sense nom, «El meu estat».
  */
 export function SharePreview({ link, label }: { link: SharedLink; label: string }) {
   const today = localDay()
@@ -62,7 +62,7 @@ export function SharePreview({ link, label }: { link: SharedLink; label: string 
   return (
     <section aria-label="Vista prèvia del que veurà" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-card border-2 border-line bg-bg p-3">
       <div className="flex items-center gap-2">
-        <h3 className={`line-clamp-2 min-w-0 flex-1 text-title font-bold leading-tight ${label ? 'text-ink' : 'text-muted'}`}>{label || (link.n ? `Com està ${link.n}` : 'Com estic')}</h3>
+        <h3 className={`line-clamp-2 min-w-0 flex-1 text-title font-bold leading-tight ${label ? 'text-ink' : 'text-muted'}`}>{label || 'El meu estat'}</h3>
         <CalendarTile date={d.d} />
       </div>
 
