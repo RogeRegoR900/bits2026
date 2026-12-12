@@ -22,8 +22,18 @@ Comentaris de l'usuari sobre [prototip/vistes.html](prototip/vistes.html). On aq
 - **Data**: no cal si és Avui o Demà (ja ho diu el selector). Només es mostra quan s'obre un altre dia (per exemple des de la Setmana).
 - **Gràfic molt fàcil de llegir i interpretar**: les variables (temperatura, canvis bruscos, son…) **normalitzades** i dibuixades sobre el gràfic de manera que es vegi **com afecten** la corba d'energia. Cada capa es pot **activar i desactivar**, **també la mateixa predicció**, per poder veure cada cosa neta.
 - **Número de benestar actual**: en algun lloc ben visible, un número amb l'estat d'ara (per exemple «7,2» sobre 10).
-- **Escales «Et convé»** (Fred–Calor, Estrès–Calma, Activitat–Repòs): l'usuari proposa posar-les **a dalt** i després les barres de «Què m'afecta». Proposta de Claude: posar-les just sota el gràfic, **només amb icones** als extrems (sense paraules) i la bola; els 3 cercles de factors passen a ser només les icones sobre el gràfic, i la llista completa queda en baixar. A validar amb l'usuari.
+- **Escales «Et convé»**: decidit, vegeu «Decisions del Pronòstic» a sota.
 - En baixar: es manté la capçalera compacta (M2) i la llista «Què m'afecta ara» amb números dins la barra (N2).
+
+### Decisions del Pronòstic (12 de desembre, ja validades)
+Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.html) (variant «P1 + registres», la que surt per defecte).
+- **Capçalera**: a dalt la barra amb ajustos, selector **Avui · Demà · Setmana** i compartir; **a sota, el número de benestar** gran. El número canvia amb el selector (a Demà és la previsió de demà).
+- **Número de benestar**: **sobre 100, enter, sense «/100» ni «%»**, dins d'un **semicercle** que s'omple fins al valor (una C sobre 10 també agradava; es tria 100). Color del número i de l'arc segons l'estat: verd ≥ 65, groc 40–64, vermell < 40.
+- **Corba neutra** (gris verdós fosc, `#3E5C4B`), no verda: el color del gràfic queda per a les icones dels factors, la franja suau del millor moment i l'arc del número.
+- **Punts al gràfic**: fins a l'hora actual, **punts petits amb les dades mesurades** (rellotge) i **anelles verdes amb cada «Com estic»** que ha fet la persona; des d'ara, **previsió en línia discontínua amb la banda de marge**. Dona credibilitat: es veu què és dada, què ha dit la persona i què és previsió.
+- **Escales «Et convé» sota el gràfic, només amb icones** als extrems (floc/sol, núvol amb llamp/ones, persona caminant/llit); la punta cap on convé anar es pinta fosca.
+- **Fora** els 3 cercles grans de factors (ja surten com a icones sobre el gràfic) i la frase de consell.
+- En baixar: llista «Què m'afecta ara» (N2) amb icones als pols.
 
 ### Setmana
 - La vista de barres agrada. **Fora** la targeta de millor/pitjor dia i la frase de consell: no aporten res.
