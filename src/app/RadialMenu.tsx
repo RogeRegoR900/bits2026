@@ -6,11 +6,11 @@ import { useQuick } from './QuickContext'
 
 type Key = 'estic' | 'episodi' | 'despesa'
 
-/** Accessos del +, d'esquerra a dreta: Com estic queda a la dreta, a prop del polze. */
+/** Accessos del +, d'esquerra a dreta. */
 const ITEMS: { key: Key; label: string; icon: LucideIcon; bg: string; fg: string }[] = [
-  { key: 'despesa', label: 'Despesa', icon: Coins, bg: 'var(--color-surface)', fg: 'var(--color-ink)' },
-  { key: 'episodi', label: 'Episodi', icon: Zap, bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)' },
   { key: 'estic', label: 'Com estic', icon: CircleCheck, bg: 'var(--color-primary)', fg: '#fff' },
+  { key: 'episodi', label: 'Episodi', icon: Zap, bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)' },
+  { key: 'despesa', label: 'Despesa', icon: Coins, bg: 'var(--color-surface)', fg: 'var(--color-ink)' },
 ]
 
 /** Tres accessos en arc: 150°, 90° i 30°. Els ajuts es demanen des de Costos. Amb «Botons grans» tot creix (k). */
@@ -64,16 +64,24 @@ export function RadialMenu() {
             ITEMS.map((it, i) => {
               const p = pos(i, k)
               const Icon = it.icon
+              // Surten de sota la pantalla: pugen de pressa i s'obren cap al costat una mica més a poc a poc (trajectòria en corba).
+              const below = { x: p.x * 0.3, y: 130 * k, opacity: 0, scale: 0.6 }
+              const delay = i * 0.07
               return (
                 <motion.button
                   key={it.key}
                   onClick={() => choose(it.key)}
                   className="absolute left-1/2 top-1/2 flex flex-col items-center gap-1.5 text-caption font-bold text-white"
                   style={{ width: 84 * k, marginLeft: -42 * k, marginTop: -30 * k, zIndex: ITEMS.length - i }}
-                  initial={{ x: 0, y: 0, opacity: 0, scale: 0.3 }}
+                  initial={below}
                   animate={{ x: p.x, y: p.y, opacity: 1, scale: 1 }}
-                  exit={{ x: 0, y: 0, opacity: 0, scale: 0.3, transition: { duration: 0.15 } }}
-                  transition={{ type: 'spring', stiffness: 460, damping: 28, delay: i * 0.035 }}
+                  exit={{ ...below, transition: { duration: 0.24, ease: 'easeIn', delay: (ITEMS.length - 1 - i) * 0.03 } }}
+                  transition={{
+                    y: { type: 'spring', stiffness: 260, damping: 24, delay },
+                    x: { type: 'spring', stiffness: 150, damping: 20, delay },
+                    scale: { type: 'spring', stiffness: 260, damping: 22, delay },
+                    opacity: { duration: 0.18, delay },
+                  }}
                 >
                   <span className="grid place-items-center rounded-full shadow-[0_6px_16px_rgb(0_0_0/0.18)]" style={{ width: 60 * k, height: 60 * k, background: it.bg, color: it.fg }}>
                     <Icon size={Math.round(28 * k)} strokeWidth={2.2} aria-hidden="true" />
