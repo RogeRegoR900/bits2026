@@ -49,6 +49,7 @@ interface Bubble {
   round: boolean
   label: string
   say: string
+  extra?: number
   bg: string
   fg: string
   edge: string
@@ -193,6 +194,8 @@ export interface Mark {
   hour: number
   icon: LucideIcon
   label: string
+  /** Altres símptomes del mateix episodi (surten al «+N»). */
+  extra?: number
 }
 
 
@@ -480,7 +483,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
   if (layers.records) {
     for (const e of episodes)
       if (inRange(e.hour))
-        bubbles.push({ key: `e${e.id}`, lane: 'episode', rank: 10, hour: e.hour, icon: e.icon, round: false, label: e.label, say: 'Episodi', bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)', edge: 'var(--color-surface)', open: () => onEpisode?.(e.id) })
+        bubbles.push({ key: `e${e.id}`, lane: 'episode', rank: 10, hour: e.hour, icon: e.icon, round: false, label: e.label, extra: e.extra, say: 'Episodi', bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)', edge: 'var(--color-surface)', open: () => onEpisode?.(e.id) })
     for (const rep of reports)
       if (inRange(rep.hour)) {
         const t = TONE_VAR[bandOf(rep.energy * 100)]
@@ -656,13 +659,15 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         {slots.map((sl) => {
           const b = sl.items[0]
           const Icon = b.icon
-          const more = sl.items.length - 1
+          const many = sl.items.length > 1
+          // El «+N» compta tot el que amaga: les altres icones i els altres símptomes de cada episodi.
+          const more = sl.items.reduce((n, x) => n + 1 + (x.extra ?? 0), 0) - 1
           return (
             <motion.button
               key={b.key}
               {...ball}
-              onClick={() => (more ? setListed(sl.items) : b.open())}
-              aria-label={more ? `${b.label} i ${more} més. Obre la llista` : `${b.label}, ${b.say}, a les ${hhmm(b.hour)}. Obre`}
+              onClick={() => (many ? setListed(sl.items) : b.open())}
+              aria-label={many ? `${sl.items.length} icones juntes, la primera ${b.label}. Obre la llista` : `${b.label}, ${b.say}, a les ${hhmm(b.hour)}. Obre`}
               className={`absolute grid size-12 place-items-center border-[3px] shadow-ball after:absolute after:-inset-px after:content-[''] ${b.round ? 'rounded-full' : 'rounded-[14px]'}`}
               style={{ left: pct(sl.x, W), top: pct(sl.y, H), translate: '-50% -50%', background: b.bg, color: b.fg, borderColor: b.edge }}
             >

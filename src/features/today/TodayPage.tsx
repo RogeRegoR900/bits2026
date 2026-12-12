@@ -170,10 +170,13 @@ function AttackNote({ alert, lead }: { alert: AttackWindow; lead?: ShownFactor }
 
 function Affects({ p, w, hour, when, hours, best, extra, showWeather, onPick }: { p: Prediction; w: OpenWeights; hour?: number; when: string; hours: WeatherHour[]; best: string; extra: Row[]; showWeather: boolean; onPick: (f: ShownFactor, points: number) => void }) {
   const model: Row[] = factorPoints(p, w, hours, best, hour).map(({ key, points, f }) => ({ key, icon: factorByKey[f.key].icon, label: f.label, points, tone: TONE_OF_STATUS[f.status], weather: WEATHER_FACTORS.has(f.key), onPick: () => onPick(f, points) }))
-  const rows = [...extra, ...model]
+  const ranked = [...extra, ...model]
     .filter((r) => Math.abs(r.points) >= 1 && (showWeather || !r.weather))
     .sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
-    .slice(0, 6)
+  // Els símptomes que has anotat hi surten tots i no treuen lloc a la resta (fins a 6 files).
+  const noted = (r: Row) => r.key.startsWith('ep')
+  let free = 6
+  const rows = ranked.filter((r) => noted(r) || free-- > 0)
   const max = Math.max(4, ...rows.map((r) => Math.abs(r.points)))
   return (
     <section aria-labelledby="affects" className="mt-2">
@@ -364,6 +367,7 @@ function usePast(date: string) {
       hour: Number(lead.start.slice(11, 13)) + Number(lead.start.slice(14, 16)) / 60,
       icon: episodeIcon(lead),
       label: g.length > 1 ? `${episodeLabel(lead.type)} i ${g.length - 1} més` : episodeLabel(lead.type),
+      extra: g.length - 1,
     }
   })
   return { checks, episodes, eps }

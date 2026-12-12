@@ -50,7 +50,7 @@ interface Defaults {
   fatigue: number
   stress: number
   minutes: number
-  logged: { sleep?: number; fatigue?: number; stress?: number; minutes: number; state?: boolean }
+  logged: { sleep?: number; fatigue?: number; stress?: number; minutes: number }
 }
 
 /** Un dia passat: el resum del que es va anotar, per corregir-lo sense perdre res. */
@@ -97,8 +97,9 @@ async function loadDefaults(date: string): Promise<Defaults> {
     fromWatch: false,
     fatigue: Math.max(1, Math.round(latest('fatigue') ?? last?.fatigue ?? 3)),
     stress: stress === undefined ? 5 : nearest(STRESS.map((s) => s.value), stress),
-    minutes: nearest(MINUTES, minutes),
-    logged: { sleep: loggedSleep, minutes, state: latest('fatigue') !== undefined },
+    // Avui cada «Com estic» suma: es comença de 0 i s'hi posa el que s'ha fet de més.
+    minutes: 0,
+    logged: { sleep: loggedSleep, minutes },
   }
 }
 
@@ -189,9 +190,8 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
   const [sleep, setSleep] = useState(d.sleep)
   const [fatigue, setFatigue] = useState<number | null>(asked ? null : d.fatigue)
   // Es decideix en obrir: si no, les preguntes desapareixerien mentre es desa.
-  // Un dia passat es corregeix sencer; avui, el son i els minuts només si encara no hi són.
+  // Un dia passat es corregeix sencer; avui, el son només si encara no hi és. L'activitat es pregunta sempre (va sumant durant el dia).
   const [askSleep] = useState(date !== localDay() || d.logged.sleep === undefined)
-  const [askMinutes] = useState(date !== localDay() || (!d.logged.state && !d.logged.minutes))
   const [stress, setStress] = useState(d.stress)
   const [minutes, setMinutes] = useState(d.minutes)
   const [busy, setBusy] = useState(false)
@@ -202,7 +202,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
   const [voiceMsg, setVoiceMsg] = useState('')
   const run = useRef(0)
 
-  const ask = ASK[date === today ? 'now' : 'past']
+  const ask = date !== today ? ASK.past : d.logged.minutes > 0 ? { ...ASK.now, minutes: 'Quants minuts més t’has mogut?' } : ASK.now
 
   const sleepNow = () => sleep
   const fatigueNow = () => fatigue ?? d.fatigue
@@ -244,7 +244,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
       { key: 'minutes', q: ask.minutes, parse: (t) => { const m = parseMinutes(t); return m === undefined ? undefined : nearest(MINUTES, m) }, set: (n) => setMinutes((v.minutes = n)) },
     ]
     try {
-      for (const s of steps.filter((x) => (x.key !== 'sleep' || askSleep) && (x.key !== 'minutes' || askMinutes))) {
+      for (const s of steps.filter((x) => x.key !== 'sleep' || askSleep)) {
         setStep(s.key)
         for (let attempt = 0; attempt < 2; attempt++) {
           const heard = await say(attempt ? 'No t’he entès. Torna-ho a dir.' : s.q, (alts) => firstParsed(alts, s.parse) !== undefined)
@@ -272,7 +272,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
       }
       setStep('confirm')
       const stressName = STRESS.find((x) => x.value === v.stress)?.label.toLowerCase()
-      const heard = await say(`${askSleep ? `${fmtHours(v.sleep)} hores de son, ` : ''}fatiga ${v.fatigue}, ${stressName}${askMinutes ? `, ${v.minutes} minuts` : ''}. Ho deso?`, (alts) => firstParsed(alts, parseYesNo) !== undefined)
+      const heard = await say(`${askSleep ? `${fmtHours(v.sleep)} hores de son, ` : ''}fatiga ${v.fatigue}, ${stressName}, ${v.minutes} minuts. Ho deso?`, (alts) => firstParsed(alts, parseYesNo) !== undefined)
       if (!heard) return
       if (firstParsed(heard, parseYesNo)) {
         setStep(null)
@@ -311,8 +311,8 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
     if (askSleep && sleep !== d.logged.sleep) await addEntry({ date, kind: 'sleep', value: sleep, extra: d.fromWatch && sleep === d.sleep ? 'rellotge' : undefined })
     await addEntry({ date, kind: 'fatigue', value: fatigue, extra: 'moment' })
     await addEntry({ date, kind: 'stress', value: stress, extra: 'moment' })
-    // Els minuts són el total del dia: només s'afegeix el que falta respecte al que ja hi ha anotat.
-    if (askMinutes && minutes > d.logged.minutes) await addEntry({ date, kind: 'activity', value: 2, minutes: minutes - d.logged.minutes, extra: 'Activitat' })
+    // Els minuts s'acumulen: cada «Com estic» afegeix els seus al total del dia.
+    if (minutes > 0) await addEntry({ date, kind: 'activity', value: 2, minutes, extra: 'Activitat' })
     const after = streak(await loggedDays())
     markSaved(date)
     navigator.vibrate?.(30)
@@ -387,7 +387,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
 
       </Part>
 
-      {askMinutes && <Part on={step === 'minutes'}>
+      <Part on={step === 'minutes'}>
       <Q icon={PersonStanding}>{ask.minutes}</Q>
       <div role="radiogroup" aria-label="Minuts d’activitat avui" className="grid grid-cols-5 gap-1.5">
         {MINUTES.map((m) => {
@@ -408,7 +408,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
         })}
       </div>
 
-      </Part>}
+      </Part>
 
       <motion.button whileTap={TAP} disabled={busy || fatigue === null} onClick={() => save()} className={`${step === 'confirm' ? 'outline-3 outline-offset-4 outline-primary' : ''} mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:opacity-60`}>
         <Check size={22} strokeWidth={2.8} aria-hidden="true" />
