@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { toBlob } from 'html-to-image'
-import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, ExternalLink, FileText, Share, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, FileText, Share, type LucideIcon } from 'lucide-react'
+import { profileById } from '../../core/synthetic/profiles'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { factorByKey } from '../../core/catalog'
@@ -27,19 +28,19 @@ const MONTHS_LONG = ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'julio
 const fmtShort = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
 const n1 = (x: number) => x.toFixed(1).replace('.', ',')
 
-/** Color de fons de cada targeta: tots de la mateixa família, per alternar sense soroll. */
-const TONES = ['bg-primary text-white', 'bg-surface text-ink', 'bg-good-card text-ink', 'bg-surface text-ink', 'bg-warn-card text-ink', 'bg-surface text-ink', 'bg-ink text-white']
+/** Totes les targetes iguals, com les pàgines d'un informe: fons blanc, text fosc i un sol color per destacar. */
+const TONES = Array(7).fill('bg-surface text-ink')
 
 function Card({ tone, title, kicker, children, foot }: { tone: string; title: string; kicker: string; children: ReactNode; foot: string }) {
   return (
     // 4:5, però creix si el contingut no hi cap (lletra ampla o text gran): mai trepitja el peu.
-    <div className={`flex aspect-[4/5] w-full flex-col rounded-card p-6 shadow-soft ${tone}`}>
-      <p className="text-caption font-bold opacity-75">{kicker}</p>
-      <h2 className="mt-1 text-headline font-bold leading-tight">{title}</h2>
-      <div className="mt-4 flex flex-1 flex-col">{children}</div>
-      <p className="mt-3 flex items-center gap-2 text-micro font-bold opacity-70">
-        <img src="/sun.svg" alt="" className="size-5" />
-        {foot}
+    <div className={`flex aspect-[4/5] w-full flex-col rounded-card border border-line p-6 shadow-soft ${tone}`}>
+      <p className="text-caption text-muted">{kicker}</p>
+      <h2 className="mt-1 text-title font-bold leading-tight">{title}</h2>
+      <div className="mt-5 flex flex-1 flex-col">{children}</div>
+      <p className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3 text-micro text-muted">
+        <span>{foot}</span>
+        <span className="font-bold">Clariana</span>
       </p>
     </div>
   )
@@ -48,8 +49,8 @@ function Card({ tone, title, kicker, children, foot }: { tone: string; title: st
 function Big({ value, label }: { value: ReactNode; label: string }) {
   return (
     <div className="min-w-0">
-      <Fit className="num text-display leading-none">{value}</Fit>
-      <Fit className="mt-1 text-caption font-bold opacity-75">{label}</Fit>
+      <Fit className="num text-headline font-bold leading-none">{value}</Fit>
+      <Fit className="mt-1 text-caption text-muted">{label}</Fit>
     </div>
   )
 }
@@ -61,25 +62,36 @@ function WeekDots({ r }: { r: ReportData }) {
     <div className="grid grid-cols-[repeat(13,minmax(0,1fr))] gap-1.5" aria-label="Setmanes passades">
       {past.map((w) => {
         const share = w.logged ? w.value / w.logged : 0
-        const c = !w.logged ? 'bg-white/25' : share >= 0.4 ? 'bg-danger' : share >= 0.15 ? 'bg-warn-ring' : 'bg-white'
-        return <span key={w.start} title={fmtShort(w.start)} className={`aspect-square rounded-[5px] ${c}`} />
+        // Un sol to: com més fosc, més dies difícils aquella setmana.
+        const c = !w.logged ? 'bg-bg' : share >= 0.4 ? 'bg-ink' : share >= 0.15 ? 'bg-curve/50' : 'bg-track'
+        return <span key={w.start} title={fmtShort(w.start)} className={`aspect-square rounded-[4px] ${c}`} />
       })}
     </div>
   )
 }
 
-function Cover({ r, name, foot }: { r: ReportData; name: string; foot: string }) {
+function Cover({ r, name, diagnosis, foot }: { r: ReportData; name: string; diagnosis: string; foot: string }) {
   const good = r.logged ? Math.round((r.goodDays / r.logged) * 100) : 0
   return (
-    <Card tone={TONES[0]} kicker={`${fmtShort(r.since)} – ${fmtShort(r.today)}`} title={name ? `Els últims 6 mesos de ${name}` : 'Els meus últims 6 mesos'} foot={foot}>
-      <p className="text-body opacity-85">Esclerosi múltiple</p>
-      <div className="mt-auto grid grid-cols-2 gap-4">
+    <Card tone={TONES[0]} kicker={`${fmtShort(r.since)} – ${fmtShort(r.today)}`} title="Resum dels últims 6 mesos" foot={foot}>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-caption">
+        {name && (
+          <>
+            <dt className="text-muted">Nom</dt>
+            <dd className="font-semibold">{name}</dd>
+          </>
+        )}
+        <dt className="text-muted">Diagnòstic</dt>
+        <dd className="font-semibold">{diagnosis}</dd>
+      </dl>
+      <div className="mt-auto grid grid-cols-3 gap-4">
         <Big value={`${good} %`} label="dies bons" />
         <Big value={r.logged} label="dies anotats" />
+        <Big value={r.relapses.length} label={r.relapses.length === 1 ? 'brot' : 'brots'} />
       </div>
       <div className="mt-6">
         <WeekDots r={r} />
-        <p className="mt-2 text-micro font-bold opacity-75">Cada quadrat és una setmana. Vermell: molts dies difícils.</p>
+        <p className="mt-2 text-micro text-muted">Una casella per setmana. Més fosca, més dies difícils.</p>
       </div>
     </Card>
   )
@@ -96,7 +108,7 @@ function Months({ r, foot }: { r: ReportData; foot: string }) {
         {rows.map((m) => (
           <div key={m.month} className="flex h-full flex-col items-center justify-end gap-1.5">
             <span className="num text-title">{m.bad}</span>
-            <span className={`w-full rounded-inner ${m === worst ? 'bg-danger' : 'bg-curve'}`} style={{ height: `${Math.max(4, (m.bad / max) * 100)}%` }} />
+            <span className={`w-full rounded-[6px] ${m === worst ? 'bg-danger' : 'bg-track'}`} style={{ height: `${Math.max(4, (m.bad / max) * 100)}%` }} />
             <span className="text-caption font-bold text-muted">{MONTHS[Number(m.month.slice(5)) - 1]}</span>
           </div>
         ))}
@@ -107,21 +119,19 @@ function Months({ r, foot }: { r: ReportData; foot: string }) {
 
 function Triggers({ r, foot }: { r: ReportData; foot: string }) {
   return (
-    <Card tone={TONES[2]} kicker="Què em fa mal" title={r.triggers.length ? 'El que més m’apaga' : 'Res no destaca encara'} foot={foot}>
-      <ul className="grid min-w-0 gap-2">
+    <Card tone={TONES[2]} kicker="Desencadenants" title={r.triggers.length ? 'El que més em fa empitjorar' : 'Res no destaca encara'} foot={foot}>
+      <ul className="grid min-w-0 divide-y divide-line">
         {r.triggers.slice(0, 3).map((t) => {
           const Icon = factorByKey[FEATURE_FACTOR[t.key]].icon
           const x = t.rate / Math.max(0.01, t.base)
           return (
-            <li key={t.key} className="flex min-w-0 items-center gap-3 rounded-inner bg-surface p-2.5">
-              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
-                <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
-              </span>
+            <li key={t.key} className="flex min-w-0 items-center gap-3 py-3">
+              <Icon size={22} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <Fit className="text-body font-bold">{featureLabel(t.key)}</Fit>
                 <Fit className="text-caption text-muted">{Math.round(t.rate * 100)} % de dies difícils</Fit>
               </span>
-              <span className="num shrink-0 text-title text-danger">×{n1(x)}</span>
+              <span className="num shrink-0 text-title font-bold">×{n1(x)}</span>
             </li>
           )
         })}
@@ -132,7 +142,7 @@ function Triggers({ r, foot }: { r: ReportData; foot: string }) {
 }
 
 function Versus({ r, foot }: { r: ReportData; foot: string }) {
-  const rows = [...FEATURES].sort((a, b) => Math.abs(r.personal.weights[b]) - Math.abs(r.personal.weights[a])).slice(0, 3)
+  const rows = FEATURES.filter((k) => k !== 'fever').sort((a, b) => Math.abs(r.personal.weights[b]) - Math.abs(r.personal.weights[a])).slice(0, 3)
   const lim = Math.max(0.6, ...rows.flatMap((k) => [Math.abs(r.personal.weights[k]), Math.abs(r.population.weights[k])]))
   const x = (v: number) => `${50 + (v / lim) * 44}%`
   return (
@@ -180,13 +190,12 @@ function Episodes({ r, foot }: { r: ReportData; foot: string }) {
     <Card tone={TONES[4]} kicker="Episodis" title={long.length ? 'Alguns van durar més d’un dia' : 'Cap símptoma de més d’un dia'} foot={foot}>
       <div className="grid grid-cols-2 gap-4">
         <Big value={r.episodes.length - r.relapses.length} label="episodis curts" />
-        <Big value={r.relapses.length} label="brots" />
+        <Big value={r.relapses.length} label={r.relapses.length === 1 ? 'brot' : 'brots'} />
       </div>
       {long.length > 0 && (
-        <ul className="mt-5 grid gap-2">
+        <ul className="mt-5 grid divide-y divide-line">
           {long.map((e) => (
-            <li key={e.id ?? e.start} className="flex items-center gap-3 rounded-inner bg-surface px-3 py-2">
-              <TriangleAlert size={22} strokeWidth={2.4} className="shrink-0 text-danger" aria-hidden="true" />
+            <li key={e.id ?? e.start} className="flex items-center gap-3 py-2.5">
               <span className="min-w-0 flex-1 truncate text-body font-bold">{e.type === 'brot' ? 'Brot' : episodeLabel(e.type)}</span>
               <span className="num text-caption text-muted">{fmtShort(e.start.slice(0, 10))}</span>
               <span className="num w-14 text-right text-body font-bold">{episodeHours(e) >= 48 ? `${Math.round(episodeHours(e) / 24)} d` : `${Math.round(episodeHours(e))} h`}</span>
@@ -207,9 +216,8 @@ function Ahead({ r, foot }: { r: ReportData; foot: string }) {
     <Card tone={TONES[5]} kicker="Què ve" title={hard ? `Compte la setmana del ${fmtShort(hard.start)}` : 'Les pròximes setmanes'} foot={foot}>
       <p className="text-caption text-muted">Dies difícils esperats cada setmana</p>
       {r.accuracy !== undefined && (
-        <p className="mt-2 inline-flex items-center gap-1.5 self-start rounded-full bg-good-soft px-3 py-1.5 text-caption font-bold text-good">
-          <BadgeCheck size={16} strokeWidth={2.4} aria-hidden="true" />
-          Ha encertat el {r.accuracy} % dels últims 60 dies
+        <p className="mt-1 text-caption text-muted">
+          Encert dels últims 60 dies: <b className="num text-ink">{r.accuracy} %</b>
         </p>
       )}
       <div className="mt-3 grid flex-1 items-end gap-1.5" style={{ gridTemplateColumns: `repeat(${next.length}, minmax(0, 1fr))` }}>
@@ -217,7 +225,7 @@ function Ahead({ r, foot }: { r: ReportData; foot: string }) {
           <span
             key={w.start}
             title={fmtShort(w.start)}
-            className={`w-full rounded-[6px] ${w === hard ? 'bg-danger' : 'bg-curve'}`}
+            className={`w-full rounded-[6px] ${w === hard ? 'bg-danger' : 'bg-track'}`}
             style={{ height: `${Math.max(4, (w.value / max) * 100)}%`, opacity: w.forecast ? 1 : 0.45 }}
           />
         ))}
@@ -235,8 +243,8 @@ function Cost({ r, foot }: { r: ReportData; foot: string }) {
   const c = r.cost
   const waiting = c.waits.filter((w) => w.pending)
   return (
-    <Card tone={TONES[6]} kicker="El cost que no es veu" title="He avançat mentre esperava" foot={foot}>
-      <Big value={eur(c.advancedWhileWaiting)} label="de la meva butxaca, abans dels ajuts" />
+    <Card tone={TONES[6]} kicker="Cost ocult" title="Diners avançats abans dels ajuts" foot={foot}>
+      <Big value={eur(c.advancedWhileWaiting)} label="de la pròpia butxaca mentre s’esperava l’ajut" />
       <div className="mt-auto grid grid-cols-2 gap-4">
         <Big value={eur(c.recovered)} label="m’han tornat" />
         <Big value={waiting.length ? `${Math.max(...waiting.map((w) => w.days))} d` : '–'} label="encara esperant" />
@@ -311,10 +319,11 @@ export function ReportPage() {
     }
   }, [])
 
-  const foot = `${prefs.name || 'Clariana'} · ${r ? fmtShort(r.today) : ''}`
+  const diagnosis = profileById(prefs.demo ?? '')?.type ?? 'Esclerosi múltiple'
+  const foot = [fullName, r && `Generat el ${fmtShort(r.today)}`].filter(Boolean).join(' · ')
   const cards = r
     ? [
-        { key: 'portada', el: <Cover r={r} name={fullName} foot={foot} /> },
+        { key: 'portada', el: <Cover r={r} name={fullName} diagnosis={diagnosis} foot={foot} /> },
         { key: 'mesos', el: <Months r={r} foot={foot} /> },
         { key: 'factors', el: <Triggers r={r} foot={foot} /> },
         { key: 'majoria', el: <Versus r={r} foot={foot} /> },
@@ -347,7 +356,7 @@ export function ReportPage() {
       {/* El document es pinta fora de la vista només per fotografiar-lo. */}
       {doc && doc.job === job && !ready && (
         <div ref={sheet} aria-hidden="true" className="pointer-events-none fixed top-0 left-[-10000px]">
-          <PrintReport r={doc.data} name={fullName} />
+          <PrintReport r={doc.data} name={fullName} diagnosis={diagnosis} />
         </div>
       )}
       <RangePicker open={picking} onClose={() => setPicking(false)} onConfirm={generate} />

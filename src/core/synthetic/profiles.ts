@@ -99,14 +99,14 @@ export const PROFILES: DemoProfile[] = [
     sensitivity: ['cold', 'swings'],
     city: { name: 'Vic', lat: 41.93, lon: 2.25 },
     wearable: 'garmin',
-    truth: { tempMax: 0, coldMin: 1.3, firstCold: 0.2, tempDelta24h: 0.3, sleepHours: -0.5, activity: 0.2 },
-    bias: -1.6,
+    truth: { tempMax: 0, coldMin: 1.6, firstCold: 0.2, tempDelta24h: 0.3, sleepHours: -0.5, activity: 0.2 },
+    bias: -2.2,
     // Glaçada a Vic: el fred li encarcara les cames i dorm malament. Quan surt el sol, remunta.
     today: {
       sleep: 6.1,
       hr: 2,
       recent: [{ fatigue: 3, stress: 3 }, { fatigue: 4, stress: 3 }, { fatigue: 4, stress: 3 }],
-      checks: [{ h: 8.2, fatigue: 7 }, { h: 12.6, fatigue: 4 }, { h: 16.1, fatigue: 2 }],
+      checks: [{ h: 8.2, fatigue: 6 }, { h: 12.6, fatigue: 3 }, { h: 16.1, fatigue: 2 }],
       episodes: [{ h: 8.8, dur: 1.5, type: 'pain', intensity: 2 }, { h: 8.8, dur: 1.5, type: 'gait', intensity: 2 }],
     },
     symptoms: ['pain', 'gait', 'weakness', 'fatigue'],

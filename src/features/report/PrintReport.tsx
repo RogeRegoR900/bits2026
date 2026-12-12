@@ -132,7 +132,7 @@ function episodeGroups(episodes: Episode[]) {
     .sort((a, b) => b.count - a.count)
 }
 
-export function PrintReport({ r, name }: { r: ReportData; name: string }) {
+export function PrintReport({ r, name, diagnosis = 'Esclerosi múltiple' }: { r: ReportData; name: string; diagnosis?: string }) {
   const past = r.weeks.filter((w) => !w.future)
   const next = r.weeks.filter((w) => w.future)
   const share = (ws: WeekBar[]) => ({ bad: sum(ws.map((w) => w.value)), logged: sum(ws.map((w) => w.logged)) })
@@ -179,8 +179,8 @@ export function PrintReport({ r, name }: { r: ReportData; name: string }) {
               <dd>{name}</dd>
             </>
           )}
-          <dt>Malaltia</dt>
-          <dd>Esclerosi múltiple</dd>
+          <dt>Diagnòstic</dt>
+          <dd>{diagnosis}</dd>
           <dt>Període</dt>
           <dd>
             {dayYear(r.since)} – {dayYear(r.today)}

@@ -31,6 +31,7 @@ import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
 import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, chartFactors, dayOf, explainFactor, longDate, stateText, type ShownFactor } from './forecast'
 import { useLayers } from './layers'
+import { ModelGuide } from './ModelGuide'
 import { setConsent } from '../../core/privacy/consent'
 import { GLIDE, TAP } from '../../ui/motion'
 import { HeaderTabs } from '../../ui/HeaderTabs'
@@ -809,6 +810,7 @@ function useAskOnOpen(active: boolean) {
 export function TodayPage() {
   const p = usePrediction()
   const weights = useMemo(() => p?.model.getWeights(), [p])
+  const population = useMemo(() => p?.model.getPopulationWeights(), [p])
   const [view, setView] = useState<View>('avui')
   const [day, setDay] = useState<string | null>(null)
   const [shown, setShown] = useState<{ n: number; caption: string; reset?: () => void } | null>(null)
@@ -868,7 +870,14 @@ export function TodayPage() {
       {header}
       <ShareButton span={span} />
       <LongSymptomAlert />
-      {!weekShown && <AnimatePresence>{score !== null && <Gauge score={score} />}</AnimatePresence>}
+      {!weekShown && (
+        <div className="relative">
+          <AnimatePresence>{score !== null && <Gauge score={score} />}</AnimatePresence>
+          <div className="absolute right-0 top-1/2 -translate-y-1/2">
+            <ModelGuide personal={weights} population={population!} days={p.history} />
+          </div>
+        </div>
+      )}
       {!weekShown && <div className="flex h-9 items-center justify-center">
         {shown?.reset ? (
           <button onClick={shown.reset} className="flex h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-caption font-bold text-primary">

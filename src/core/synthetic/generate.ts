@@ -76,7 +76,15 @@ export async function realWeather(lat: number, lon: number, from: string, to: st
   return [...byHour.values()].sort((a, b) => a.hour.localeCompare(b.hour))
 }
 
-/** Meteo inventada (si no hi ha connexió): estacionalitat + onades de calor + fronts. */
+/** Còpia de la meteo real d'un perfil demo (scripts/demo-weather.ts), des del dia `from`. */
+async function savedWeather(id: string, from: string): Promise<WeatherHour[]> {
+  const res = await fetch(`/demo-weather/${id}.json`)
+  if (!res.ok) throw new Error(`demo-weather ${res.status}`)
+  const j: { hour: string[]; temp: number[]; humidity: number[]; pressure: number[]; code: (number | null)[] } = await res.json()
+  return j.hour.map((hour, i) => ({ hour, temp: j.temp[i], humidity: j.humidity[i], pressure: j.pressure[i], code: j.code[i] ?? undefined })).filter((h) => h.hour >= from)
+}
+
+/** Meteo inventada (si no hi ha connexió ni còpia): estacionalitat + onades de calor + fronts. */
 function fakeWeather(start: string, days: number, lat: number, rnd: () => number, gauss: () => number): WeatherHour[] {
   const out: WeatherHour[] = []
   let pressure = 1015
@@ -127,6 +135,11 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
       weatherSource = 'real'
     } catch {
       weather = []
+    }
+    // Sense Open-Meteo (p. ex. sense xarxa), la còpia desada de la meteo real d'aquest perfil.
+    if (weather.length < days * 20) {
+      weather = await savedWeather(profile.id, start).catch(() => [])
+      if (weather.length >= days * 20) weatherSource = 'real'
     }
   }
   if (weather.length < days * 20) weather = fakeWeather(start, days, lat, rnd, gauss)
@@ -208,7 +221,7 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
     for (const k of Object.keys(truth) as FeatureKey[]) logit += truth[k] * zOf(pw, k, f[k])
     if (inRelapse(day)) logit += 2.5
     const bad = rnd() < 1 / (1 + Math.exp(-logit))
-    base.fatigue = Math.round(bad ? clamp(8 + gauss() * 0.8, 7, 10) : clamp(3.5 + gauss() * 1.3, 0, 6))
+    base.fatigue = Math.round(bad ? clamp(8 + gauss() * 0.8, 7, 10) : clamp(3 + gauss() * 1.2, 1, 6))
     if (forced) base.fatigue = forced.fatigue
     base.mood = Math.round(clamp(7 - base.fatigue * 0.5 + gauss(), 0, 10))
     base.symptoms = bad ? profile.symptoms.filter(() => rnd() < 0.35).slice(0, 2) : []

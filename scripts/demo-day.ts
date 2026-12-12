@@ -32,7 +32,8 @@ if (at) {
 
 for (const profile of PROFILES.filter((p) => !only || only === '-' || p.id === only)) {
   const t = performance.now()
-  await generateDemo(profile, {})
+  const g = await generateDemo(profile, {})
+  if (g.weather !== 'real') console.log('  ATENCIÓ: meteo simulada')
   const [checkins, weather, wearable, episodes] = await Promise.all([db.checkins.toArray(), db.weather.toArray(), db.wearable.toArray(), db.episodes.toArray()])
   const sources = buildSources(checkins, weather, wearable, episodes, profile.city)
   const model = createModel(profile.sensitivity)
