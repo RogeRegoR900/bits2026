@@ -8,6 +8,7 @@ import { Sheet } from '../../ui/Sheet'
 import { energyAt, marginAt, type HourEnergy } from '../../core/predictor'
 import { STATUS, type ShownFactor } from './forecast'
 import { LAYERS, type LayerKey, type Layers } from './layers'
+import { Fit } from '../../ui/kit'
 
 /* Geometria del gràfic. */
 const W = 350
@@ -480,7 +481,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
               className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-card border-2 px-0 text-micro font-bold tracking-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
             >
               <Icon size={20} strokeWidth={2.4} aria-hidden="true" className={`transition-opacity ${on ? 'text-primary' : 'opacity-50'}`} />
-              <span className="max-w-full truncate">{l.label}</span>
+              <Fit className="w-full text-center">{l.label}</Fit>
             </button>
           )
         })}

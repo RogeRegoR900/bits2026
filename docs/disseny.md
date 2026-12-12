@@ -15,7 +15,7 @@ Comentaris de l'usuari sobre [prototip/vistes.html](prototip/vistes.html). On aq
 - **Formes**: arrodonides, com ara.
 
 ### Lletra
-- **Fora Fredoka**: massa amigable, poc professional per a una app de salut. Proposta: **Atkinson Hyperlegible Next a tot arreu** (títols en 700, números amb `font-variant-numeric: tabular-nums`). És professional i està pensada per a baixa visió, cosa que suma davant el jurat.
+- **Fora Fredoka**: massa amigable, poc professional per a una app de salut. **Per defecte, la lletra del sistema**, i a Ajustos se'n pot triar una altra: Atkinson Hyperlegible Next (baixa visió), Lexend o OpenDyslexic. Títols en 700, números amb `font-variant-numeric: tabular-nums`.
 - **Mida del text ajustable a Ajustos amb un selector de tres: Petita · Mitjana · Gran** (per exemple 0,9 · 1 · 1,2 de la mida base). Totes les vistes s'han de revisar en les tres mides.
 
 ### Pronòstic
@@ -72,7 +72,8 @@ L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure
   1. Icona, «Clariana», tres targetes (Com estaràs · Què t'afecta · Què et costa) i la promesa «Al teu mòbil, xifrat». Botons **Comença** i **Prova un perfil demo** (Marta, Jordi, Núria com a targetes grans; en tocar-ne una es genera un any de dades i s'entra a l'app).
   2. **«Què et va pitjor?»**: calor · fred · tots dos (+ «No ho sé»), que ajusta els pesos inicials del model (`prior.ts`), i EM o ELA.
   3. **On vius?**: cerca de ciutat (geocodificació d'Open-Meteo) o ubicació del mòbil arrodonida a 2 decimals; **rellotge** (Apple Health, Health Connect, Garmin, Fitbit; simulat); permís de meteo activat per defecte. Recerca i amics es decideixen a Ajustos.
-- **Ajustos**: 4 pestanyes només amb icona (control segmentat) i el nom a sota: **Accessibilitat** (mida del text Petita · Mitjana · Gran amb mostra, contrast alt, botons grans, menys animacions) · **Perfil** (calor/fred, EM/ELA, ciutat, rellotge) · **Dades** (PIN, permisos amb historial, exportar per a recerca, avisos, esborrar-ho tot) · **App** (instal·lar, perfils demo, QR, tornar a veure la benvinguda). L'URL recorda la pestanya (`/ajustos?tab=dades`).
+- **Ajustos**: 4 pestanyes amb icona i nom (control segmentat), en aquest ordre: **Perfil** (EM/ELA, què et va pitjor, quins avisos vols i hores de silenci) · **Dades** (PIN, permisos amb historial, exportar per a recerca, esborrar-ho tot) · **Accés** (mida del text, lletra, contrast alt, botons grans, menys animacions, veu) · **App** (instal·lar, actualitzar, QR, tornar a la benvinguda, ciutat i rellotge, permís de notificacions i prova, perfils demo). L'URL recorda la pestanya (`/ajustos?tab=dades`).
+- **Veu** (desactivada per defecte, `src/core/speech/`): llegir la pantalla amb la veu del dispositiu i respondre el «Com estàs?» parlant. Només surt si el navegador ho permet. Si no pot entendre la veu dins del dispositiu, l'àudio passa pel servei de veu del navegador, i Ajustos ho avisa.
 - Interruptors de debò (no caselles), i les mateixes peces per triar a la Benvinguda i a Ajustos (`welcome/pickers.tsx`).
 - **Botons grans**: fa créixer un 16 % totes les mides de Tailwind (`--spacing`).
 - **Avisos**: matí (millor moment), calor o canvi brusc d'aquí a 2 h, demà pot costar (benestar < 40), vespre «Com ha anat el dia?», ratxa i terminis dels ajuts. Cada un amb interruptor, exemple de com es veurà i «Prova-la» (avís real del sistema amb la icona de l'app). Hores de silenci (per defecte de 22 a 8 h). Com a molt un avís de cada tipus al dia.
@@ -113,8 +114,8 @@ Accessibilitat (molta gent no distingeix el vermell del verd):
 
 ## Tipografia
 
-- **Fredoka** (600) per a títols i xifres grans: arrodonida i amable.
-- **Atkinson Hyperlegible Next** per a tot el text: dissenyada per a persones amb baixa visió.
+- **Lletra del sistema** per defecte, a títols i text. A Ajustos → Accés es pot canviar per **Atkinson Hyperlegible Next**, **Lexend** o **OpenDyslexic** (aquesta al 90 %, perquè és molt més ampla).
+- Cap text s'ha de tallar amb cap lletra ni mida: les xifres i etiquetes curtes fan servir `Fit` (`src/ui/kit.tsx`) i la resta passa a la línia següent.
 - Text mínim de 15 px. Res de text en majúscules llarg.
 
 ## Formes
