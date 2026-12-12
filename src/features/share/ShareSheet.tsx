@@ -8,7 +8,8 @@ import { factorByKey } from '../../core/catalog'
 import { db } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { addDays, wellbeing } from '../../core/predictor'
-import { usePrefs } from '../../core/prefs/prefs'
+import { usePrefs, useTargetScale } from '../../core/prefs/prefs'
+import { HEADER_BTN, HeaderRight } from '../../app/HeaderSlot'
 import { setConsent } from '../../core/privacy/consent'
 import { stopLink, useActiveLinks, type ActiveLink } from '../../core/share/activeLinks'
 import { linkUrl, type SharedLink, type ShareSpan, type ShareUntil } from '../../core/share/link'
@@ -188,14 +189,14 @@ function LinkRow({ l }: { l: ActiveLink }) {
   )
 }
 
-function ShareBody({ onClose }: { onClose: () => void }) {
+function ShareBody({ onClose, initial }: { onClose: () => void; initial?: Partial<ShareOptions> }) {
   const nav = useNavigate()
   const prefs = usePrefs()
   const p = usePrediction()
   const today = localDay()
   const weather = useLiveQuery(() => db.weather.where('hour').between(today, addDays(today, 8)).toArray(), [today])
   const links = useActiveLinks()
-  const [o, setO] = useState<ShareOptions>(DEFAULT_SHARE)
+  const [o, setO] = useState<ShareOptions>(() => ({ ...DEFAULT_SHARE, ...initial }))
   const [sent, setSent] = useState<{ link: SharedLink; result: string } | null>(null)
   const set = (patch: Partial<ShareOptions>) => {
     setO((x) => ({ ...x, ...patch }))
@@ -312,10 +313,30 @@ function ShareBody({ onClose }: { onClose: () => void }) {
 }
 
 /** Full de Compartir (botó de dalt a la dreta): enllaç amb privadesa, enllaços actius i informe del metge. */
-export function ShareSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ShareSheet({ open, onClose, initial }: { open: boolean; onClose: () => void; initial?: Partial<ShareOptions> }) {
   return (
     <Sheet open={open} title="Compartir" onClose={onClose}>
-      <ShareBody onClose={onClose} />
+      <ShareBody onClose={onClose} initial={initial} />
     </Sheet>
+  )
+}
+
+/**
+ * Botó de Compartir de la capçalera, només al Pronòstic. El full s'obre amb els dies que s'estan
+ * mirant: Avui → avui, Demà → fins demà, Setmana → la setmana (i 7 dies de durada).
+ */
+export function ShareButton({ span }: { span: ShareSpan }) {
+  const [open, setOpen] = useState(false)
+  const k = useTargetScale()
+  return (
+    <>
+      <HeaderRight>
+        <button onClick={() => setOpen(true)} aria-label="Compartir" aria-haspopup="dialog" className={HEADER_BTN}>
+          <Share size={Math.round(22 * k)} strokeWidth={2} aria-hidden="true" />
+        </button>
+      </HeaderRight>
+      {/* El full va fora de la capçalera: dins seu quedaria per sota de la barra inferior. */}
+      <ShareSheet open={open} onClose={() => setOpen(false)} initial={{ span, until: span === 7 ? '7d' : '24h' }} />
+    </>
   )
 }

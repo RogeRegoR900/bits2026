@@ -128,7 +128,7 @@ Accessibilitat (molta gent no distingeix el vermell del verd):
 - **Barra inferior amb només dues pestanyes**: **Pronòstic** (esquerra) i **Diari** (dreta).
 - Al centre, un **botó + gran** (verd, 70 px) dins d'un **semicercle** retallat a la barra.
 - En prémer el +, s'obre un **menú en semicercle** amb aquestes opcions: **Com estic** (check-in), **Episodi** i **Despesa**. Els ajuts es demanen des de Costos. El + gira i es converteix en ×.
-- **A dalt a l'esquerra**: configuració. **A dalt a la dreta**: compartir / exportar.
+- **A dalt a l'esquerra**: configuració; si ja hi ets, el mateix botó (marcat en fosc) en surt i torna on eres. **A dalt a la dreta**: compartir, **només al Pronòstic**. El full s'obre amb els dies que s'estan mirant: Avui → «Avui», Demà → «Demà», Setmana → «La setmana» amb «7 dies».
 
 ## Totes les vistes (versió vigent)
 

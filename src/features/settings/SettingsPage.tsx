@@ -52,7 +52,6 @@ import { resetPrefs, setPrefs, usePrefs, type Prefs, type TextSize } from '../..
 import { setConsent } from '../../core/privacy/consent'
 import { useInstallAction } from '../install/InstallGuide'
 import { APP_BUILD, checkForUpdate, forceReload, type UpdateResult } from '../../core/pwa/update'
-import { detectBrowser } from '../../core/pwa/platform'
 import { downloadJson, researchExport } from '../../core/research/export'
 import { Button, Group, Row, Segmented } from '../../ui/kit'
 import { PinPad } from '../../ui/PinPad'
@@ -458,7 +457,6 @@ const UPDATE_LABEL: Record<UpdateResult | 'idle' | 'checking', string> = {
 
 function UpdateSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [state, setState] = useState<UpdateResult | 'idle' | 'checking'>('idle')
-  const ios = /^(ios|ipad)-/.test(detectBrowser())
   const icon = { idle: RefreshCw, checking: LoaderCircle, updating: LoaderCircle, latest: Check, offline: CloudOff }[state]
   return (
     <Sheet open={open} title="Actualitza" onClose={onClose}>
@@ -481,16 +479,6 @@ function UpdateSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
         </Button>
         <p className="px-1 text-caption text-muted">Si alguna cosa no canvia. Les teves dades no es toquen.</p>
       </div>
-
-      <h3 className="mt-6 text-title font-bold">Hi surt un nom antic?</h3>
-      {ios ? (
-        <>
-          <p className="mt-2 text-body text-muted">A l'iPhone el nom i la icona es queden com quan la vas afegir. Per canviar-los, esborra la icona, obre {location.host} a Safari i toca «Instal·la l'app».</p>
-          <p className="mt-2 rounded-inner bg-warn-soft px-3 py-2 text-caption font-bold text-warn">Esborrar la icona també esborra les dades guardades en aquesta app.</p>
-        </>
-      ) : (
-        <p className="mt-2 text-body text-muted">Chrome canvia el nom i la icona sol, en obrir l'app, com a molt un cop al dia. Si et pregunta si vols actualitzar-la, digues que sí.</p>
-      )}
     </Sheet>
   )
 }

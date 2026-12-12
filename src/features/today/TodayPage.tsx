@@ -17,6 +17,7 @@ import type { OpenWeights } from '../../core/predictor/types'
 import { BAND_COLOR, Gauge } from '../../ui/Gauge'
 import { Sheet } from '../../ui/Sheet'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
+import { ShareButton } from '../share/ShareSheet'
 import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
 import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, dayOf, explainFactor, longDate, topFactors, type ShownFactor } from './forecast'
@@ -456,9 +457,13 @@ export function TodayPage() {
       <DayView key="avui" date={today} prediction={p.today} weights={weights} isToday showDate={false} onScore={setScore} />
     )
 
+  // Compartir s'obre amb el que s'està mirant: avui, fins demà o la setmana.
+  const span = opened ? (opened.date === today ? 1 : opened.date === p.week[1].date ? 2 : 7) : view === 'avui' ? 1 : view === 'dema' ? 2 : 7
+
   return (
     <>
       {header}
+      <ShareButton span={span} />
       <LongSymptomAlert />
       {!weekShown && <AnimatePresence>{score !== null && <Gauge score={score} />}</AnimatePresence>}
       {!weekShown && <div className="flex h-9 items-center justify-center">

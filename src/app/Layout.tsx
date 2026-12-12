@@ -1,15 +1,12 @@
-import { CalendarCheck, Share, SlidersHorizontal, Target } from 'lucide-react'
+import { CalendarCheck, SlidersHorizontal, Target } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
-import { useCallback, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { useMemo, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { usePrefs, useTargetScale } from '../core/prefs/prefs'
 import { useWeatherSync } from '../core/sources/useWeatherSync'
-import { ShareSheet } from '../features/share/ShareSheet'
-import { HeaderSlotCtx } from './HeaderSlot'
+import { HEADER_BTN, HeaderSlotCtx } from './HeaderSlot'
 import { QuickProvider } from './QuickContext'
 import { RadialMenu } from './RadialMenu'
-
-const roundBtn = 'grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft'
 
 /** Barra inferior del prototip: blanca, cantonades de 28 px i dues pestanyes amb el + al mig. */
 function BottomBar() {
@@ -39,28 +36,36 @@ export function Layout() {
   useWeatherSync()
   const { reduceMotion } = usePrefs()
   const k = useTargetScale()
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
-  const [shareOpen, setShareOpen] = useState(false)
-  const closeShare = useCallback(() => setShareOpen(false), [])
+  const loc = useLocation()
+  const nav = useNavigate()
+  const inSettings = loc.pathname.startsWith('/ajustos')
+  const [center, setCenter] = useState<HTMLElement | null>(null)
+  const [right, setRight] = useState<HTMLElement | null>(null)
+  const slots = useMemo(() => ({ center, right }), [center, right])
   return (
     <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
-      <HeaderSlotCtx.Provider value={slot}>
+      <HeaderSlotCtx.Provider value={slots}>
         <QuickProvider>
           <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
             <header className="sticky top-0 z-30 flex h-[calc(88px+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2.5 bg-bg px-5 pt-[calc(env(safe-area-inset-top)+20px)]">
-              <Link to="/ajustos" aria-label="Configuració" className={roundBtn}>
-                <SlidersHorizontal size={Math.round(22 * k)} strokeWidth={2} aria-hidden="true" />
-              </Link>
-              <div ref={setSlot} className="flex min-w-0 flex-1 justify-center" />
-              <button onClick={() => setShareOpen(true)} aria-label="Compartir" aria-haspopup="dialog" className={roundBtn}>
-                <Share size={Math.round(22 * k)} strokeWidth={2} aria-hidden="true" />
-              </button>
+              {/* Ajustos: si ja hi ets, el mateix botó en surt (torna on eres). */}
+              {inSettings ? (
+                <button onClick={() => (loc.key !== 'default' ? nav(-1) : nav('/'))} aria-label="Tanca la configuració" className={`${HEADER_BTN} !bg-ink !text-surface`}>
+                  <SlidersHorizontal size={Math.round(22 * k)} strokeWidth={2} aria-hidden="true" />
+                </button>
+              ) : (
+                <Link to="/ajustos" aria-label="Configuració" className={HEADER_BTN}>
+                  <SlidersHorizontal size={Math.round(22 * k)} strokeWidth={2} aria-hidden="true" />
+                </Link>
+              )}
+              <div ref={setCenter} className="flex min-w-0 flex-1 justify-center" />
+              {/* Compartir només surt al Pronòstic; el buit manté el selector centrat. */}
+              <div ref={setRight} className="flex size-12 shrink-0 justify-end" />
             </header>
             <main className="flex-1 px-5" style={{ paddingBottom: `calc(${(84 + 48) * k}px + env(safe-area-inset-bottom))` }}>
               <Outlet />
             </main>
             <BottomBar />
-            <ShareSheet open={shareOpen} onClose={closeShare} />
           </div>
         </QuickProvider>
       </HeaderSlotCtx.Provider>
