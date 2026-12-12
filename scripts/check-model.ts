@@ -37,7 +37,7 @@ for (const profile of PROFILES) {
   const episode = { said: [] as number[], real: [] as number[] }
 
   for (let seed = 1; seed <= SEEDS; seed++) {
-    await generateDemo(profile, { days: DAYS, seed, real: false })
+    await generateDemo(profile, { days: DAYS, seed, real: false, gaps: 0.07 })
     const episodes = await db.episodes.toArray()
     const s = buildSources(await db.checkins.toArray(), await db.weather.toArray(), await db.wearable.toArray(), episodes, profile.city)
     const h = labeledHistory(s)

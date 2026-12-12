@@ -1,5 +1,6 @@
 import { db, clearAll, type Aid, type Checkin, type DiaryEntry, type Episode, type Expense, type WeatherHour, type WearableDay } from '../db'
 import { localDay } from '../diary/day'
+import { halfHour } from '../diary/options'
 import { addDays, buildSources, featuresFor } from '../predictor/features'
 import type { FeatureKey } from '../predictor/types'
 import populationWeights from '../predictor/population-weights.json'
@@ -20,6 +21,29 @@ function mulberry32(seed: number) {
 }
 
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x))
+/** Anotacions d'un dia passat, coherents amb el check-in (en desfer-ne el resum surten els mateixos valors). */
+function diaryDay(c: Checkin, rnd: () => number): DiaryEntry[] {
+  const { date } = c
+  const at = (h: number) => `${date}T${String(h).padStart(2, '0')}:${String(Math.floor(rnd() * 60)).padStart(2, '0')}`
+  const scale = (v: number) => clamp(Math.round(v), 1, 10) // el diari va de l'1 al 10
+  const sleep = halfHour(c.sleepHours)
+  const out: DiaryEntry[] = [{ date, at: at(7 + Math.floor(rnd() * 2)), kind: 'sleep', value: sleep, extra: sleep < 6 ? 'cansat' : sleep < 7.5 ? 'normal' : 'descansat' }]
+  // Dos «Com estic» (fatiga i estrès alhora): al matí més suau, a la tarda el pic del dia.
+  const state = (h: number, fatigue: number) => {
+    const when = at(h)
+    out.push({ date, at: when, kind: 'fatigue', value: scale(fatigue), extra: 'moment' }, { date, at: when, kind: 'stress', value: scale(c.stress), extra: 'moment' })
+  }
+  state(9 + Math.floor(rnd() * 3), c.fatigue - 1 - Math.floor(rnd() * 2))
+  state(16 + Math.floor(rnd() * 5), c.fatigue)
+  if (c.activity >= 1) {
+    const value = c.activity >= 7 ? 3 : 2 // intensitat; la càrrega del resum és minuts × intensitat / 12
+    const minutes = Math.max(5, Math.round((c.activity * 12) / (value === 3 ? 1.6 : 1) / 5) * 5)
+    const extra = ['Caminar', 'Caminar', 'Estiraments', 'Bicicleta', 'Fisioteràpia'][Math.floor(rnd() * 5)]
+    out.push({ date, at: at(12 + Math.floor(rnd() * 3)), kind: 'activity', value, minutes, extra })
+  }
+  return out
+}
+
 const HOURLY = 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code'
 
 async function openMeteo(url: string, params: Record<string, string>): Promise<WeatherHour[]> {
@@ -82,10 +106,12 @@ export interface DemoOptions {
   /** Fes servir la meteo real de la ciutat (necessita connexió). */
   real?: boolean
   careRate?: number
+  /** Proporció de dies sense registre (per defecte cap: l'any sencer). */
+  gaps?: number
 }
 
 /** Genera un any de dades d'un perfil demo i el desa a la base de dades (substitueix el que hi hagi). */
-export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 365, seed = 42, real = true, careRate = 15 }: DemoOptions = {}) {
+export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 365, seed = 42, real = true, careRate = 15, gaps = 0 }: DemoOptions = {}) {
   const rnd = mulberry32(seed + profile.id.length * 101)
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd())
   const today = localDay()
@@ -137,10 +163,13 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
   const sources = buildSources([], weather, wearable, episodes, profile.city)
   const pw = populationWeights as { mean: Record<FeatureKey, number>; std: Record<FeatureKey, number> }
   const checkins: Checkin[] = []
+  // El diari té el seu propi atzar perquè no canviï les dades que aprèn el model.
+  const diaryRnd = mulberry32(seed + 7919)
+  const entries: DiaryEntry[] = []
   const badDays: string[] = []
   for (let d = 0; d <= days; d++) {
     const day = addDays(start, d)
-    if (rnd() < 0.07 && day !== today) continue // dies sense registre, com a la vida real
+    if (rnd() < gaps && day !== today) continue
     const wear = wearable[d]
     const base: Checkin = {
       date: day,
@@ -166,6 +195,7 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
     base.symptoms = bad ? profile.symptoms.filter(() => rnd() < 0.35).slice(0, 2) : []
     if (bad && !base.symptoms.length) base.symptoms = [profile.symptoms[0]]
     checkins.push(base)
+    entries.push(...diaryDay(base, diaryRnd))
     if (bad) badDays.push(day)
     if (bad && !inRelapse(day) && rnd() < 0.4) {
       // Patró a aprendre: la meitat de les vegades, un altre episodi la mateixa tarda, 3-5 h després del primer.
@@ -182,11 +212,14 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
     }
   }
 
+  // La fatiga va de l'1 al 10. Es corregeix al final perquè la sèrie sintètica no canviï.
+  for (const c of checkins) c.fatigue = Math.max(1, c.fatigue)
+
   // Anotacions del diari d'avui (perquè el Diari no surti buit)
   const nowH = new Date().getHours()
-  const entries: DiaryEntry[] = [{ date: today, at: `${today}T08:05`, kind: 'sleep', value: checkins.at(-1)!.sleepHours, extra: 'normal' }]
+  entries.push({ date: today, at: `${today}T08:05`, kind: 'sleep', value: halfHour(checkins.at(-1)!.sleepHours), extra: 'normal' })
   if (nowH >= 11) entries.push({ date: today, at: `${today}T11:20`, kind: 'fatigue', value: 3, extra: 'moment' })
-  if (nowH >= 13) entries.push({ date: today, at: `${today}T13:00`, kind: 'activity', value: 2, minutes: 30, extra: 'caminar' })
+  if (nowH >= 13) entries.push({ date: today, at: `${today}T13:00`, kind: 'activity', value: 2, minutes: 30, extra: 'Caminar' })
 
   // Cost ocult
   const expenses: Expense[] = []
@@ -212,6 +245,7 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
     await db.entries.bulkAdd(entries)
     await db.expenses.bulkAdd(expenses)
     await db.aids.bulkAdd(aids)
+    await db.workPay.put({ id: 'me', rate: 16, unit: 'hour', dayHours: 8 })
   })
   return { profile: profile.id, days, checkins: checkins.length, episodes: episodes.length, weather: weatherSource }
 }
