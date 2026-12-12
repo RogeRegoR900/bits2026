@@ -43,7 +43,7 @@ import {
 import { Tired } from '../../core/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { forgetKeys, hasPin, removePin, setPin } from '../../core/crypto/keys'
@@ -62,7 +62,7 @@ import { Sheet } from '../../ui/Sheet'
 import { Switch } from '../../ui/Switch'
 import { CityPicker, connectWatch, DemoPicker, NameField, SensitivityPicker, WATCHES } from '../welcome/pickers'
 import { Tutorial } from '../tutorial/Tutorial'
-import { GLIDE } from '../../ui/motion'
+import { GLIDE, POP } from '../../ui/motion'
 import { MY_AREA, setAutoLocation } from '../../core/sources/location'
 
 /*
@@ -215,16 +215,54 @@ function VoiceRows({ prefs }: { prefs: Prefs }) {
 
 /* ---------- Perfil ---------- */
 
+/** Tot es desa sol: això ho diu. Amb `wait`, espera que paris (d'escriure) i s'esvaeix al cap de 2 s. */
+function useSaved(wait = 0) {
+  const [on, setOn] = useState(false)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const clear = () => timers.current.forEach(clearTimeout)
+  useEffect(() => clear, [])
+  const flash = () => {
+    clear()
+    if (wait) setOn(false)
+    timers.current = [setTimeout(() => setOn(true), wait), setTimeout(() => setOn(false), wait + 2000)]
+  }
+  return [on, flash] as const
+}
+
+function Saved({ on }: { on: boolean }) {
+  return (
+    <span role="status" className="mb-2 px-1">
+      <AnimatePresence>
+        {on && (
+          <motion.span initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={POP} className="flex items-center gap-1.5 text-body font-bold text-primary">
+            <Check size={20} strokeWidth={3} aria-hidden="true" />
+            Desat
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </span>
+  )
+}
+
 function ProfileTab({ prefs }: { prefs: Prefs }) {
+  const [nameSaved, flashName] = useSaved(700)
+  const [climateSaved, flashClimate] = useSaved()
   return (
     <>
-      <Group title="El teu nom">
+      <Group title="El teu nom" aside={<Saved on={nameSaved} />}>
         <div className="py-4">
-          <NameField flat value={prefs.name} surname={prefs.surname} />
+          <NameField flat value={prefs.name} surname={prefs.surname} onSaved={flashName} />
         </div>
       </Group>
-      <Group title="El clima">
-        <SensitivityPicker expanded value={prefs.sensitivity} onChange={(s) => setPrefs({ sensitivity: s })} />
+      <Group title="El clima" aside={<Saved on={climateSaved} />}>
+        <SensitivityPicker
+          expanded
+          value={prefs.sensitivity}
+          onChange={(s) => {
+            setPrefs({ sensitivity: s })
+            flashClimate()
+          }}
+        />
       </Group>
     </>
   )

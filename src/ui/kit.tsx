@@ -30,10 +30,17 @@ export function IconBubble({ icon: Icon, tone = 'primary' }: { icon: LucideIcon;
 }
 
 /** Grup amb títol petit a sobre i una targeta amb files separades per una línia. */
-export function Group({ title, children, footer }: { title?: string; children: ReactNode; footer?: ReactNode }) {
+export function Group({ title, aside, children, footer }: { title?: string; /** A la dreta del títol (p. ex. «Desat»). */ aside?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   return (
     <section>
-      {title && <h2 className={SECTION_TITLE}>{title}</h2>}
+      {title && aside ? (
+        <div className="flex items-center justify-between gap-3">
+          <h2 className={SECTION_TITLE}>{title}</h2>
+          {aside}
+        </div>
+      ) : (
+        title && <h2 className={SECTION_TITLE}>{title}</h2>
+      )}
       <div className={`${CARD} divide-y divide-line px-4`}>{children}</div>
       {footer && <p className="mt-2 px-1 text-caption text-muted">{footer}</p>}
     </section>

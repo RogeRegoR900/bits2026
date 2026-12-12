@@ -17,7 +17,7 @@ const tileOn = 'border-primary bg-primary-soft text-ink'
 const tileOff = 'border-transparent bg-surface text-ink shadow-soft'
 
 /** Nom i cognoms (opcionals): el nom el veu qui rep un enllaç teu; els cognoms, només el metge. */
-export function NameField({ value, surname, flat = false }: { value: string; surname: string; flat?: boolean }) {
+export function NameField({ value, surname, flat = false, onSaved }: { value: string; surname: string; flat?: boolean; onSaved?: () => void }) {
   const fields = [
     { key: 'name', value, max: 24, auto: 'given-name', label: 'El teu nom', icon: UserRound },
     { key: 'surname', value: surname, max: 48, auto: 'family-name', label: 'Cognoms (opcional)', icon: UsersRound },
@@ -31,7 +31,10 @@ export function NameField({ value, surname, flat = false }: { value: string; sur
             value={f.value}
             maxLength={f.max}
             autoComplete={f.auto}
-            onChange={(e) => setPrefs({ [f.key]: e.target.value })}
+            onChange={(e) => {
+              setPrefs({ [f.key]: e.target.value })
+              onSaved?.()
+            }}
             placeholder={f.label}
             aria-label={f.label}
             className="min-w-0 flex-1 bg-transparent text-body font-semibold text-ink outline-none placeholder:text-muted"
