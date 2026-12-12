@@ -30,6 +30,44 @@ export interface ShownFactor {
   hour: number
   why: string
   todo: string
+  /** Diagnòstic en poques paraules, amb el valor («Mínima de 2 °C»): cap en una línia del mòbil. */
+  short?: string
+  /** Què fer, en poques paraules («Abriga't per capes»). */
+  fix?: string
+}
+
+/** Diagnòstic curt de cada variable: en contra i a favor. */
+const SHORT: Record<FeatureKey, (v: number, bad: boolean) => string> = {
+  tempMax: (v, bad) => (bad ? `Calor: ${fmt(v)} °C` : `Màxima de ${fmt(v)} °C`),
+  coldMin: (v, bad) => (bad ? `Fred: mínima de ${fmt(12 - v)} °C` : 'Temps suau'),
+  firstCold: (v, bad) => (bad ? `${fmt(v)} °C més fred que fa dies` : 'Temps de temporada'),
+  tempDelta24h: (v, bad) => (bad ? `Canvi de ${fmt(v)} °C des d’ahir` : 'Temps estable'),
+  humidity: (v, bad) => (bad ? `Humitat del ${fmt(v)} %` : 'Aire lleuger'),
+  pressureDrop24h: (_v, bad) => (bad ? 'Baixa la pressió' : 'Pressió estable'),
+  sleepHours: (v, bad) => (bad ? `Només ${fmt(v, 1)} h de son` : `${fmt(v, 1)} h de son`),
+  stress: (_v, bad) => (bad ? 'Estrès o ànim baix' : 'Dies tranquils'),
+  activity: (_v, bad) => (bad ? 'Poc moviment' : 'Moviment regular'),
+  fatigue3d: (_v, bad) => (bad ? 'Fatiga acumulada' : 'Poca fatiga els últims dies'),
+  daysSinceRelapse: (v, bad) => (bad ? `Brot fa ${fmt(v)} dies` : 'Fa temps del darrer brot'),
+  restingHrDelta: (v, bad) => (bad ? `Pols +${fmt(v)} sobre l’habitual` : 'Pols com sempre'),
+  fever: () => 'Febre o infecció',
+}
+
+/** Què fer, curt, quan el factor pesa. */
+const FIX: Record<FeatureKey, string> = {
+  tempMax: 'Busca llocs frescos',
+  coldMin: 'Abriga’t per capes',
+  firstCold: 'Treu la roba d’hivern',
+  tempDelta24h: 'Porta roba per capes',
+  humidity: 'Busca llocs ventilats',
+  pressureDrop24h: 'Planifica un dia tranquil',
+  sleepHours: 'Migdiada curta abans de les 15 h',
+  stress: 'Mou una cosa de l’agenda',
+  activity: 'Camina una estona curta',
+  fatigue3d: 'Reserva estones de descans',
+  daysSinceRelapse: 'Segueix el pla de l’equip clínic',
+  restingHrDelta: 'Redueix l’esforç avui',
+  fever: 'Si no baixa, consulta',
 }
 
 /** Hora del valor màxim (o mínim) d'una variable horària, dins de les hores de dia. */
@@ -51,7 +89,6 @@ const GOOD_LABEL: Record<FeatureKey, string> = {
   tempMax: 'Bona temperatura',
   coldMin: 'Temps suau',
   firstCold: 'Temps de temporada',
-  daylight: 'Molta llum',
   tempDelta24h: 'Temps estable',
   humidity: 'Aire lleuger',
   pressureDrop24h: 'Pressió estable',
@@ -85,6 +122,8 @@ export function explainFactor(f: ModelFactor, hours: WeatherHour[], best: string
     hour,
     why,
     todo: bad ? factorByKey[key].tip : goodTodo,
+    short: SHORT[f.key](v, bad),
+    fix: bad ? FIX[f.key] : `Millor moment: ${best}`,
   })
   const map: Record<FeatureKey, () => ShownFactor> = {
     tempMax: () =>
@@ -93,8 +132,6 @@ export function explainFactor(f: ModelFactor, hours: WeatherHour[], best: string
       shown('cold', peakHour(hours, (h) => h.temp, 8, true), bad ? `La mínima baixarà fins a ${fmt(12 - v)} °C. El fred pot fer més rígids els músculs.` : 'No farà prou fred per afectar-te.'),
     firstCold: () =>
       shown('firstCold', 9, bad ? `Farà ${fmt(v)} °C menys que les dues últimes setmanes. Els primers freds poden cansar més.` : 'La temperatura és semblant a la de les últimes setmanes.'),
-    daylight: () =>
-      shown('daylight', 18, bad ? `Avui només hi haurà ${fmt(v, 1)} h de llum.` : `Avui hi haurà ${fmt(v, 1)} h de llum.`, 'Aprofita la llum del matí.'),
     tempDelta24h: () =>
       shown('tempChange', 17, bad ? `La temperatura canviarà uns ${fmt(v)} °C respecte d’ahir. Els canvis bruscos de temperatura poden augmentar el cansament.` : 'La temperatura serà semblant a la d’ahir.'),
     humidity: () => shown('humidity', peakHour(hours, (h) => h.humidity, 20), bad ? `Hi haurà molta humitat (${fmt(v)} %).` : 'L’aire no serà gaire humit.'),
@@ -193,23 +230,26 @@ export function dateRange(from: string, to: string) {
 }
 
 /**
- * Text de l'estat, amb el perquè: el títol segons el número (els mateixos noms que el resultat de demà:
- * «Bon dia» · «Amb calma» · «Dia difícil») i, al cos, el que més pesa en contra i el que més ajuda,
- * amb les mateixes frases de les fitxes dels factors. `shown`: factors amb els punts d'aquella hora.
+ * L'estat, curt per al mòbil: títol segons el número («Bon dia» · «Amb calma» · «Dia difícil», o «Ara …» avui),
+ * el diagnòstic del factor que més ho explica i què fer. `more`: la resta de factors que compten, per al detall.
+ * `shown`: factors amb els punts d'aquella hora.
  */
 export function stateText(score: number, now: boolean, shown: { f: ShownFactor; points: number }[]) {
   const band = bandOf(score)
   const title = now
-    ? { good: 'Ara tens bona energia', warn: 'Ara, amb calma', bad: 'Ara et costa més' }[band]
+    ? { good: 'Ara, bona energia', warn: 'Ara, amb calma', bad: 'Ara costa més' }[band]
     : { good: 'Bon dia', warn: 'Amb calma', bad: 'Dia difícil' }[band]
   const sorted = [...shown].filter((s) => Math.abs(s.points) >= 1).sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
   const against = sorted.find((s) => s.points < 0)
   const helps = sorted.find((s) => s.points > 0)
-  // Primer el que explica el número: si el dia és bo, el que ajuda; si costa, el que pesa.
+  // Si el dia és bo, l'explica el que ajuda; si costa, el que pesa.
   const lead = band === 'good' ? helps ?? against : against ?? helps
-  const other = lead === helps ? against : helps
-  // L'altre costat, curt: el nom del factor (el detall és a «Què m'afecta»).
-  const side = other && (other.points > 0 ? `A favor: ${other.f.label.toLowerCase()}.` : `En contra: ${other.f.label.toLowerCase()}.`)
-  const body = [lead && lead.f.why, side].filter(Boolean).join(' ')
-  return { band, title, body: body || 'Res destaca: un dia com els teus habituals.', lead: lead?.f }
+  return {
+    band,
+    title,
+    short: lead?.f.short ?? 'Un dia com els teus habituals',
+    fix: lead?.f.fix,
+    lead: lead?.f,
+    more: sorted.filter((s) => s !== lead).slice(0, 4),
+  }
 }

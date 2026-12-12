@@ -5,7 +5,6 @@ export const FEATURES = [
   'coldMin',
   'firstCold',
   'tempDelta24h',
-  'daylight',
   'humidity',
   'pressureDrop24h',
   'sleepHours',

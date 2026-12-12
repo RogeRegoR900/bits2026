@@ -20,7 +20,6 @@ export const FEATURE_FACTOR: Record<FeatureKey, FactorKey> = {
   coldMin: 'cold',
   firstCold: 'firstCold',
   tempDelta24h: 'tempChange',
-  daylight: 'daylight',
   humidity: 'humidity',
   pressureDrop24h: 'pressure',
   sleepHours: 'sleep',
@@ -34,7 +33,7 @@ export const FEATURE_FACTOR: Record<FeatureKey, FactorKey> = {
 export const featureLabel = (k: FeatureKey) => factorByKey[FEATURE_FACTOR[k]].label
 
 /** L'etiqueta d'aquests factors anomena el valor baix (poca llum, brot fa pocs dies). */
-const LOW_POLE: FeatureKey[] = ['daylight', 'daysSinceRelapse']
+const LOW_POLE: FeatureKey[] = ['daysSinceRelapse']
 /** Pes tal com s'ha de llegir al costat de l'etiqueta del factor: positiu = pesa. */
 export const shownWeight = (k: FeatureKey, w: number) => (LOW_POLE.includes(k) ? -w : w)
 /** Cap on juga en contra cada factor. Si les dades surten al revés que el nom, no es mostra com a desencadenant. */

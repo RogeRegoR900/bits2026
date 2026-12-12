@@ -1,5 +1,4 @@
 import type { Checkin, Episode, WeatherHour, WearableDay } from '../db'
-import { sunTimes } from '../sun'
 import type { DayFeatures, LabeledDay } from './types'
 
 export const isoDay = (d: Date) => d.toISOString().slice(0, 10)
@@ -111,12 +110,10 @@ export function featuresFor(day: string, s: Sources): DayFeatures {
     if (p) prev.push(p.tempMean)
   }
   const prevMean = prev.length >= 5 ? prev.reduce((a, b) => a + b, 0) / prev.length : undefined
-  const sun = sunTimes(day, s.lat, s.lon)
   return {
     tempMax: w?.tempMax ?? 20,
     coldMin: w ? Math.max(0, 12 - w.tempMin) : 2,
     firstCold: w && prevMean !== undefined ? Math.max(0, prevMean - w.tempMean) : 0.8,
-    daylight: sun.sunset - sun.sunrise,
     tempDelta24h: w && wPrev ? Math.abs(w.tempMean - wPrev.tempMean) : 2,
     humidity: w?.humidity ?? 65,
     pressureDrop24h: w && wPrev ? Math.max(0, wPrev.pressure - w.pressure) : 0,

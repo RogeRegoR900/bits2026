@@ -56,7 +56,7 @@ Un estudi amb dades de rellotge (85 persones amb EM i 255 controls, 12.317 dies)
 ## Proposta de canvis al model
 
 1. **Separar calor i fred** en dues variables, en lloc d'una sola temperatura. Hi ha persones sensibles a una, a l'altra o a les dues.
-2. **Afegir les hores de llum** (Open-Meteo `daylight_duration`), perquè la presentació les demana.
+2. ~~Afegir les hores de llum~~: provades i descartades (vegeu «Base de coneixement i regles»).
 3. **Un cap per símptoma**: una regressió logística per a fatiga, debilitat, marxa, visió i boira mental, amb les mateixes variables. La UI mostra la icona del símptoma amb més risc i els seus factors.
 4. **Pesos inicials segons l'evidència**: alta, pes inicial gran; baixa, pes petit i que el decideixin les dades de la persona.
 5. **Pregunta inicial**: "La calor o el fred t'afecten?" (calor / fred / tots dos / no ho sé). Ajusta els pesos inicials amb les proporcions 58/29/13.
@@ -79,7 +79,7 @@ Tot el model viu a `src/core/predictor/` i la UI només hi entra per **`src/core
 | `energy.ts` | Del risc del dia a la corba d'energia per hores, el benestar sobre 100 i els punts de cada factor. |
 | `index.ts` | Entrada única: `createModel(sensitivity)` i la resta d'utilitats. |
 
-**Variables actuals**: calor (`tempMax`, **només per sobre de 20 °C**, `scale.ts`), fred (`coldMin` = graus per sota de 12 °C a la mínima), primers freds (`firstCold` = baixada respecte la mitjana de les 2 setmanes anteriors), canvi brusc (`tempDelta24h`), hores de llum (`daylight`, calculades amb la latitud), humitat, baixada de pressió, son, estrès o ànim, activitat, fatiga dels 3 dies anteriors, dies des del brot, pols en repòs i febre (regla).
+**Variables actuals** (les d'esdeveniment només compten quan passen, `scale.ts`): calor (`tempMax`, per sobre de 20 °C), fred (`coldMin` = graus per sota de 12 °C a la mínima), primers freds (`firstCold` = baixada respecte la mitjana de les 2 setmanes anteriors), canvi brusc (`tempDelta24h`), humitat, baixada de pressió, son, estrès o ànim, activitat, fatiga dels 3 dies anteriors, dies des del brot, pols en repòs i febre (regla).
 
 El **son** és el de la nit anterior (registre del mateix dia; si falta, 7 h). L'**estrès** i l'**activitat** són els de l'últim registre **anterior** al dia: els del mateix dia no se saben quan es fa la previsió. Per això el que s'anota avui compta a partir de la previsió de demà.
 
@@ -99,7 +99,8 @@ El model és un sistema basat en coneixement que aprèn: els pesos inicials són
 - **Més de 24 h**: `LongSymptomAlert` avisa que pot ser un brot i deriva a l'equip clínic (ja existia).
 - **Papers EM1-EM3 (Neurology)**: EM1 parla del diagnòstic diferencial i no ens serveix. EM3 (comorbiditats → +0,18 EDSS per malaltia, en anys) és progressió a llarg termini, no el dia a dia. Tots comparen persones entre si, no dies de la mateixa persona: donen el signe i l'ordre, no pesos diaris.
 - **Datasets**: BRAINTEASER (723 persones amb EM) és per visita i amb contaminació, i Floodlight ja no és accessible. No n'hi ha cap de diari; seguim amb el sintètic.
-- **Hores de llum**: pes inicial 0. Cap estudi en quantifica l'efecte i a l'hivern es confon amb el fred; només surt si la persona l'aprèn.
+- **Hores de llum: fora del model.** Les demana la presentació, però cap estudi en quantifica l'efecte en la fatiga diària i a l'hivern es confon amb el fred. Decisió de Roger (12/12): no les fem servir.
+- **Només esdeveniments** (`scale.ts`): calor, fred, primers freds, canvi brusc, humitat, baixada de pressió, pols alt i brot recent només compten quan passen (z tallat a 0). Que no faci fred no «ajuda»: no surt. El son, l'estrès o ànim, l'activitat i la fatiga sí que poden sumar o restar.
 - **Text de l'estat** (`stateText` a `forecast.ts`): «Bon dia · Amb calma · Dia difícil» (o «Ara …») amb la frase del factor que més pesa i, curt, el de l'altre costat.
 - **Avís d'episodi** (`alert.ts`): si la probabilitat d'episodi del dia (`episodeChance`) arriba al 20 %, es marquen les 3 hores seguides de menys energia (9-21 h, avui només les que queden). Hi compta el temps de cada hora respecte del dia, perquè la corba només porta la calor: a qui li afecta el fred, l'avís li cau al matí. Franja groga al gràfic i targeta «Compte de 8 a 11 h» amb el factor i el consell.
 - **Límit honest**: el pacient sintètic es genera amb la mateixa forma de model, així que `check-model` prova que el model *aprèn*, no que l'estructura sigui la real.

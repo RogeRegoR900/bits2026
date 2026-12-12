@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Coins, Dices, History, Lightbulb, Moon, Repeat, Trash2, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Coins, Dices, History, Lightbulb, Moon, Repeat, Trash2, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
 import { Tired } from '../../core/icons'
 import { SECTION_TITLE, StatTile } from '../../ui/kit'
 import { eur } from '../../core/costs/categories'
 import { expand } from '../../core/costs/hiddenCost'
 import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useMemo, useState, useEffect } from 'react'
+import { useCallback, useMemo, useState, useEffect, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { factorByKey, symptomByKey, WEATHER_FACTORS, type SymptomKey } from '../../core/catalog'
@@ -130,41 +130,102 @@ function factorPoints(p: Prediction, w: OpenWeights, hours: WeatherHour[], best:
   return contributionsAt(p, w, at).map((c) => ({ key: c.key, points: c.points, f: explainFactor(p.factors.find((x) => x.key === c.key)!, hours, best, -c.points / slope) }))
 }
 
-/** L'estat en una frase, amb el perquè (els factors que més pesen ara o aquell dia). Toca-la per obrir el factor. */
-function StateNote({ text, onPick }: { text: ReturnType<typeof stateText>; onPick: (f: ShownFactor) => void }) {
-  const tone = TONE_VAR[text.band]
-  const Icon = text.lead ? factorByKey[text.lead.key].icon : CircleCheck
+/** Línia curta amb icona: el diagnòstic o la solució d'una targeta. */
+function NoteLine({ icon: Icon, children, muted }: { icon: LucideIcon; children: ReactNode; muted?: boolean }) {
   return (
-    <button onClick={() => text.lead && onPick(text.lead)} className="mt-3 flex w-full items-start gap-3 rounded-card p-4 text-left" style={{ background: tone.card }}>
-      <span className="grid size-12 shrink-0 place-items-center rounded-full" style={{ background: tone.bg, color: tone.fg }}>
-        <Icon size={24} strokeWidth={2.2} aria-hidden="true" />
+    <span className={`flex min-w-0 items-center gap-1.5 text-caption leading-snug ${muted ? 'text-muted' : 'text-ink'}`}>
+      <Icon size={16} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
+      <span className="truncate">{children}</span>
+    </span>
+  )
+}
+
+/**
+ * Targeta curta que cap al mòbil: títol, diagnòstic i què fer, una línia cada un. En tocar-la s'obre amb
+ * l'explicació sencera i la resta de factors.
+ */
+function Note({ tone, icon: Icon, title, short, fix, children }: { tone: Tone; icon: LucideIcon; title: string; short: string; fix?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const t = TONE_VAR[tone]
+  return (
+    <section className="mt-3 rounded-card" style={{ background: t.card }}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 p-3.5 text-left">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full" style={{ background: t.bg, color: t.fg }}>
+          <Icon size={24} strokeWidth={2.2} aria-hidden="true" />
+        </span>
+        <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="truncate text-title font-bold text-ink">{title}</span>
+          <NoteLine icon={tone === 'good' ? CircleCheck : CircleAlert}>{short}</NoteLine>
+          {fix && <NoteLine icon={Lightbulb}>{fix}</NoteLine>}
+        </span>
+        <motion.span animate={{ rotate: open ? 180 : 0 }} className="shrink-0 text-muted">
+          <ChevronDown size={22} strokeWidth={2.4} aria-hidden="true" />
+        </motion.span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            <div className="grid gap-3 px-4 pb-4 text-caption leading-snug text-ink">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  )
+}
+
+/** Fila del detall: un factor amb els seus punts i el diagnòstic curt. */
+function MoreRow({ f, points }: { f: ShownFactor; points: number }) {
+  const Icon = factorByKey[f.key].icon
+  const helps = points > 0
+  return (
+    <li className="flex items-center gap-2">
+      <span className={`grid size-8 shrink-0 place-items-center rounded-full ${TONE[TONE_OF_STATUS[f.status]]}`}>
+        <Icon size={16} strokeWidth={2.4} aria-hidden="true" />
       </span>
-      <span className="min-w-0">
-        <span className="block text-title font-bold text-ink">{text.title}</span>
-        <span className="mt-1 block text-caption leading-snug text-ink">{text.body}</span>
+      <span className="min-w-0 flex-1 truncate">{f.short ?? f.label}</span>
+      <span className={`num shrink-0 font-bold ${helps ? 'text-good' : 'text-danger'}`}>
+        {helps ? '+' : '−'}
+        {Math.abs(Math.round(points))}
       </span>
-    </button>
+    </li>
+  )
+}
+
+/** L'estat amb el perquè. Obert: l'explicació del factor, què fer i la resta de factors que compten. */
+function StateNote({ text }: { text: ReturnType<typeof stateText> }) {
+  return (
+    <Note tone={text.band} icon={text.lead ? factorByKey[text.lead.key].icon : CircleCheck} title={text.title} short={text.short} fix={text.fix}>
+      {text.lead && <p>{text.lead.why}</p>}
+      {text.lead && text.lead.status !== 'ok' && <p className="font-semibold">{text.lead.todo}</p>}
+      {text.more.length > 0 && (
+        <div>
+          <p className="mb-1.5 font-bold text-muted">També hi compta</p>
+          <ul className="grid gap-1.5">
+            {text.more.map((m) => (
+              <MoreRow key={m.f.key} f={m.f} points={m.points} />
+            ))}
+          </ul>
+        </div>
+      )}
+    </Note>
   )
 }
 
 /** Avís d'un dia que encara ha de venir: les hores on és més fàcil que vingui un episodi, i per què. */
-function AttackNote({ alert, lead }: { alert: AttackWindow; lead?: ShownFactor }) {
+function AttackNote({ alert, lead, usual }: { alert: AttackWindow; lead?: ShownFactor; usual: number }) {
   const pct = Math.round(alert.chance * 100)
-  const why = lead && lead.status !== 'ok' ? ` Hi pesa sobretot: ${lead.label.toLowerCase()}. ${lead.todo}` : ' Deixa marge a l’agenda en aquestes hores.'
+  const against = lead && lead.status !== 'ok' ? lead : undefined
   return (
-    <section role="note" className="mt-3 flex items-start gap-3 rounded-card bg-warn-card p-4">
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-warn-soft text-warn">
-        <TriangleAlert size={24} strokeWidth={2.2} aria-hidden="true" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-title font-bold text-ink">
-          Compte de {alert.from} a {alert.to} h
-        </span>
-        <span className="mt-1 block text-caption leading-snug text-ink">
-          És quan és més fàcil que vingui un episodi ({pct} % aquest dia).{why}
-        </span>
-      </span>
-    </section>
+    <Note tone="warn" icon={TriangleAlert} title={`Compte de ${alert.from} a ${alert.to} h`} short={`Possible episodi: ${pct} %`} fix={against?.fix ?? 'Deixa marge a l’agenda'}>
+      <p>
+        Aquest dia hi ha un <b>{pct} %</b> de probabilitat que vingui un episodi; un dia habitual teu, un {Math.round(usual * 100)} %.
+      </p>
+      <p>
+        De {alert.from} a {alert.to} h és quan tindràs menys energia{against && ['heat', 'cold', 'tempChange', 'humidity'].includes(against.key) ? ' i el temps et pesarà més' : ''}. Per això l’avís és en aquestes hores.
+      </p>
+      {against && <p className="font-semibold">{against.todo}</p>}
+      <p className="text-muted">Si un símptoma dura més de 24 h, pot ser un brot: parla amb l’equip clínic.</p>
+    </Note>
   )
 }
 
@@ -465,8 +526,8 @@ function DayView({ date, prediction, tomorrow, weights, pattern, horizon, isToda
         onScrub={setScrub}
         alert={alert}
       />
-      <StateNote text={stateNote} onPick={(f) => setPicked({ f, points: pts.find((x) => factorKeyOf(x.key) === f.key)?.points })} />
-      {alert && <AttackNote alert={alert} lead={stateNote.lead} />}
+      <StateNote text={stateNote} />
+      {alert && <AttackNote alert={alert} lead={stateNote.lead} usual={pattern.pDay} />}
       <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} extra={extra} showWeather={layers.temp} onPick={(f, points) => setPicked({ f, points })} />
       <Sheet open={askWeather} title="Primer, la meteo" onClose={() => setAskWeather(false)}>
         <p className="text-body leading-snug text-ink">
@@ -496,7 +557,7 @@ const WEATHER_HOURLY = new Set(['tempMax', 'coldMin', 'humidity'])
 
 /** Mapa variable del model → factor del catàleg (per trobar els punts d'un factor tocat al gràfic). */
 const factorKeyOf = (k: string) =>
-  ({ tempMax: 'heat', coldMin: 'cold', firstCold: 'firstCold', tempDelta24h: 'tempChange', daylight: 'daylight', humidity: 'humidity', pressureDrop24h: 'pressure', sleepHours: 'sleep', stress: 'stress', activity: 'activity', fatigue3d: 'accumulatedFatigue', daysSinceRelapse: 'recentRelapse', restingHrDelta: 'heartRate', fever: 'fever' })[k]
+  ({ tempMax: 'heat', coldMin: 'cold', firstCold: 'firstCold', tempDelta24h: 'tempChange', humidity: 'humidity', pressureDrop24h: 'pressure', sleepHours: 'sleep', stress: 'stress', activity: 'activity', fatigue3d: 'accumulatedFatigue', daysSinceRelapse: 'recentRelapse', restingHrDelta: 'heartRate', fever: 'fever' })[k]
 
 /**
  * Setmana de dilluns a diumenge: barres amb bigoti i color d'estat. Els dies passats es veuen

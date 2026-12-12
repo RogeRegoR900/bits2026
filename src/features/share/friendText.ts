@@ -15,7 +15,6 @@ export const FRIEND_WHY: Record<FactorKey, string> = {
   tempChange: 'Un canvi brusc de temperatura li pot treure energia.',
   humidity: 'Amb molta humitat, el dia se li pot fer més pesat.',
   pressure: 'Quan baixa la pressió de l’aire, a algunes persones els costa més.',
-  daylight: 'Amb poques hores de llum, l’energia s’acaba abans.',
   sleep: 'Com ha dormit compta molt en l’energia del dia.',
   stress: 'L’estrès dels últims dies fa que el cos es recuperi més a poc a poc.',
   activity: 'L’esforç dels últims dies es pot notar avui.',

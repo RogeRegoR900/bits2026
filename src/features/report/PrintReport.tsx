@@ -32,7 +32,6 @@ function situation(t: Trigger) {
     coldMin: `mínima de ${Math.round(12 - t.limit)} °C ${t.dir > 0 ? 'o menys' : 'o més'}`,
     firstCold: `${d} °C més fred que les dues setmanes anteriors, ${more}`,
     tempDelta24h: `canvi de ${d} °C ${more} en un dia`,
-    daylight: `${d} h de llum ${more}`,
     humidity: `humitat del ${v} % ${more}`,
     pressureDrop24h: `baixada de ${d} hPa ${more}`,
     sleepHours: `${d} h de son ${more}`,
