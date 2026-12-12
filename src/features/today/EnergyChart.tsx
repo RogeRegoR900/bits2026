@@ -226,7 +226,7 @@ interface ChartProps {
 /**
  * Gràfic d'energia per hores: corba neutra; fins ara, punts del rellotge; des d'ara, previsió amb el marge.
  * D'entrada es veuen 12 h: un toc tria l'hora i arrossegar mou el dia. Amb el dia sencer, arrossegar resegueix les hores.
- * Dos dits (o Ctrl + roda) amplien; un doble toc amplia a 6 h o torna a la vista d'entrada.
+ * Dos dits (o Ctrl + roda) amplien.
  */
 export function EnergyChart({ curve, hours, factors, now, confidence, margin, label, layers, measured, reports = [], onReport, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
   const [scrubOwn, setScrubOwn] = useState<number | null>(null)
@@ -259,7 +259,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const pan = useRef<{ x0: number; r0: Range; moved: boolean; onButton: boolean } | null>(null)
   const hadPinch = useRef(false)
   const scrubBefore = useRef<number | null>(null)
-  const lastTap = useRef<{ t: number; x: number } | null>(null)
   const swallowClick = useRef(false)
   const rangeRef = useRef(range)
   useEffect(() => {
@@ -274,13 +273,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     const h = H0 + fracAt(clientX) * span
     setScrub(clamp(Math.round(h * 4) / 4, FULL[0], FULL[1]))
   }
-  const toggleZoomAt = (clientX: number) => {
-    // Ja ben ampliat, el doble toc torna a la vista d'entrada.
-    if (span < HOME_SPAN - 0.5) return setRange(homeRange(now?.hour))
-    const h = H0 + fracAt(clientX) * span
-    setRange(rangeAt(h - 3, 6))
-  }
-
   const down = (e: PointerEvent) => {
     swallowClick.current = false
     pts.current.set(e.pointerId, e.clientX)
@@ -342,11 +334,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     setGesture(false)
     if (!tap) return
     if (zoomed) scrubAt(e.clientX)
-    const last = lastTap.current
-    if (last && e.timeStamp - last.t < 320 && Math.abs(e.clientX - last.x) < 30) {
-      lastTap.current = null
-      toggleZoomAt(e.clientX)
-    } else lastTap.current = { t: e.timeStamp, x: e.clientX }
   }
 
   useEffect(() => {
