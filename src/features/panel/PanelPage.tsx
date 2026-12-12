@@ -46,8 +46,8 @@ function WaitHistogram({ rows, you }: { rows: CommunityRecord[]; you?: number[] 
   const [hover, setHover] = useState<number | null>(null)
   const refs = [
     { d: 60, label: '60', anchor: 'middle' },
-    { d: 180, label: '180 llei', anchor: 'end' },
-    { d: 261, label: '261 real', anchor: 'start' },
+    { d: 180, label: '180', anchor: 'middle' },
+    { d: 261, label: '261', anchor: 'middle' },
   ] as const
   return (
     <div ref={ref}>
@@ -80,7 +80,7 @@ function WaitHistogram({ rows, you }: { rows: CommunityRecord[]; you?: number[] 
       {refs.map((r) => (
         <g key={r.d}>
           <line x1={x(r.d)} x2={x(r.d)} y1={pad.t - 6} y2={H - pad.b} stroke="var(--color-ink)" strokeWidth={2} strokeDasharray={r.d === 60 ? '4 4' : undefined} />
-          <text x={x(r.d) + (r.anchor === 'start' ? 4 : r.anchor === 'end' ? -4 : 0)} y={pad.t - 12} fontSize="14" fontWeight="700" textAnchor={r.anchor} fill="var(--color-ink)">
+          <text x={x(r.d)} y={pad.t - 12} fontSize="14" fontWeight="700" textAnchor={r.anchor} fill="var(--color-ink)">
             {r.label}
           </text>
         </g>
@@ -217,6 +217,11 @@ export function PanelPage() {
         <div className="mt-3">
           <WaitHistogram rows={rows} you={rows.filter((r) => r.you).map((r) => r.waitDays)} />
         </div>
+        <p className="num mt-2 flex flex-wrap gap-x-4 text-[14px] text-muted">
+          <span>60 · objectiu Pla Cura</span>
+          <span>180 · termini legal</span>
+          <span>261 · mitjana real</span>
+        </p>
       </section>
 
       <section className={card}>
