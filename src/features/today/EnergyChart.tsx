@@ -477,9 +477,9 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
               key={l.key}
               aria-pressed={on}
               onClick={() => onToggle(l.key)}
-              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-card border-2 px-0 text-micro font-bold tracking-tight transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
+              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-card border-2 px-0 text-micro font-bold tracking-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
             >
-              <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
+              <Icon size={20} strokeWidth={2.4} aria-hidden="true" className={`transition-opacity ${on ? 'text-primary' : 'opacity-50'}`} />
               <span className="max-w-full truncate">{l.label}</span>
             </button>
           )

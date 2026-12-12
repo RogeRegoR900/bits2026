@@ -79,6 +79,8 @@ html {
 body {
   @apply bg-bg text-ink antialiased;
   font-family: var(--font-sans);
+  /* Amb lang="ca", la forma local d'Atkinson enganxa «l·l» i es llegeix «InstaHa». */
+  font-feature-settings: 'locl' 0;
 }
 
 h1,

@@ -48,7 +48,7 @@ export function RadialMenu() {
             key="scrim"
             aria-label="Tanca el menú"
             tabIndex={-1}
-            className="fixed inset-0 -z-10 bg-ink/45"
+            className="fixed inset-0 -z-10 bg-ink/60 backdrop-blur-[3px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
