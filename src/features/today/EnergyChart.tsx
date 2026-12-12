@@ -1,4 +1,4 @@
-import { Layers as LayersIcon, Moon, Sun } from 'lucide-react'
+import { Moon, Sun } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import { factorByKey } from '../../core/catalog'
@@ -7,7 +7,7 @@ import { usePrefs } from '../../core/prefs/prefs'
 import { energyAt, marginAt, type HourEnergy } from '../../core/predictor'
 import { sunTimes } from '../../core/sun'
 import { STATUS, type ShownFactor } from './forecast'
-import type { Layers } from './layers'
+import { LAYERS, type LayerKey, type Layers } from './layers'
 
 /* Geometria del gràfic. */
 const W = 350
@@ -89,13 +89,12 @@ interface ChartProps {
   date: string
   label: string
   layers: Layers
-  best: { from: number; to: number }
   /** Dades mesurades pel rellotge fins ara. */
   measured: Point[]
   /** «Com estic» de la persona. */
   checks: Point[]
   onPick: (i: number) => void
-  onLayers: () => void
+  onToggle: (k: LayerKey) => void
 }
 
 /**
@@ -103,7 +102,7 @@ interface ChartProps {
  * i anelles amb els registres; des d'ara, previsió discontínua amb el marge. Zoom amb dos dits
  * (o Ctrl + roda), doble toc per ampliar o tornar, i un dit per desplaçar-se quan està ampliat.
  */
-export function EnergyChart({ curve, hours, factors, now, confidence, date, label, layers, best, measured, checks, onPick, onLayers }: ChartProps) {
+export function EnergyChart({ curve, hours, factors, now, confidence, date, label, layers, measured, checks, onPick, onToggle }: ChartProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const { location, reduceMotion } = usePrefs()
   const osReduce = useReducedMotion()
@@ -218,6 +217,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
   const yOf = (energy: number) => BOT - energy * (BOT - TOP)
   const from = now ? clamp(now.hour, H0, H1) : H0
   const fs = Array.from({ length: SAMPLES + 1 }, (_, i) => from + ((H1 - from) * i) / SAMPLES)
+  const all = Array.from({ length: SAMPLES + 1 }, (_, i) => H0 + (span * i) / SAMPLES)
+  const area = `${toPath(all.map((h) => [hx(h), ey(h)]))} L${W} ${BOT} L0 ${BOT} Z`
   const forecast = H1 > from + 0.05 ? toPath(fs.map((h) => [hx(h), ey(h)])) : ''
   const ahead = (h: number) => (now ? h - now.hour : h - 6)
   const band = forecast
@@ -236,9 +237,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
   const ints = Array.from({ length: Math.floor(H1) - Math.ceil(H0) + 1 }, (_, i) => Math.ceil(H0) + i)
   const hMax = ints.reduce((a, b) => (interp(temps, b) > interp(temps, a) ? b : a), ints[0])
   const hMin = ints.reduce((a, b) => (interp(temps, b) <= interp(temps, a) ? b : a), ints[0])
-  const rate = (h: number) => interp(temps, h + 1.5) - interp(temps, h - 1.5)
-  const hRate = ints.reduce((a, b) => (Math.abs(rate(b)) > Math.abs(rate(a)) ? b : a), ints[0])
-  const bigChange = temps.length > 0 && Math.abs(rate(hRate)) >= 3
 
   // Dia i nit: franja fina sota l'eix, amb sol i lluna.
   const sun = sunTimes(date, location.lat, location.lon)
@@ -266,7 +264,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
     }, [])
   const xToHour = (x: number) => H0 + (x / W) * span
   const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-  const bestSeg = seg(best.from, best.to)
 
   return (
     <>
@@ -290,9 +287,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
               <motion.rect x="0" y="0" height={H} initial={{ width: 0 }} animate={{ width: W }} transition={{ duration: 0.9, ease: 'easeOut' }} />
             </clipPath>
           </defs>
-          <AnimatePresence>
-            {layers.best && bestSeg.w > 0 && <motion.rect key="best" {...fade} x={bestSeg.x} y={TOP - 14} width={bestSeg.w} height={BOT - TOP + 14} rx={10} fill="var(--color-good-soft)" opacity={0.7} />}
-          </AnimatePresence>
           {ticks.map((t) => (
             <path key={t} d={`M${hx(t).toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-tick)" strokeWidth="1.5" strokeDasharray="3 5" />
           ))}
@@ -302,12 +296,12 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
             {layers.temp && tempLine && (
               <motion.g key="temp" {...fade}>
                 <path d={tempLine} fill="none" stroke="var(--color-weather)" strokeWidth="2.5" strokeLinecap="round" opacity={0.8} />
-                {bigChange && inRange(hRate) && <path d={`M${hx(hRate)} ${BOT}V${ty(hRate)}`} stroke="var(--color-change)" strokeWidth="5" strokeLinecap="round" opacity={0.6} />}
               </motion.g>
             )}
           </AnimatePresence>
 
           <g clipPath={`url(#${uid}reveal)`}>
+            <path d={area} fill="var(--color-primary-soft)" opacity={0.75} />
             <AnimatePresence>
               {layers.forecast && forecast && (
                 <motion.g key="fc" {...fade}>
@@ -360,12 +354,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
                 {Math.round(interp(temps, h))}°
               </motion.span>
             ))}
-          {layers.temp && bigChange && inRange(hRate) && (
-            <motion.span key="chg" {...fade} className="num pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-md bg-surface/85 px-[3px] text-[13px] text-change-ink" style={{ left: pct(clamp(hx(hRate), 40, W - 40), W), top: pct(BOT - 22, H) }}>
-              {rate(hRate) > 0 ? '+' : '−'}
-              {Math.abs(Math.round(rate(hRate)))}° en 3 h
-            </motion.span>
-          )}
         </AnimatePresence>
 
         {showNow && (
@@ -411,10 +399,24 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
 
       </div>
 
-      <div className="relative flex h-12 items-center justify-center">
-        <button onClick={onLayers} aria-label="Capes del gràfic" className="absolute right-0 top-1 grid size-11 place-items-center rounded-full bg-surface text-ink shadow-soft">
-          <LayersIcon size={20} strokeWidth={2.2} aria-hidden="true" />
-        </button>
+      <div role="group" aria-label="Capes del gràfic" className="mt-2 flex flex-wrap justify-center gap-1.5">
+        {LAYERS.map((l) => {
+          const on = layers[l.key]
+          const Icon = l.icon
+          return (
+            <button
+              key={l.key}
+              aria-pressed={on}
+              onClick={() => onToggle(l.key)}
+              className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-3 text-[14px] font-bold transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
+            >
+              <Icon size={16} strokeWidth={2.4} aria-hidden="true" />
+              {l.label}
+            </button>
+          )
+        })}
+      </div>
+      <div className="flex h-10 items-center justify-center">
         <AnimatePresence mode="wait" initial={false}>
           {zoomed && (
             <motion.button key="reset" {...fade} onClick={() => setRange(FULL)} className="relative h-8 rounded-2xl border-2 border-line bg-surface px-3.5 text-[13px] font-bold text-ink after:absolute after:-inset-2 after:content-['']">

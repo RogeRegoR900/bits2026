@@ -55,6 +55,9 @@ L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure
 - **Mode fosc**: sí, com a opció a Accessibilitat (per defecte, el del sistema). Mateixos colors d'estat, fons verd molt fosc.
 - **Benvinguda**: inclou la pregunta **«Què et va pitjor?»** amb tres opcions amb icona (calor, fred, tots dos). Ajusta els pesos inicials del model (proposta de `docs/model.md`). Màxim 3 pantalles, totes saltables.
 
+- **Ajust de Roger (12/12, nit)**: fora la franja del **millor moment**; les **capes no van en un full**, sinó com a botons amb icona i nom **sempre visibles** sota el gràfic (Previsió, Registres, Factors, Temperatura, Dia i nit); l'**àrea sota la corba es pinta de verd**; fora l'etiqueta «+4° en 3 h»; a «Què m'afecta ara» cada fila porta el **nom del factor**.
+- **Setmana**: sota les barres, **resum de la setmana** en targetes: dies registrats, son mitjà (amb la diferència respecte la setmana anterior), episodis, despesa i el millor dia.
+
 ### Setmana
 - La vista de barres agrada. **Fora** la targeta de millor/pitjor dia i la frase de consell: no aporten res.
 

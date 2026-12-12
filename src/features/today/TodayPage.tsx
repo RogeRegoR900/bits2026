@@ -1,5 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, Lightbulb } from 'lucide-react'
+import { CalendarCheck, Coins, Lightbulb, Moon, Trophy, Zap } from 'lucide-react'
+import { eur } from '../../core/costs/categories'
+import { expand } from '../../core/costs/hiddenCost'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -13,8 +15,8 @@ import { Sheet } from '../../ui/Sheet'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
 import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Point } from './EnergyChart'
-import { STATUS, WEEKDAY, bestWindow, dayOf, explainFactor, longDate, suitability, topFactors, type ShownFactor } from './forecast'
-import { LAYERS, useLayers } from './layers'
+import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, dayOf, explainFactor, longDate, suitability, topFactors, type ShownFactor } from './forecast'
+import { useLayers } from './layers'
 import { Calm, Cold, Heat, Rest, StressIcon, Walk } from './scaleIcons'
 
 type View = 'avui' | 'dema' | 'setmana'
@@ -102,33 +104,6 @@ function Suits({ p }: { p: Prediction }) {
   )
 }
 
-/** Full de capes: totes les capes del gràfic en un sol lloc. */
-function LayersSheet({ open, onClose, layers, toggle }: { open: boolean; onClose: () => void; layers: ReturnType<typeof useLayers>[0]; toggle: ReturnType<typeof useLayers>[1] }) {
-  return (
-    <Sheet open={open} title="Capes" onClose={onClose}>
-      <div className="grid grid-cols-2 gap-2">
-        {LAYERS.map((l) => {
-          const on = layers[l.key]
-          const Icon = l.icon
-          return (
-            <motion.button
-              key={l.key}
-              aria-pressed={on}
-              whileTap={{ scale: 0.96 }}
-              onClick={() => toggle(l.key)}
-              className={`flex min-h-16 items-center gap-3 rounded-3xl border-2 px-4 text-left font-bold transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
-            >
-              <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
-              <span className="flex-1">{l.label}</span>
-              {on && <Check size={18} strokeWidth={3} aria-hidden="true" />}
-            </motion.button>
-          )
-        })}
-      </div>
-    </Sheet>
-  )
-}
-
 /** Detall d'un factor: número, «Per què?» i «Què pots fer». */
 function FactorSheet({ f, points, onClose }: { f?: ShownFactor; points?: number; onClose: () => void }) {
   const c = f ? STATUS[f.status] : undefined
@@ -191,7 +166,8 @@ function Affects({ p, hours, best, onPick }: { p: Prediction; hours: WeatherHour
           return (
             <li key={r.key}>
               <button onClick={() => onPick(f, r.points)} className="grid min-h-12 w-full grid-cols-[1fr_44px_1fr] items-center gap-2" aria-label={`${f.label}: ${n} punts`}>
-                <span className="flex justify-end">
+                <span className="flex items-center justify-end gap-2">
+                  {!helps && <span className="truncate text-[14px] font-semibold text-muted">{f.label}</span>}
                   {helps && (
                     <motion.span initial={{ width: 0 }} animate={{ width: w }} transition={{ delay: i * 0.04 }} className="num flex h-8 min-w-11 items-center justify-start rounded-full bg-good-soft px-2.5 text-[15px] text-good">
                       {n}
@@ -201,7 +177,8 @@ function Affects({ p, hours, best, onPick }: { p: Prediction; hours: WeatherHour
                 <span className="grid size-11 place-items-center rounded-full bg-surface text-ink shadow-soft">
                   <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
                 </span>
-                <span className="flex">
+                <span className="flex items-center gap-2">
+                  {helps && <span className="truncate text-[14px] font-semibold text-muted">{f.label}</span>}
                   {!helps && (
                     <motion.span initial={{ width: 0 }} animate={{ width: w }} transition={{ delay: i * 0.04 }} className="num flex h-8 min-w-11 items-center justify-end rounded-full bg-danger-soft px-2.5 text-[15px] text-danger">
                       {n}
@@ -253,7 +230,6 @@ function usePast(date: string, curve: HourEnergy[], nowHour?: number) {
 function DayView({ date, prediction, isToday, showDate, onScore }: { date: string; prediction: Prediction; isToday: boolean; showDate: boolean; onScore: (n: number) => void }) {
   const { hours, curve, win, factors } = useDay(date, prediction)
   const [layers, toggle] = useLayers()
-  const [layersOpen, setLayersOpen] = useState(false)
   const [picked, setPicked] = useState<{ f: ShownFactor; points?: number } | null>(null)
   const now = useNow()
   const h = now.getHours() + now.getMinutes() / 60
@@ -273,16 +249,14 @@ function DayView({ date, prediction, isToday, showDate, onScore }: { date: strin
         confidence={prediction.confidence}
         date={date}
         layers={layers}
-        best={win}
         measured={measured}
         checks={checks}
         label={`Energia per hores, ${longDate(date)}. Millor moment ${win.label}`}
         onPick={(i) => setPicked({ f: factors[i], points: pts.find((x) => factorKeyOf(x.key) === factors[i].key)?.points })}
-        onLayers={() => setLayersOpen(true)}
+        onToggle={toggle}
       />
       <Suits p={prediction} />
       <Affects p={prediction} hours={hours} best={win.label} onPick={(f, points) => setPicked({ f, points })} />
-      <LayersSheet open={layersOpen} onClose={() => setLayersOpen(false)} layers={layers} toggle={toggle} />
       <FactorSheet f={picked?.f} points={picked?.points} onClose={() => setPicked(null)} />
     </motion.div>
   )
@@ -366,7 +340,80 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
           )
         })}
       </div>
+      <WeekRecap monday={monday} today={today} rows={rows} />
     </motion.div>
+  )
+}
+
+/** Resum de la setmana: el que ha passat i el que has fet bé, comparat amb la setmana anterior. */
+function WeekRecap({ monday, today, rows }: { monday: string; today: string; rows: { date: string; past: boolean; score?: number }[] }) {
+  const prevMonday = addDays(monday, -7)
+  const data = useLiveQuery(async () => {
+    const [checkins, episodes, expenses] = await Promise.all([
+      db.checkins.where('date').between(prevMonday, today, true, true).toArray(),
+      db.episodes.where('start').between(prevMonday, today + 'T99', true, true).toArray(),
+      db.expenses.toArray(),
+    ])
+    return { checkins, episodes, expenses }
+  }, [prevMonday, today])
+  if (!data) return null
+  const thisW = data.checkins.filter((c) => c.date >= monday)
+  const prevW = data.checkins.filter((c) => c.date < monday)
+  const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
+  const sleep = avg(thisW.map((c) => c.sleepHours))
+  const sleepPrev = avg(prevW.map((c) => c.sleepHours))
+  const eps = data.episodes.filter((e) => e.type !== 'brot' && e.start >= monday).length
+  const epsPrev = data.episodes.filter((e) => e.type !== 'brot' && e.start < monday).length
+  const spent = expand(data.expenses, today)
+    .filter((o) => o.date >= monday)
+    .reduce((a, o) => a + o.amount, 0)
+  const best = rows.filter((r) => r.past && r.score !== undefined).sort((a, b) => b.score! - a.score!)[0]
+  const fmt = (n: number) => n.toFixed(1).replace('.', ',')
+  const delta = (d: number, unit: string, goodUp: boolean) =>
+    Math.abs(d) < 0.05 ? null : (
+      <span className={`num text-[13px] ${(d > 0) === goodUp ? 'text-good' : 'text-danger'}`}>
+        {d > 0 ? '+' : '−'}
+        {unit === 'h' ? fmt(Math.abs(d)) : Math.abs(Math.round(d))}
+        {unit}
+      </span>
+    )
+  const tiles = [
+    { icon: CalendarCheck, value: `${thisW.length}/${rows.filter((r) => r.date <= today).length}`, label: 'dies registrats' },
+    { icon: Moon, value: `${fmt(sleep)} h`, label: 'de son de mitjana', extra: prevW.length ? delta(sleep - sleepPrev, 'h', true) : null },
+    { icon: Zap, value: `${eps}`, label: eps === 1 ? 'episodi' : 'episodis', extra: delta(eps - epsPrev, '', false) },
+    { icon: Coins, value: eur(spent), label: 'gastats', to: '/costos' },
+    ...(best ? [{ icon: Trophy, value: WEEKDAY_LONG[dayOf(best.date).getDay()], label: 'el teu millor dia', small: true }] : []),
+  ]
+  return (
+    <section aria-labelledby="recap" className="mt-4">
+      <h2 id="recap" className="px-1 text-lg">
+        Aquesta setmana
+      </h2>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        {tiles.map((t, i) => {
+          const Icon = t.icon
+          const body = (
+            <>
+              <Icon size={22} strokeWidth={2.2} className="text-primary" aria-hidden="true" />
+              <p className={`num mt-1.5 text-ink ${'small' in t && t.small ? 'text-xl' : 'text-2xl'}`}>{t.value}</p>
+              <p className="flex items-center gap-1.5 text-[14px] leading-tight text-muted">
+                {t.label}
+                {'extra' in t && t.extra}
+              </p>
+            </>
+          )
+          return 'to' in t && t.to ? (
+            <Link key={i} to={t.to} className="rounded-[24px] bg-surface p-4 shadow-soft">
+              {body}
+            </Link>
+          ) : (
+            <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.05 }} className="rounded-[24px] bg-surface p-4 shadow-soft">
+              {body}
+            </motion.div>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
@@ -435,7 +482,7 @@ export function TodayPage() {
       {header}
       <LongSymptomAlert />
       <AnimatePresence>{score !== null && <Gauge score={score} />}</AnimatePresence>
-      <div className="mt-3 grid gap-3">{content}</div>
+      <div className="mt-3 min-w-0">{content}</div>
     </>
   )
 }
