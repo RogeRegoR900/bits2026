@@ -17,6 +17,10 @@ import type { OpenWeights } from '../../core/predictor/types'
 import { BAND_COLOR, Gauge } from '../../ui/Gauge'
 import { Sheet } from '../../ui/Sheet'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
+import { endEpisode } from '../../core/diary/actions'
+import { hoursSince } from '../../core/diary/day'
+import { EPISODE_INTENSITY, episodeLabel } from '../../core/diary/options'
+import type { Episode } from '../../core/db'
 import { ShareButton } from '../share/ShareSheet'
 import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
@@ -72,6 +76,89 @@ function FactorSheet({ f, points, onClose }: { f?: ShownFactor; points?: number;
             <Lightbulb size={22} strokeWidth={2.2} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
             {f.todo}
           </p>
+        </div>
+      )}
+    </Sheet>
+  )
+}
+
+const hourOf = (stamp: string) => Number(stamp.slice(11, 13)) + Number(stamp.slice(14, 16)) / 60
+
+/**
+ * Fitxa d'un episodi registrat (en tocar-lo al gràfic), com la dels factors: què, quan, com de fort,
+ * quant ha durat i què et pesava a aquella hora.
+ */
+function EpisodeSheet({ e, p, w, hours, best, date, onClose }: { e?: Episode; p: Prediction; w: OpenWeights; hours: WeatherHour[]; best: string; date: string; onClose: () => void }) {
+  const nav = useNavigate()
+  const Icon = e ? (e.type === 'brot' ? TriangleAlert : (symptomByKey[e.type as SymptomKey]?.icon ?? TriangleAlert)) : undefined
+  const at = e ? hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(hourOf(e.start)) % 24) : undefined
+  const weighed = e
+    ? contributionsAt(p, w, at)
+        .filter((c) => c.points <= -1)
+        .sort((a, b) => a.points - b.points)
+        .slice(0, 3)
+    : []
+  const hrs = e ? (e.end ? (Date.parse(e.end) - Date.parse(e.start)) / 3_600_000 : hoursSince(e.start)) : 0
+  const lasted = hrs >= 36 ? `${Math.round(hrs / 24)} dies` : `${Math.max(1, Math.round(hrs))} h`
+  return (
+    <Sheet open={!!e} title={e ? episodeLabel(e.type) : ''} onClose={onClose}>
+      {e && Icon && (
+        <div className="grid gap-3">
+          <div className="flex items-center gap-4 rounded-card bg-danger-card p-4">
+            <span className="grid size-14 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
+              <Icon size={28} strokeWidth={2.2} aria-hidden="true" />
+            </span>
+            <span className="flex-1 text-caption font-bold text-danger">{EPISODE_INTENSITY.find((i) => i.value === e.intensity)?.label ?? `Intensitat ${e.intensity}`}</span>
+            <span className="num text-display text-danger">{e.start.slice(11, 16)}</span>
+          </div>
+          {e.ongoing ? (
+            <div className="flex items-center gap-3 rounded-card bg-bg p-4">
+              <span className="flex-1 text-body text-ink">
+                <b>En curs</b>, fa {lasted}
+              </span>
+              <button onClick={() => endEpisode(e.id!)} className="min-h-12 rounded-full bg-primary-soft px-4 font-bold text-primary">
+                Ja ha passat
+              </button>
+            </div>
+          ) : (
+            e.end && (
+              <p className="text-body text-ink">
+                <b>Va durar </b>
+                {lasted}
+              </p>
+            )
+          )}
+          {e.note && <p className="rounded-card bg-bg p-4 text-body italic leading-snug text-ink">{e.note}</p>}
+          {weighed.length > 0 && (
+            <>
+              <p className="text-body font-bold text-ink">A aquella hora et pesava</p>
+              <ul className="grid gap-2">
+                {weighed.map((c) => {
+                  const f = explainFactor(p.factors.find((x) => x.key === c.key)!, hours, best)
+                  const FIcon = factorByKey[f.key].icon
+                  return (
+                    <li key={c.key} className="flex min-h-12 items-center gap-3">
+                      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft">
+                        <FIcon size={22} strokeWidth={2.2} aria-hidden="true" />
+                      </span>
+                      <span className="flex-1 truncate text-caption font-semibold text-ink">{f.label}</span>
+                      <span className="num grid h-8 min-w-11 place-items-center rounded-full bg-danger-soft px-2.5 text-caption text-danger">−{Math.abs(Math.round(c.points))}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+          <button
+            onClick={() => {
+              onClose()
+              nav(`/diari?dia=${date}`)
+            }}
+            className="flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-line bg-surface font-bold text-ink"
+          >
+            <CalendarCheck size={22} strokeWidth={2.2} aria-hidden="true" />
+            Obre el dia al Diari
+          </button>
         </div>
       )}
     </Sheet>
@@ -164,11 +251,12 @@ function usePast(date: string, curve: HourEnergy[], nowHour?: number) {
     .filter((e) => e.kind === 'fatigue' && !e.retro)
     .map((e) => ({ hour: Number(e.at.slice(11, 13)) + Number(e.at.slice(14, 16)) / 60, energy: 1 - e.value / 10 }))
   const episodes: Mark[] = eps.map((e) => ({
+    id: e.id!,
     hour: Number(e.start.slice(11, 13)) + Number(e.start.slice(14, 16)) / 60,
     icon: e.type === 'brot' ? TriangleAlert : (symptomByKey[e.type as SymptomKey]?.icon ?? TriangleAlert),
-    label: e.type === 'brot' ? 'Brot' : (symptomByKey[e.type as SymptomKey]?.label ?? e.type),
+    label: episodeLabel(e.type),
   }))
-  return { measured, checks, episodes }
+  return { measured, checks, episodes, eps }
 }
 
 function DayView({ date, prediction, weights, isToday, showDate, onScore }: { date: string; prediction: Prediction; weights: OpenWeights; isToday: boolean; showDate: boolean; onScore: Score }) {
@@ -177,7 +265,8 @@ function DayView({ date, prediction, weights, isToday, showDate, onScore }: { da
   const now = useNow()
   const h = now.getHours() + now.getMinutes() / 60
   const nowHour = isToday && h >= 6 ? h : undefined
-  const { measured, checks, episodes } = usePast(date, curve, nowHour)
+  const { measured, checks, episodes, eps } = usePast(date, curve, nowHour)
+  const [epId, setEpId] = useState<number | null>(null)
   const [scrub, setScrub] = useState<number | null>(null)
   const score = wellbeing(curve, scrub ?? nowHour)
   const caption = scrub !== null ? `a les ${Math.floor(scrub)}:${String(Math.round((scrub % 1) * 60)).padStart(2, '0')}` : nowHour !== undefined ? 'ara' : 'de mitjana'
@@ -197,12 +286,14 @@ function DayView({ date, prediction, weights, isToday, showDate, onScore }: { da
         measured={measured}
         checks={checks}
         episodes={episodes}
+        onEpisode={setEpId}
         label={`Energia per hores, ${longDate(date)}. Millor moment ${win.label}`}
         onPick={(i) => setPicked({ f: factors[i], points: pts.find((x) => factorKeyOf(x.key) === factors[i].key)?.points })}
         scrub={scrub}
         onScrub={setScrub}
       />
       <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} onPick={(f, points) => setPicked({ f, points })} />
+      <EpisodeSheet e={eps.find((x) => x.id === epId)} p={prediction} w={weights} hours={hours} best={win.label} date={date} onClose={() => setEpId(null)} />
       <FactorSheet f={picked?.f} points={picked?.points} onClose={() => setPicked(null)} />
     </motion.div>
   )

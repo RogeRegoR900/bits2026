@@ -79,6 +79,7 @@ export interface Point {
 
 /** Episodi registrat aquell dia (símptoma o brot), a la seva hora. */
 export interface Mark {
+  id: number
   hour: number
   icon: LucideIcon
   label: string
@@ -99,6 +100,8 @@ interface ChartProps {
   checks: Point[]
   /** Episodis registrats aquell dia. */
   episodes?: Mark[]
+  /** En tocar un episodi s'obre la seva fitxa. */
+  onEpisode?: (id: number) => void
   onPick: (i: number) => void
   onToggle?: (k: LayerKey) => void
   /** Botons de capes sota el gràfic. Només a l'enllaç per a amics; al Pronòstic no n'hi ha. */
@@ -114,7 +117,7 @@ interface ChartProps {
  * gràfic tria una hora (i es pot arrossegar); dos dits amplien i desplacen (o Ctrl + roda), i un
  * doble toc amplia o torna al dia sencer.
  */
-export function EnergyChart({ curve, hours, factors, now, confidence, label, layers, measured, checks, episodes = [], onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
+export function EnergyChart({ curve, hours, factors, now, confidence, label, layers, measured, checks, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
   const [scrubOwn, setScrubOwn] = useState<number | null>(null)
   const scrub = scrubProp !== undefined ? scrubProp : scrubOwn
   const setScrub = (h: number | null) => {
@@ -411,21 +414,22 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
         {layers.records &&
           episodes
             .filter((e) => inRange(e.hour))
-            .map((e, k) => {
+            .map((e) => {
               const Icon = e.icon
               return (
-                <motion.span
-                  key={`e${k}`}
-                  role="img"
-                  aria-label={`${e.label}, a les ${hhmm(e.hour)}`}
+                <motion.button
+                  key={`e${e.id}`}
+                  onClick={() => onEpisode?.(e.id)}
+                  whileTap={{ scale: 0.9 }}
+                  aria-label={`${e.label}, a les ${hhmm(e.hour)}. Obre`}
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.25 }}
-                  className="pointer-events-none absolute -ml-[18px] -mt-[18px] grid size-9 place-items-center rounded-full border-[3px] border-surface bg-danger-soft text-danger shadow-[0_2px_6px_rgb(20_48_31/0.15)]"
-                  style={{ left: pct(clamp(hx(e.hour), 18, W - 18), W), top: pct(BOT - 20, H) }}
+                  className="absolute -ml-[22px] -mt-[22px] grid size-11 place-items-center rounded-full border-[3px] border-surface bg-danger-soft text-danger shadow-[0_2px_6px_rgb(20_48_31/0.15)] after:absolute after:-inset-1 after:content-['']"
+                  style={{ left: pct(clamp(hx(e.hour), 22, W - 22), W), top: pct(BOT - 24, H) }}
                 >
-                  <Icon size={18} strokeWidth={2.4} aria-hidden="true" />
-                </motion.span>
+                  <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
+                </motion.button>
               )
             })}
 
