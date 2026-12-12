@@ -109,11 +109,14 @@ Un sol amb 12 raigs que es van **carregant**: comencen en verd menta a dalt i, e
 
 | Element | Color |
 |---|---|
-| Fons | `#E3F3E8` (menta) |
-| Raigs | degradat `#5FB884` → `#ADD683` → `#FFC34D` |
-| Sol | `#FFC34D` |
+| Fons | `#F3F7F2` (`bg`, el fons de l'app) |
+| Raigs | degradat `#5FB884` → `#ADD683` → `#FFB347` |
+| Sol | `#FFB347` (groc càlid) |
 
-- Fons **menta** clar: és el que resulta més amable. A canvi, el sol groc té poc contrast amb el fons (1,4:1) i sobre fons blanc la vora de la icona és subtil; la forma del sol amb raigs es reconeix igualment. Es van provar fons verds foscos (`primary`, eucaliptus) amb més contrast, però quedaven massa densos.
+- Fons **`bg`** de l'app: la icona i la pantalla d'arrencada de la PWA són del mateix color. És el fons clar on el sol té més contrast (1,65:1), perquè és el més lluminós.
+- Sol **càlid** (cap al taronja) per separar-lo per to dels raigs groc-verdosos.
+- Els fons verds mitjans no serveixen: tenen la mateixa llum que el sol i els raigs (contrast ≈ 1:1). Els fons bons són als extrems: molt clars o prou foscos (eucaliptus `#477A6E`, 2,8:1), i el fosc es va trobar massa pesat.
+- Contrapartida: sobre fons de mòbil blancs la vora de la icona és subtil; sobre fons foscos destaca molt.
 - Formes arrodonides (raigs amb puntes rodones), sense contorns ni ombres.
 - Font: `public/favicon.svg`. PNG: `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (dibuix reduït al 84 % per a la zona segura) i `apple-touch-icon.png` (180 px, sense transparència).
 

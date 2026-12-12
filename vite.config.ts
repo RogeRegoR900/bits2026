@@ -12,12 +12,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Demà millor',
-        short_name: 'Demà millor',
+        name: 'Clariana',
+        short_name: 'Clariana',
         description: "Anticipa com et trobaràs, entén què t'afecta i fes visible el cost real de l'esclerosi múltiple.",
         lang: 'ca',
         theme_color: '#ffffff',
-        background_color: '#ffffff',
+        background_color: '#F3F7F2',
         display: 'standalone',
         start_url: '/',
         icons: [

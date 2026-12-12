@@ -1,4 +1,4 @@
-# Demà Millor · Bits x La Marató 2026
+# Clariana · Bits x La Marató 2026
 
 App web progressiva (PWA) per acompanyar les persones que conviuen amb **esclerosi múltiple** (EM) en el seu dia a dia.
 
