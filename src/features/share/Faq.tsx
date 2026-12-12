@@ -42,7 +42,7 @@ function ChartHelp() {
         <span className="num text-title" style={{ color: 'var(--color-good)' }}>
           72
         </span>,
-        'El número és com està ara, sobre 100. Verd: bé. Groc: a mig gas. Vermell: dia dur.',
+        'El número és com està ara, sobre 100. Verd: bé. Groc: a mig gas. Vermell: dia difícil.',
       )}
       {row(
         <svg viewBox="0 0 44 24" className="w-11">
@@ -94,8 +94,8 @@ const FAQ: Record<Condition, Item[]> = {
     },
     {
       icon: ShieldQuestion,
-      q: 'Un mal dia vol dir que empitjora?',
-      a: 'Normalment no. Un mal dia per calor o cansament és un pseudobrot: dura menys de 24 hores, passa quan el cos es refreda i no fa cap mal nou. Un brot és una altra cosa: dura més de 24 hores i l’ha de veure l’equip mèdic. Avui els brots són poc freqüents: abans n’hi havia un cada 2 anys i ara, un cada 10.',
+      q: 'Un dia difícil vol dir que empitjora?',
+      a: 'Normalment no. Un dia difícil per calor o cansament és un pseudobrot: dura menys de 24 hores, passa quan el cos es refreda i no fa cap mal nou. Un brot és una altra cosa: dura més de 24 hores i l’ha de veure l’equip mèdic. Avui els brots són poc freqüents: abans n’hi havia un cada 2 anys i ara, un cada 10.',
     },
     CHART,
     {
@@ -120,7 +120,7 @@ const FAQ: Record<Condition, Item[]> = {
         <List
           items={[
             '«Doncs fas bona cara»: la fatiga no es veu, però hi és.',
-            '«Jo també estic cansat»: no és el mateix cansament.',
+            '«A mi també em passa»: no és el mateix cansament.',
             '«Hauries d’esforçar-te més»: descansar també és cuidar-se.',
             'Millor: «Com et puc ajudar avui?».',
           ]}
@@ -142,8 +142,8 @@ const FAQ: Record<Condition, Item[]> = {
     },
     {
       icon: ShieldQuestion,
-      q: 'Un mal dia vol dir que empitjora?',
-      a: 'No necessàriament. Molts mals dies són cansament que es recupera descansant. Si un símptoma nou dura més de 24 hores, o li costa més respirar o empassar, l’ha de veure l’equip mèdic.',
+      q: 'Un dia difícil vol dir que empitjora?',
+      a: 'No necessàriament. Molts dies difícils són cansament que es recupera descansant. Si un símptoma nou dura més de 24 hores, o li costa més respirar o empassar, l’ha de veure l’equip mèdic.',
     },
     CHART,
     {

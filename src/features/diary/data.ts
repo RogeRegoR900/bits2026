@@ -3,8 +3,7 @@ import { expand } from '../../core/costs/hiddenCost'
 import { db, type Aid, type Checkin, type Episode, type Expense } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { episodesOnDay } from '../../core/diary/summary'
-import { addDays, buildSources, createModel, featuresFor, inRelapse, isBadDay, labeledHistory } from '../../core/predictor'
-import { usePrefs } from '../../core/prefs/prefs'
+import { addDays, fatigueScore, isBadDay } from '../../core/predictor'
 
 /** Com va anar un dia: verd, groc o vermell. `none` = no hi ha res anotat. */
 export type DayTone = 'good' | 'warn' | 'bad' | 'none'
@@ -19,6 +18,9 @@ export function dayTone(c: Checkin | undefined, eps: Episode[]): DayTone {
   }
   return eps.length ? 'warn' : 'none'
 }
+
+/** Número d'un dia passat: surt de la fatiga, i un episodi el baixa fins al color que té al Diari. */
+export const dayScore = (c: Checkin, eps: Episode[]) => Math.min(fatigueScore(c.fatigue), { good: 100, warn: 55, bad: 35, none: 100 }[dayTone(c, eps)])
 
 export interface MonthDay {
   date: string
@@ -56,35 +58,6 @@ export function useMonth(month: string) {
       .reduce((s, o) => s + o.amount, 0)
     return { days, spent }
   }, [month])
-}
-
-/** Finestra de comprovació de l'encert: últims 60 dies. */
-const WINDOW = 60
-
-/**
- * Encert de la previsió, sense fer trampa: el model s'entrena només amb els dies
- * d'abans de la finestra i després es compara el que hauria previst (risc ≥ 0,5)
- * amb el que va passar de veritat (mal dia o no) a cada dia de la finestra.
- */
-export function useForecastCheck() {
-  const { location, sensitivity } = usePrefs()
-  return useLiveQuery(async () => {
-    const [checkins, weather, wearable, episodes] = await Promise.all([db.checkins.toArray(), db.weather.toArray(), db.wearable.toArray(), db.episodes.toArray()])
-    const today = localDay()
-    const cutoff = addDays(today, -WINDOW)
-    const all = buildSources(checkins, weather, wearable, episodes, location)
-    const model = createModel(sensitivity)
-    model.train(labeledHistory(buildSources(checkins.filter((c) => c.date < cutoff), weather, wearable, episodes, location)))
-    const days = new Map<string, { risk: number; bad: boolean; hit: boolean }>()
-    for (const c of checkins) {
-      if (c.date < cutoff || c.date >= today || inRelapse(c.date, episodes)) continue
-      const risk = model.predict(featuresFor(c.date, all)).risk
-      const bad = isBadDay(c, episodes)
-      days.set(c.date, { risk, bad, hit: risk >= 0.5 === bad })
-    }
-    const hits = [...days.values()].filter((d) => d.hit).length
-    return { days, accuracy: days.size >= 7 ? Math.round((hits / days.size) * 100) : undefined }
-  }, [location.lat, location.lon, sensitivity])
 }
 
 /** Despesa coberta per un ajut que encara no s'havia resolt aquell dia (el cost que avances). */

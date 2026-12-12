@@ -51,6 +51,15 @@ export function wellbeing(curve: HourEnergy[], hour?: number) {
   return Math.round((day.reduce((s, c) => s + c.energy, 0) / Math.max(1, day.length)) * 100)
 }
 
+/** Benestar per a cada grau de fatiga (0-10): verd fins a 4, groc 5 i 6, vermell des de 7, com el Diari. */
+const FATIGUE_SCORE = [100, 92, 84, 76, 68, 55, 45, 35, 25, 15, 5]
+/** Fatiga que diu la persona → benestar sobre 100. L'única escala de tota l'app. */
+export function fatigueScore(fatigue: number) {
+  const f = Math.max(0, Math.min(10, fatigue))
+  const i = Math.min(9, Math.floor(f))
+  return Math.round(FATIGUE_SCORE[i] + (f - i) * (FATIGUE_SCORE[i + 1] - FATIGUE_SCORE[i]))
+}
+
 export type Band = 'good' | 'warn' | 'bad'
 /** Llindars del número de benestar (docs/disseny.md): verd ≥ 65, groc 40–64, vermell < 40. */
 export const bandOf = (score: number): Band => (score >= 65 ? 'good' : score >= 40 ? 'warn' : 'bad')

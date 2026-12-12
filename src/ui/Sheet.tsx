@@ -3,7 +3,9 @@ import { AnimatePresence, motion, useDragControls } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { stopSpeaking } from '../core/speech/speech'
+import { Fit } from './kit'
 import { ReadAloudButton } from './ReadAloud'
+import { SHEET } from './motion'
 import { useModal } from './useModal'
 
 /** Full inferior: es tanca amb un toc fora, Escape, el botó o arrossegant la capçalera cap avall. Les animacions segueixen el MotionConfig de l'app. */
@@ -37,7 +39,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+            transition={SHEET}
             drag="y"
             dragControls={drag}
             dragListener={false}
@@ -50,7 +52,9 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
               <div className="mx-auto h-1.5 w-10 rounded-full bg-track" />
             </div>
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 onPointerDown={(e) => drag.start(e)} className="flex-1 touch-none text-headline">{title}</h2>
+              <h2 onPointerDown={(e) => drag.start(e)} className="min-w-0 flex-1 touch-none text-headline">
+                <Fit>{title}</Fit>
+              </h2>
               <ReadAloudButton flat />
               <button ref={closeRef} onClick={onClose} className="grid size-12 shrink-0 place-items-center rounded-full bg-bg text-ink" aria-label="Tanca">
                 <X size={22} strokeWidth={2.4} aria-hidden="true" />

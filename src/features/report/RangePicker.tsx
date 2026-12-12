@@ -60,7 +60,7 @@ export function RangePicker({ open, consented, onClose, onConfirm }: { open: boo
         {field('Fins al', to, setTo, from || undefined)}
       </div>
       <p className="mt-3 min-h-6 text-caption text-muted" aria-live="polite">
-        {count !== null && (count === 0 ? 'No hi ha cap dia apuntat en aquest període.' : count === 1 ? '1 dia apuntat.' : `${count} dies apuntats.`)}
+        {count !== null && (count === 0 ? 'No hi ha cap dia anotat en aquest període.' : count === 1 ? '1 dia anotat.' : `${count} dies anotats.`)}
       </p>
       {!consented && <p className="mt-2 text-caption leading-snug text-muted">L’informe no s’envia sol: tu decideixes si l’imprimeixes. Pots retirar aquest permís a Ajustos.</p>}
       <div className="mt-4">

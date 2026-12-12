@@ -45,8 +45,10 @@ function useStacked(header: HTMLElement | null, center: HTMLElement | null, side
 function BottomBar() {
   const k = useTargetScale()
   const icon = Math.round(28 * k)
+  // Costos és una vista del Diari: la pestanya hi continua activa.
+  const inDiary = /^\/(diari|costos)/.test(useLocation().pathname)
   const tab = ({ isActive }: { isActive: boolean }) =>
-    `flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 justify-self-center rounded-inner text-micro${isActive ? 'font-bold text-primary' : 'font-semibold text-muted'}`
+    `flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 justify-self-center rounded-inner text-micro ${isActive ? 'font-bold text-primary' : 'font-semibold text-muted'}`
   return (
     <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-xl">
       <div style={{ height: 84 * k, gridTemplateColumns: `minmax(0, 1fr) clamp(${90 * k}px, 100% - 13.5rem, ${110 * k}px) minmax(0, 1fr)` }} className="grid items-center rounded-t-[28px] bg-surface pb-[env(safe-area-inset-bottom)] shadow-nav box-content">
@@ -55,10 +57,10 @@ function BottomBar() {
           Pronòstic
         </NavLink>
         <div />
-        <NavLink to="/diari" className={tab}>
+        <Link to="/diari" aria-current={inDiary ? 'page' : undefined} className={tab({ isActive: inDiary })}>
           <CalendarCheck size={icon} strokeWidth={2} aria-hidden="true" />
           Diari
-        </NavLink>
+        </Link>
       </div>
       <RadialMenu />
       {/* Llegeix en veu alta (si està activat): a sobre de la barra, a la dreta. */}
@@ -87,11 +89,11 @@ export function Layout() {
             <header ref={setHeader} className={`sticky top-0 z-30 flex shrink-0 items-center justify-between gap-x-2.5 gap-y-2 bg-bg px-5 pt-[calc(env(safe-area-inset-top)+20px)] ${stacked ? 'flex-wrap pb-2' : 'h-[calc(88px+env(safe-area-inset-top))]'}`}>
               {/* Ajustos: si ja hi ets, el mateix botó en surt (torna on eres). */}
               {inSettings ? (
-                <button onClick={() => (loc.key !== 'default' ? nav(-1) : nav('/'))} aria-label="Tanca la configuració" className={`${HEADER_BTN} !bg-ink !text-surface`}>
+                <button onClick={() => (loc.key !== 'default' ? nav(-1) : nav('/'))} aria-label="Tanca els ajustos" className={`${HEADER_BTN} !bg-ink !text-surface`}>
                   <SlidersHorizontal size={Math.round(22 * k)} strokeWidth={2} aria-hidden="true" />
                 </button>
               ) : (
-                <Link to="/ajustos" aria-label="Configuració" className={HEADER_BTN}>
+                <Link to="/ajustos" aria-label="Ajustos" className={HEADER_BTN}>
                   <SlidersHorizontal size={Math.round(22 * k)} strokeWidth={2} aria-hidden="true" />
                 </Link>
               )}

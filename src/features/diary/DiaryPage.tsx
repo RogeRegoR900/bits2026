@@ -1,9 +1,8 @@
 import { StatTile } from '../../ui/kit'
-import { BadgeCheck, ChevronLeft, ChevronRight, Wallet } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Coins } from 'lucide-react'
 import { AnimatePresence, motion, type PanInfo } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { HeaderCenter } from '../../app/HeaderSlot'
 import { eur } from '../../core/costs/categories'
 import { localDay } from '../../core/diary/day'
 import { useStreak } from '../../core/diary/useDiary'
@@ -12,7 +11,11 @@ import { useSavedDay } from '../../ui/savedDay'
 import { useCalm } from '../../ui/useCalm'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
 import { DayView } from './DayView'
-import { addMonths, monthKey, useForecastCheck, useMonth, type DayTone, type MonthDay } from './data'
+import { DiaryTabs } from './DiaryTabs'
+import { addMonths, monthKey, useMonth, type DayTone, type MonthDay } from './data'
+import { GLIDE, TAP_ROUND } from '../../ui/motion'
+
+let autoOpened = false
 
 const WEEKDAYS = ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg']
 const SLIDE = {
@@ -45,7 +48,7 @@ function DayCell({ d, today, onOpen }: { d: MonthDay; today: string; onOpen: () 
   const label = `${n}${isToday ? ', avui' : ''}${fill ? `, ${fill.label}` : ''}${d.episode ? ', amb episodi' : ''}`
   return (
     <motion.button
-      whileTap={{ scale: 0.88 }}
+      whileTap={TAP_ROUND}
       animate={flash ? { scale: [1, 1, 1.25, 0.94, 1] } : { scale: 1 }}
       transition={flash ? { duration: 1.1, times: [0, 0.45, 0.65, 0.82, 1] } : undefined}
       onClick={onOpen}
@@ -113,7 +116,7 @@ function Calendar({ month, onMonth, onOpen }: { month: string; onMonth: (m: stri
           initial="enter"
           animate="center"
           exit="exit"
-          transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+          transition={GLIDE}
           drag="x"
           dragSnapToOrigin
           dragElastic={0.25}
@@ -140,7 +143,6 @@ export function DiaryPage() {
   const openDay = dia && DAY_RE.test(dia) ? dia : null
   const [month, setMonth] = useState(() => monthKey(openDay ?? today))
   const streak = useStreak()
-  const check = useForecastCheck()
   const data = useMonth(month)
   
   const open = (d: string) => {
@@ -150,21 +152,19 @@ export function DiaryPage() {
   const close = () => setParams({})
 
   // Si avui encara no has respost, el diari s'obre directament al dia d'avui.
-  // Només un cop per visita: en tornar al calendari t'hi quedes.
-  const autoOpened = useRef(false)
+  // Només un cop per sessió: en tornar al calendari, o de Costos, t'hi quedes.
   useEffect(() => {
-    if (!streak || autoOpened.current) return
-    autoOpened.current = true
+    if (!streak || autoOpened) return
+    autoOpened = true
     if (!openDay && !streak.loggedToday) setParams({ dia: today }, { replace: true })
   }, [streak, openDay, today, setParams])
 
   if (openDay) {
-    const p = check?.days.get(openDay)
     return (
       <div className="pt-3.5">
         <LongSymptomAlert />
         <div className="mt-3.5">
-          <DayView date={openDay} prediction={p} onBack={close} onDay={open} />
+          <DayView date={openDay} onBack={close} onDay={open} />
         </div>
       </div>
     )
@@ -172,21 +172,14 @@ export function DiaryPage() {
 
   return (
     <div className="space-y-4 pt-3.5">
-      <HeaderCenter>
-        <h1 className="text-title">Diari</h1>
-      </HeaderCenter>
+      <DiaryTabs at="diari" />
       <LongSymptomAlert />
 
       <Calendar month={month} onMonth={setMonth} onOpen={open} />
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <StatTile icon={<Flame lit={!!streak?.loggedToday} size={22} />} value={streak?.count ?? '–'} label="dies seguits" />
-        <StatTile
-          icon={BadgeCheck}
-          value={check?.accuracy !== undefined ? `${check.accuracy} %` : '–'}
-          label="encert"
-        />
-        <StatTile icon={Wallet} value={data ? eur(data.spent) : '–'} label="despeses" to="/costos" />
+        <StatTile icon={Coins} value={data ? eur(data.spent) : '–'} label="despeses" to="/costos" />
       </div>
     </div>
   )

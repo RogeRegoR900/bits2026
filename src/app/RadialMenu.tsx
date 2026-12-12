@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTargetScale } from '../core/prefs/prefs'
 import { inertOutside } from '../ui/useModal'
 import { useQuick } from './QuickContext'
+import { TAP_ROUND } from '../ui/motion'
 
 type Key = 'estic' | 'episodi' | 'despesa'
 
@@ -85,9 +86,9 @@ export function RadialMenu() {
           aria-label={open ? 'Tanca' : 'Afegeix'}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          whileTap={{ scale: 0.92 }}
+          whileTap={TAP_ROUND}
           style={{ width: 70 * k, height: 70 * k }}
-          className="relative grid place-items-center rounded-full bg-primary text-white shadow-[0_8px_20px_rgb(47_122_79/0.35)]"
+          className="relative grid place-items-center rounded-full bg-primary text-surface shadow-lift"
         >
           <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ type: 'spring', stiffness: 320, damping: 20 }} className="grid">
             <Plus size={Math.round(28 * k)} strokeWidth={2.6} aria-hidden="true" />
@@ -117,7 +118,7 @@ export function RadialMenu() {
                     opacity: { duration: 0.18, delay },
                   }}
                 >
-                  <span className="grid place-items-center rounded-full shadow-[0_6px_16px_rgb(0_0_0/0.18)]" style={{ width: 60 * k, height: 60 * k, background: it.bg, color: it.fg }}>
+                  <span className="grid place-items-center rounded-full shadow-lift" style={{ width: 60 * k, height: 60 * k, background: it.bg, color: it.fg }}>
                     <Icon size={Math.round(28 * k)} strokeWidth={2.2} aria-hidden="true" />
                   </span>
                   {it.label}

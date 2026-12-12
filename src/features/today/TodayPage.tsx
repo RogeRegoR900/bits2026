@@ -12,7 +12,7 @@ import { factorByKey, symptomByKey, type SymptomKey } from '../../core/catalog'
 import { db, type WeatherHour } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { usePrefs } from '../../core/prefs/prefs'
-import { addDays, bandOf, contributionsAt, energyAt, energyCurve, marginAt, nowcast, wellbeing, type EpisodePattern, type Nowcast, type Prediction } from '../../core/predictor'
+import { addDays, bandOf, contributionsAt, energyAt, energyCurve, fatigueScore, marginAt, nowcast, wellbeing, type EpisodePattern, type Nowcast, type Prediction } from '../../core/predictor'
 import type { OpenWeights } from '../../core/predictor/types'
 import { BAND_COLOR, Gauge } from '../../ui/Gauge'
 import { Leaves } from '../../ui/Leaves'
@@ -27,6 +27,10 @@ import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
 import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, dayOf, explainFactor, longDate, topFactors, type ShownFactor } from './forecast'
 import { useLayers } from './layers'
+import { GLIDE, TAP } from '../../ui/motion'
+import { HeaderTabs } from '../../ui/HeaderTabs'
+import { dayScore } from '../diary/data'
+import { episodesOnDay } from '../../core/diary/summary'
 
 type View = 'avui' | 'dema' | 'setmana'
 const TABS: { key: View; label: string }[] = [
@@ -35,12 +39,14 @@ const TABS: { key: View; label: string }[] = [
   { key: 'setmana', label: 'Setmana' },
 ]
 
-function useNow() {
+/** L'hora, cada minut i també quan s'anota alguna cosa (`logged`): si no, el registre nou quedaria «al futur». */
+function useNow(logged: number) {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60_000)
     return () => clearInterval(t)
-  }, [])
+  }, [logged])
+  useEffect(() => setNow(new Date()), [logged])
   return now
 }
 
@@ -357,7 +363,7 @@ function usePast(date: string) {
   const eps = useLiveQuery(() => db.episodes.where('start').startsWith(date).toArray(), [date]) ?? []
   const checks: Point[] = entries
     .filter((e) => e.kind === 'fatigue' && !e.retro)
-    .map((e) => ({ hour: Number(e.at.slice(11, 13)) + Number(e.at.slice(14, 16)) / 60, energy: 1 - e.value / 10 }))
+    .map((e) => ({ hour: Number(e.at.slice(11, 13)) + Number(e.at.slice(14, 16)) / 60, energy: fatigueScore(e.value) / 100 }))
   const episodes: Mark[] = eps.map((e) => ({
     id: e.id!,
     hour: Number(e.start.slice(11, 13)) + Number(e.start.slice(14, 16)) / 60,
@@ -367,16 +373,16 @@ function usePast(date: string) {
   return { checks, episodes, eps }
 }
 
-function DayView({ date, prediction, weights, pattern, isToday, showDate, onScore, enter = 1 }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; isToday: boolean; showDate: boolean; onScore: Score; /** D'on entra: 1 des de la dreta (endavant), -1 des de l'esquerra. */ enter?: number }) {
+function DayView({ date, prediction, weights, pattern, isToday, showDate, onScore, enter = 1 }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; isToday: boolean; showDate: boolean; onScore: Score; /** D’on entra: 1 des de la dreta (endavant), -1 des de l’esquerra. */ enter?: number }) {
   const { hours, curve: forecast, win, factors } = useDay(date, prediction)
   const { wearable } = usePrefs()
   const [layers, toggle] = useLayers()
   const [info, setInfo] = useState<Parameters<typeof InfoSheet>[0]['info']>(null)
   const [picked, setPicked] = useState<{ f: ShownFactor; points?: number } | null>(null)
-  const now = useNow()
+  const { checks, episodes, eps } = usePast(date)
+  const now = useNow(checks.length + eps.length)
   const h = now.getHours() + now.getMinutes() / 60
   const nowHour = isToday && h >= 6 ? h : undefined
-  const { checks, episodes, eps } = usePast(date)
   // Avui, la previsió es corregeix amb el que ja ha passat (episodis, «Com estic» i el teu patró).
   const live = useMemo(() => (isToday ? nowcast(forecast, date, eps, checks, pattern, nowHour) : null), [isToday, forecast, date, eps, checks, pattern, nowHour])
   const curve = live?.curve ?? forecast
@@ -429,7 +435,7 @@ const factorKeyOf = (k: string) =>
  */
 const MONTH_SHORT = ['gen.', 'febr.', 'març', 'abr.', 'maig', 'juny', 'jul.', 'ag.', 'set.', 'oct.', 'nov.', 'des.']
 
-function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; onOpen: (date: string) => void; onScore: Score }) {
+function WeekView({ week, pattern, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; pattern: EpisodePattern; onOpen: (date: string) => void; onScore: Score }) {
   const nav = useNavigate()
   const today = localDay()
   const thisMonday = addDays(today, -((dayOf(today).getDay() + 6) % 7))
@@ -449,13 +455,19 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const weather = useLiveQuery(() => db.weather.where('hour').between(monday, addDays(monday, 8)).toArray(), [monday]) ?? NO_HOURS
   const checkins = useLiveQuery(() => db.checkins.where('date').between(monday, sunday, true, true).toArray(), [monday, sunday]) ?? []
+  const allEps = useLiveQuery(() => db.episodes.toArray(), []) ?? []
+  const { checks, eps: todayEps } = usePast(today)
+  const clockNow = useNow(checks.length + todayEps.length)
+  const nowHour = clockNow.getHours() + clockNow.getMinutes() / 60
   const rows = days.map((date) => {
     const pred = week.find((w) => w.date === date)?.prediction
     const past = date < today
     const hours = weather.filter((h) => h.hour.startsWith(date))
-    const score = pred ? wellbeing(energyCurve(pred.risk, hours, 6, 24)) : undefined
+    const base = pred && energyCurve(pred.risk, hours, 6, 24)
+    // Avui, la mateixa corba corregida que es veu a «Avui».
+    const score = base && wellbeing(date === today ? nowcast(base, date, todayEps, checks, pattern, nowHour >= 6 ? nowHour : undefined).curve : base)
     const real = checkins.find((c) => c.date === date)
-    const pastScore = real ? Math.round(100 - real.fatigue * 8) : undefined
+    const pastScore = real ? dayScore(real, episodesOnDay(date, allEps, today)) : undefined
     const ahead = Math.max(0, (Date.parse(date) - Date.parse(today)) / 86_400_000)
     const m = pred ? Math.round(marginAt(pred.confidence, ahead * 24) * 100) : 0
     const top = pred ? [...pred.factors].sort((a, b) => b.impact - a.impact)[0] : undefined
@@ -490,7 +502,7 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
         initial={{ x: dir > 0 ? '100%' : '-100%', opacity: 0.4 }}
         animate={{ x: 0, opacity: 1 }}
         exit={{ x: dir > 0 ? '-100%' : '100%', opacity: 0.4 }}
-        transition={{ type: 'spring', stiffness: 380, damping: 38 }}
+        transition={GLIDE}
         drag="x"
         dragConstraints={{ left: 0, right: 0 }}
         dragElastic={0.25}
@@ -509,7 +521,7 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
             <motion.button
               key={r.date}
               onClick={() => (r.past ? nav(`/diari?dia=${r.date}`) : onOpen(r.date))}
-              whileTap={{ scale: 0.95 }}
+              whileTap={TAP}
               aria-label={`${longDate(r.date)}. ${r.past ? 'Passat' : 'Previst'}: ${r.score ?? 'sense dades'}. Obre`}
               className="flex flex-col items-center gap-1.5"
             >
@@ -592,7 +604,7 @@ function WeekRecap({ title, monday, today, rows }: { title: string; monday: stri
         {title}
       </h2>
       <div className="grid grid-cols-2 gap-2">
-        <StatTile icon={CalendarCheck} value={`${thisW.length}/${rows.filter((r) => r.date <= today).length}`} label="dies registrats" />
+        <StatTile icon={CalendarCheck} value={`${thisW.length}/${rows.filter((r) => r.date <= today).length}`} label="dies anotats" />
         <StatTile icon={Trophy} value={best ? WEEKDAY_LONG[dayOf(best.date).getDay()] : '–'} label="el teu millor dia" />
         <StatTile icon={Moon} value={`${fmt(sleep)} h`} label="son de mitjana" corner={prevW.length ? delta(sleep - sleepPrev, 'h', true) : null} />
         <StatTile icon={Tired} value={`${fmt(fatigue)}`} label="fatiga de mitjana" corner={prevW.length ? delta(fatigue - fatiguePrev, '', false) : null} />
@@ -600,22 +612,6 @@ function WeekRecap({ title, monday, today, rows }: { title: string; monday: stri
         <StatTile icon={Coins} value={eur(spent)} label="gastats" to="/costos" />
       </div>
     </section>
-  )
-}
-
-function PeriodTabs({ view, onPick }: { view: View; onPick: (v: View) => void }) {
-  return (
-    <div role="tablist" aria-label="Període" className="flex gap-0.5 rounded-card bg-track p-1">
-      {TABS.map((t) => {
-        const on = t.key === view
-        return (
-          <button key={t.key} role="tab" aria-selected={on} onClick={() => onPick(t.key)} className={`relative min-h-10 rounded-card px-3 text-caption font-bold ${on ? 'text-ink' : 'text-muted'}`}>
-            {on && <motion.span layoutId="period-pill" className="absolute inset-0 rounded-card bg-surface shadow-[0_1px_3px_rgb(20_48_31/0.12)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
-            <span className="relative">{t.label}</span>
-          </button>
-        )
-      })}
-    </div>
   )
 }
 
@@ -640,7 +636,7 @@ export function TodayPage() {
 
   const header = (
     <HeaderCenter>
-      <PeriodTabs view={view} onPick={pick} />
+      <HeaderTabs label="Període" tabs={TABS} value={view} onPick={pick} />
     </HeaderCenter>
   )
   if (!p) return header
@@ -652,7 +648,7 @@ export function TodayPage() {
         <div className="space-y-4 pt-3.5">
           <h1 className="text-headline leading-tight">Encara no et coneixem</h1>
           <p className="text-muted">Anota com estàs uns quants dies i aquí veuràs com et trobaràs.</p>
-          <Link className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 font-bold text-white" to="/diari">
+          <Link className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 font-bold text-surface" to="/diari">
             Obre el diari
           </Link>
         </div>
@@ -665,7 +661,7 @@ export function TodayPage() {
   const weekShown = view === 'setmana' && !opened
   const content =
     view === 'setmana' && !opened ? (
-      <WeekView key="week" week={p.week} onOpen={(d) => { setEnter(1); setDay(d) }} onScore={setScore} />
+      <WeekView key="week" week={p.week} pattern={p.pattern} onOpen={(d) => { setEnter(1); setDay(d) }} onScore={setScore} />
     ) : opened ? (
       <DayView key={opened.date} date={opened.date} prediction={opened.prediction} weights={weights} pattern={p.pattern} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} enter={enter} />
     ) : view === 'dema' ? (

@@ -8,7 +8,6 @@ import { setRegistration } from './core/pwa/update'
 import { Layout } from './app/Layout'
 import { TodayPage } from './features/today/TodayPage'
 import { DiaryPage } from './features/diary/DiaryPage'
-import { PredictionPage } from './features/prediction/PredictionPage'
 import { CostsPage } from './features/costs/CostsPage'
 import { ReportPage } from './features/report/ReportPage'
 import { SettingsPage } from './features/settings/SettingsPage'
@@ -27,7 +26,7 @@ const router = createBrowserRouter([
       { path: '/', element: <TodayPage /> },
       { path: '/diari', element: <DiaryPage /> },
       { path: '/registre', element: <Navigate to="/diari" replace /> },
-      { path: '/prediccio', element: <PredictionPage /> },
+      { path: '/prediccio', element: <Navigate to="/" replace /> },
       { path: '/costos', element: <CostsPage /> },
       { path: '/ajustos', element: <SettingsPage /> },
     ],

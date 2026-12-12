@@ -75,7 +75,7 @@ function WeeksChart({ weeks }: { weeks: WeekBar[] }) {
   const y = (v: number) => H - bottom - (Math.min(7, v) / 7) * (H - bottom - top)
   const now = weeks.findIndex((w) => w.future)
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Dies durs per setmana">
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Dies difícils per setmana">
       {[0, 2, 4, 6].map((v) => (
         <g key={v}>
           <line x1={left} x2={W} y1={y(v)} y2={y(v)} stroke="#d9e5dc" strokeWidth="1" />
@@ -185,7 +185,7 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
           <dd>
             {dayYear(r.since)} – {dayYear(r.today)}
           </dd>
-          <dt>Dies apuntats</dt>
+          <dt>Dies anotats</dt>
           <dd>
             {r.logged} de {r.periodDays}
           </dd>
@@ -197,7 +197,7 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
         <div className="stats">
           <div className="stat">
             <b>{pct(r.badDays, r.logged)} %</b>
-            <span>dies durs ({r.badDays} dies)</span>
+            <span>dies difícils ({r.badDays} dies)</span>
           </div>
           <div className="stat">
             <b>{r.relapses.length}</b>
@@ -213,25 +213,25 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
           </div>
         </div>
         {r.logged === 0 ? (
-          <p>Encara no hi ha dies apuntats en aquest període.</p>
+          <p>Encara no hi ha dies anotats en aquest període.</p>
         ) : (
           <ul>
             <li>
-              De cada 10 dies apuntats, <b>{Math.round((r.badDays / r.logged) * 10)}</b> han estat durs.
+              De cada 10 dies anotats, <b>{Math.round((r.badDays / r.logged) * 10)}</b> han estat difícils.
             </li>
             {before.logged >= 14 && recent.logged >= 14 && (
               <li>
-                La segona meitat del període ha anat <b>{trend <= -5 ? 'millor' : trend >= 5 ? 'pitjor' : 'igual'}</b> que la primera ({pct(recent.bad, recent.logged)} % de dies durs, abans {pct(before.bad, before.logged)} %).
+                La segona meitat del període ha anat <b>{trend <= -5 ? 'millor' : trend >= 5 ? 'pitjor' : 'igual'}</b> que la primera ({pct(recent.bad, recent.logged)} % de dies difícils, abans {pct(before.bad, before.logged)} %).
               </li>
             )}
             {worst && worst.bad > 0 && r.months.filter((m) => m.logged).length > 1 && (
               <li>
-                El mes més difícil ha estat <b>{monthName(worst.month)}</b>, amb {worst.bad} dies durs.
+                El mes més difícil ha estat <b>{monthName(worst.month)}</b>, amb {worst.bad} dies difícils.
               </li>
             )}
             {top && (
               <li>
-                El que més coincideix amb els dies durs és <b>{featureLabel(top.key).toLowerCase()}</b> ({situation(top)}): {pct(top.rate, 1)} % de dies durs, quan de costum són el {pct(top.base, 1)} %.
+                El que més coincideix amb els dies difícils és <b>{featureLabel(top.key).toLowerCase()}</b> ({situation(top)}): {pct(top.rate, 1)} % de dies difícils, quan de costum són el {pct(top.base, 1)} %.
               </li>
             )}
             {hardWeeks[0] && (
@@ -246,15 +246,15 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
             <b>Per comentar amb l’equip clínic:</b> hi ha hagut {long.length === 1 ? 'un símptoma' : `${long.length} símptomes`} de més de 24 hores o possibles brots (detall a l’apartat d’episodis).
           </p>
         )}
-        <p className="note">Un «dia dur» és un dia amb fatiga de 7 sobre 10 o més, o amb un episodi d’intensitat 3 sobre 5 o més.</p>
+        <p className="note">Un «dia difícil» és un dia amb fatiga de 7 sobre 10 o més, o amb un episodi d’intensitat 3 sobre 5 o més.</p>
       </section>
 
       <section className="keep">
         <h2>{next.length ? 'Com ha anat i què ve' : 'Com ha anat'}</h2>
-        <p className="lead">Dies durs de cada setmana (de 0 a 7).{next.length > 0 && ' A la dreta de la línia, els que s’esperen.'}</p>
+        <p className="lead">Dies difícils de cada setmana (de 0 a 7).{next.length > 0 && ' A la dreta de la línia, els que s’esperen.'}</p>
         <WeeksChart weeks={r.weeks} />
         <div className="legend">
-          <span><i style={{ background: '#3e5c4b' }} />Dies durs viscuts</span>
+          <span><i style={{ background: '#3e5c4b' }} />Dies difícils viscuts</span>
           <span><i style={{ background: '#b3261e' }} />Setmana amb possible brot</span>
           {next.length > 0 && (
             <>
@@ -265,7 +265,7 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
         </div>
         {hardWeeks.length > 0 && (
           <p className="note">
-            Setmanes amb més risc: {hardWeeks.map((w) => `la del ${day(w.start)} (${n1(w.value)} dies durs esperats)`).join(', ')}.
+            Setmanes amb més risc: {hardWeeks.map((w) => `la del ${day(w.start)} (${n1(w.value)} dies difícils esperats)`).join(', ')}.
           </p>
         )}
       </section>
@@ -276,8 +276,8 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
           <thead>
             <tr>
               <th>Mes</th>
-              <th className="r">Dies apuntats</th>
-              <th className="r">Dies durs</th>
+              <th className="r">Dies anotats</th>
+              <th className="r">Dies difícils</th>
               <th className="r">Fatiga mitjana (0–10)</th>
               <th className="r">Son mitjà</th>
               <th className="r">Episodis</th>
@@ -302,13 +302,13 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
 
       {r.badDays > 0 && r.badDays < r.logged && (
         <section className="keep">
-          <h2>Com són els meus dies durs</h2>
-          <p className="lead">Mitjana dels dies durs comparada amb la resta de dies.</p>
+          <h2>Com són els meus dies difícils</h2>
+          <p className="lead">Mitjana dels dies difícils comparada amb la resta de dies.</p>
           <table>
             <thead>
               <tr>
                 <th>Què</th>
-                <th className="r">Dies durs</th>
+                <th className="r">Dies difícils</th>
                 <th className="r">Altres dies</th>
               </tr>
             </thead>
@@ -327,14 +327,14 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
 
       {r.triggers.length > 0 && (
         <section className="keep">
-          <h2>Situacions que coincideixen amb dies durs</h2>
-          <p className="lead">«×2» vol dir el doble de dies durs que de costum. Són coincidències, no una causa segura.</p>
+          <h2>Situacions que coincideixen amb dies difícils</h2>
+          <p className="lead">«×2» vol dir el doble de dies difícils que de costum. Són coincidències, no una causa segura.</p>
           <table>
             <thead>
               <tr>
                 <th>Factor</th>
                 <th>Situació</th>
-                <th className="r">Dies durs</th>
+                <th className="r">Dies difícils</th>
                 <th className="r">De costum</th>
                 <th className="r">Vegades més</th>
               </tr>
@@ -385,12 +385,12 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
           </tbody>
         </table>
         {minor.length > 0 && <p className="note">Gairebé no m’influeixen: {minor.map((k) => featureLabel(k).toLowerCase()).join(', ')}.</p>}
-        <p className="note">Pesos d’una regressió logística sobre variables estandarditzades; els de la majoria surten de la literatura. Els meus es calculen només amb els dies d’aquest període: com més dies apuntats, més s’ajusten a la persona.</p>
+        <p className="note">Pesos d’una regressió logística sobre variables estandarditzades; els de la majoria surten de la literatura. Els meus es calculen només amb els dies d’aquest període: com més dies anotats, més s’ajusten a la persona.</p>
       </section>
 
       <section>
         <h2>Episodis de símptomes</h2>
-        {r.episodes.length === 0 && <p>No s’ha apuntat cap episodi en aquest període.</p>}
+        {r.episodes.length === 0 && <p>No s’ha anotat cap episodi en aquest període.</p>}
         {long.length > 0 && (
           <div className="keep">
             <h3>Possibles brots i símptomes de més de 24 hores</h3>
@@ -515,7 +515,7 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
           <div />
           <div />
         </div>
-        <p className="note">Informe generat el {dayYear(r.generated)} amb les dades apuntades per la persona i el temps de la seva zona. La previsió estima dies de fatiga i pseudobrots, no brots reals: si un símptoma dura més de 24 hores, cal avisar l’equip clínic.</p>
+        <p className="note">Informe generat el {dayYear(r.generated)} amb les dades anotades per la persona i el temps de la seva zona. La previsió estima dies de fatiga i pseudobrots, no brots reals: si un símptoma dura més de 24 hores, cal avisar l’equip clínic.</p>
       </section>
     </article>
   )

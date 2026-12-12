@@ -26,6 +26,7 @@ import { Button } from '../../ui/kit'
 import { useModal } from '../../ui/useModal'
 import { detectBrowser, type Browser } from '../../core/pwa/platform'
 import { promptInstall, useInstall } from '../../core/pwa/useInstall'
+import { SHEET } from '../../ui/motion'
 
 /*
  * Instal·lar en un toc. Si el navegador té diàleg propi (Chrome, Edge, Samsung a Android i
@@ -53,7 +54,7 @@ interface Guide {
   lead?: string
 }
 
-const ADD_HOME: Step = { verb: 'Tria', icon: SquarePlus, text: "Afegeix a la pantalla d'inici", note: 'Si no el veus, baixa una mica la llista.' }
+const ADD_HOME: Step = { verb: 'Tria', icon: SquarePlus, text: "Afegeix a la pantalla d’inici", note: 'Si no el veus, baixa una mica la llista.' }
 const CONFIRM = (text: string): Step => ({ verb: 'Toca', text })
 
 const GUIDES: Record<Browser, Guide> = {
@@ -67,7 +68,7 @@ const GUIDES: Record<Browser, Guide> = {
   },
   'ios-chrome': {
     arrow: 'top-right',
-    steps: [{ verb: 'Toca', icon: Share, note: "És a la barra de l'adreça." }, ADD_HOME, CONFIRM('Afegeix')],
+    steps: [{ verb: 'Toca', icon: Share, note: "És a la barra de l’adreça." }, ADD_HOME, CONFIRM('Afegeix')],
   },
   'ios-firefox': {
     arrow: 'bottom-right',
@@ -79,11 +80,11 @@ const GUIDES: Record<Browser, Guide> = {
   },
   'android-chrome': {
     arrow: 'top-right',
-    steps: [{ verb: 'Toca', icon: EllipsisVertical }, { verb: 'Tria', icon: Download, text: "Instal·la l'aplicació", note: "O bé «Afegeix a la pantalla d'inici»." }, CONFIRM('Instal·la')],
+    steps: [{ verb: 'Toca', icon: EllipsisVertical }, { verb: 'Tria', icon: Download, text: "Instal·la l’aplicació", note: "O bé «Afegeix a la pantalla d’inici»." }, CONFIRM('Instal·la')],
   },
   'android-samsung': {
     arrow: 'bottom-right',
-    steps: [{ verb: 'Toca', icon: Menu }, { verb: 'Tria', icon: Plus, text: 'Afegeix la pàgina a' }, { verb: 'Tria', icon: House, text: "Pantalla d'inici" }],
+    steps: [{ verb: 'Toca', icon: Menu }, { verb: 'Tria', icon: Plus, text: 'Afegeix la pàgina a' }, { verb: 'Tria', icon: House, text: "Pantalla d’inici" }],
   },
   'android-firefox': {
     arrow: 'top-right',
@@ -95,11 +96,11 @@ const GUIDES: Record<Browser, Guide> = {
   },
   'desktop-chrome': {
     arrow: 'top-right',
-    steps: [{ verb: 'Toca', icon: MonitorDown, note: "Al final de la barra de l'adreça. O bé ⋮ → Desa i comparteix." }, CONFIRM('Instal·la')],
+    steps: [{ verb: 'Toca', icon: MonitorDown, note: "Al final de la barra de l’adreça. O bé ⋮ → Desa i comparteix." }, CONFIRM('Instal·la')],
   },
   'desktop-edge': {
     arrow: 'top-right',
-    steps: [{ verb: 'Toca', icon: AppWindow, note: "Al final de la barra de l'adreça. O bé ⋯ → Aplicacions." }, CONFIRM('Instal·la')],
+    steps: [{ verb: 'Toca', icon: AppWindow, note: "Al final de la barra de l’adreça. O bé ⋯ → Aplicacions." }, CONFIRM('Instal·la')],
   },
   'desktop-safari': {
     arrow: 'top-left',
@@ -107,7 +108,7 @@ const GUIDES: Record<Browser, Guide> = {
   },
   'in-app': {
     arrow: 'top-right',
-    lead: "Des d'aquí no es pot instal·lar. Obre-la al navegador:",
+    lead: "Des d’aquí no es pot instal·lar. Obre-la al navegador:",
     steps: [{ verb: 'Toca', icon: EllipsisVertical, note: 'Pot ser ⋯ o ⋮' }, { verb: 'Tria', icon: ExternalLink, text: 'Obre al navegador' }],
     copyLink: true,
   },
@@ -161,7 +162,7 @@ export function InstallGuide({ open, onClose }: { open: boolean; onClose: () => 
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ type: 'spring', damping: 26, stiffness: 320 }}
+            transition={SHEET}
           >
             <div className="flex items-center gap-3">
               <img src="/favicon.svg" alt="" className="size-12 rounded-inner" />
@@ -176,7 +177,7 @@ export function InstallGuide({ open, onClose }: { open: boolean; onClose: () => 
               <ol className="mt-4 space-y-3">
                 {g.steps.map((s, i) => (
                   <li key={i} className="flex items-start gap-3">
-                    <span className="mt-3 grid size-7 shrink-0 place-items-center rounded-full bg-primary text-caption font-bold text-white" aria-hidden="true">
+                    <span className="mt-3 grid size-7 shrink-0 place-items-center rounded-full bg-primary text-caption font-bold text-surface" aria-hidden="true">
                       {i + 1}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -201,7 +202,7 @@ export function InstallGuide({ open, onClose }: { open: boolean; onClose: () => 
                     setCopied(true)
                   }}
                 >
-                  {copied ? 'Copiat' : "Copia l'enllaç"}
+                  {copied ? 'Copiat' : "Copia l’enllaç"}
                 </Button>
               )}
               <Button onClick={onClose}>Entesos</Button>
@@ -239,7 +240,7 @@ function PointingArrow({ at }: { at: Arrow }) {
   return (
     <motion.div
       aria-hidden="true"
-      className={`pointer-events-none fixed z-10 grid size-16 place-items-center rounded-full bg-primary text-white shadow-nav ring-4 ring-white/70 ${a.cls}`}
+      className={`pointer-events-none fixed z-10 grid size-16 place-items-center rounded-full bg-primary text-surface shadow-nav ring-4 ring-white/70 ${a.cls}`}
       initial={{ opacity: 0, scale: 0.5 }}
       animate={{ opacity: 1, scale: 1, ...a.move }}
       exit={{ opacity: 0 }}

@@ -121,7 +121,9 @@ export function nowcast(
     if (now !== undefined && c.hour > now) continue
     const r = c.energy - (energyAt(base, c.hour) + sum(c.hour))
     const t = c.hour
-    parts.push({ kind: 'check', at: t, delta: (h) => (h < t - STEP ? 0 : h < t ? r * (1 - (t - h) / STEP) : r * Math.exp(-(h - t) / CHECK_FADE)) })
+    // La corba té un punt cada quart d'hora: ja val tot al quart on cau, perquè el número d'ara sigui el que has dit.
+    const q = base[0].hour + Math.floor((t - base[0].hour) / STEP) * STEP
+    parts.push({ kind: 'check', at: t, delta: (h) => (h < q - STEP ? 0 : h < q ? r * (1 - (q - h) / STEP) : r * Math.exp(-Math.max(0, h - t) / CHECK_FADE)) })
   }
 
   const curve = hours.map((hour) => ({ hour, energy: Math.max(0.03, Math.min(0.97, energyAt(base, hour) + sum(hour))) }))

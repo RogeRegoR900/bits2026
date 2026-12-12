@@ -70,7 +70,7 @@ export function ContributeSheet({ open, onClose, waits, advanced }: { open: bool
             saveContribution(rows)
             setDone(true)
           }}
-          className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-white"
+          className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface"
         >
           <Scale size={22} strokeWidth={2.4} aria-hidden="true" />
           Hi estic d’acord, aporta-les

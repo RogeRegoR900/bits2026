@@ -2,6 +2,7 @@ import { Check, ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { GLIDE } from './motion'
 
 /*
  * Peces comunes de Clariana (12/12). Totes les pantalles les fan servir perquè l'app parli un
@@ -138,7 +139,7 @@ export function Dropdown<T extends string>({ icon, title, value, options, onChan
 }
 
 /** Control segmentat: columnes iguals, cadascuna amb icona i nom. Una sola manera de triar entre poques opcions. */
-export function Segmented<T extends string>({ value, options, onChange, label, cols }: { value: T; options: { key: T; label: string; icon?: ReactNode; font?: string }[]; onChange: (v: T) => void; label: string; cols?: number }) {
+export function Segmented<T extends string>({ value, options, onChange, label, cols, compact }: { value: T; options: { key: T; label: string; icon?: ReactNode; font?: string }[]; onChange: (v: T) => void; label: string; cols?: number; /** Una sola línia de 48 px, amb la icona al costat del nom. */ compact?: boolean }) {
   return (
     <div role="radiogroup" aria-label={label} className="grid gap-1 rounded-card bg-track p-1" style={{ gridTemplateColumns: `repeat(${cols ?? options.length}, minmax(0, 1fr))` }}>
       {options.map((o) => {
@@ -150,9 +151,9 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.key)}
-            className={`relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-[20px] px-1 text-caption font-bold ${on ? 'text-ink' : 'text-muted'}`}
+            className={`relative flex items-center justify-center rounded-seg px-1 text-caption font-bold ${compact ? 'min-h-12 gap-1.5' : 'min-h-16 flex-col gap-1'} ${on ? 'text-ink' : 'text-muted'}`}
           >
-            {on && <motion.span layoutId={`seg-${label}`} className="absolute inset-0 rounded-[20px] bg-surface shadow-soft" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+            {on && <motion.span layoutId={`seg-${label}`} className="absolute inset-0 rounded-seg bg-surface shadow-soft" transition={GLIDE} />}
             {o.icon && <span className="relative grid h-7 place-items-center">{o.icon}</span>}
             <span className="relative line-clamp-2 max-w-full text-center leading-tight [overflow-wrap:anywhere]" style={o.font ? { fontFamily: o.font } : undefined}>{o.label}</span>
           </button>
@@ -227,13 +228,13 @@ export function StatTile({ icon, value, label, corner, to }: { icon: LucideIcon 
 /** Botó principal (56 px, ple) i secundari (56 px, vora). */
 export function Button({ children, onClick, kind = 'primary', icon: Icon, disabled, type = 'button' }: { children: ReactNode; onClick?: () => void; kind?: 'primary' | 'secondary' | 'danger' | 'quiet'; icon?: LucideIcon; disabled?: boolean; type?: 'button' | 'submit' }) {
   const c = {
-    primary: 'bg-primary text-white',
+    primary: 'bg-primary text-surface',
     secondary: 'border-2 border-primary bg-surface text-primary',
-    danger: 'bg-danger text-white',
+    danger: 'bg-danger text-surface',
     quiet: 'bg-bg text-ink',
   }[kind]
   return (
-    <button type={type} disabled={disabled} onClick={onClick} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-full px-5 text-body font-bold disabled:opacity-40 ${c}`}>
+    <button type={type} disabled={disabled} onClick={onClick} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-full px-5 text-title font-bold disabled:border-transparent disabled:bg-track disabled:text-muted ${c}`}>
       {Icon && <Icon size={22} strokeWidth={2.4} aria-hidden="true" />}
       {children}
     </button>
