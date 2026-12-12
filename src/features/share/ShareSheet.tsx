@@ -15,7 +15,7 @@ import { linkUrl, type SharedLink, type ShareSpan, type ShareUntil } from '../..
 import { Gauge } from '../../ui/Gauge'
 import { Sheet } from '../../ui/Sheet'
 import { usePrediction } from '../prediction/usePrediction'
-import { STATUS, bestWindow, dayOf } from '../today/forecast'
+import { STATUS, dayOf } from '../today/forecast'
 import { buildLink, DEFAULT_SHARE, sendLink, type ShareOptions } from './createShare'
 import { curveOf, factorsOf, visibleDays } from './shared'
 
@@ -95,7 +95,6 @@ function Preview({ link }: { link: SharedLink }) {
   const now = new Date()
   const h = now.getHours() + now.getMinutes() / 60
   const nowHour = h >= 6 ? h : undefined
-  const win = bestWindow(curve)
   const W = 260
   const Hh = 70
   const x = (hr: number) => ((hr - 6) / 18) * W
@@ -119,7 +118,7 @@ function Preview({ link }: { link: SharedLink }) {
         </div>
         <svg viewBox={`0 0 ${W} ${Hh}`} className="h-[70px] min-w-0 flex-1" aria-hidden="true">
           <path d={`M0 ${Hh - 4}H${W}`} stroke="var(--color-line)" strokeWidth="2" />
-          <rect x={x(win.from)} y={2} width={x(win.to) - x(win.from)} height={Hh - 6} rx={6} fill="var(--color-good-soft)" />
+          <path d={`${path} L${W} ${Hh - 4} L0 ${Hh - 4} Z`} fill="var(--color-good-soft)" />
           <path d={path} fill="none" stroke="var(--color-curve)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="6 4" />
           {nowHour !== undefined && <path d={`M${x(nowHour)} 2V${Hh - 4}`} stroke="var(--color-ink)" strokeWidth="2" />}
         </svg>
@@ -211,7 +210,7 @@ function ShareBody({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       {link && <Preview link={{ ...link, n: prefs.name }} />}
 
       <Group icon={Eye} label="Què es veu">

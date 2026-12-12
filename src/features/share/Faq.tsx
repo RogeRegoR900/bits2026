@@ -49,7 +49,13 @@ function ChartHelp() {
         </svg>,
         'La línia és l’energia de cada hora. Com més amunt, més energia. Discontínua vol dir previsió.',
       )}
-      {row(<span className="h-7 w-9 rounded-md bg-good-soft" />, 'La franja verda és el millor moment del dia per quedar o trucar.')}
+      {row(
+        <svg viewBox="0 0 44 24" className="w-11">
+          <path d="M2 14 C10 4 18 4 24 12 S36 20 42 18 V24 H2 Z" fill="var(--color-good-soft)" />
+          <path d="M2 14 C10 4 18 4 24 12 S36 20 42 18" fill="none" stroke="var(--color-curve)" strokeWidth="2.5" />
+        </svg>,
+        'On la línia és més amunt és el millor moment per quedar o trucar.',
+      )}
       {row(<span className="h-7 w-[3px] rounded bg-ink" />, 'La ratlla fosca és ara mateix. Es mou sola.')}
       {row(
         <span className="grid size-7 place-items-center rounded-full bg-danger-soft text-danger">
@@ -97,7 +103,7 @@ const FAQ: Record<Condition, Item[]> = {
       a: (
         <List
           items={[
-            'Proposa plans al millor moment del dia, la franja verda.',
+            'Proposa plans quan la línia està més amunt: és el seu millor moment.',
             'Si fa calor, millor un lloc fresc o a l’ombra.',
             'Fes plans fàcils de canviar: si cal anul·lar, que no passi res.',
             'Pregunta abans d’ajudar: «Vols que t’hi ajudi?».',
@@ -145,7 +151,7 @@ const FAQ: Record<Condition, Item[]> = {
       a: (
         <List
           items={[
-            'Proposa plans al millor moment del dia, la franja verda.',
+            'Proposa plans quan la línia està més amunt: és el seu millor moment.',
             'Dona-li temps per parlar i no acabis les seves frases.',
             'Pregunta abans d’ajudar: «Vols que t’hi ajudi?».',
             'Fes plans fàcils de canviar: si cal anul·lar, que no passi res.',
