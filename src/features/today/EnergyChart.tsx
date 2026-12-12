@@ -795,6 +795,8 @@ function DayResult({ label, score }: { label: string; score: number }) {
 /** El dia sencer a pantalla completa i en horitzontal. Amb el mòbil dret, es gira sol: no cal tocar la rotació del mòbil. Les fitxes s'hi obren a dins. */
 function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) {
   const view = useOpenLandscape()
+  // La capçalera creix o s'encongeix amb la pantalla (mida base: un mòbil de 390 × 844), perquè no quedi petita al costat del gràfic.
+  const k = clamp(Math.min(view.h / 390, view.w / 844), 0.8, 1.6)
   const { now, curve, scrub = null, layers, onToggle, chips, result } = chart
   const wrap = useRef<HTMLDivElement>(null)
   const close = useRef<HTMLButtonElement>(null)
@@ -803,7 +805,8 @@ function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) 
     <div ref={wrap} role="dialog" aria-modal="true" aria-label="El dia sencer" className="fixed inset-0 z-40 touch-none overflow-hidden bg-bg">
       <div style={{ ...landscapeFrame(view), padding: `0 ${PAD}px` }}>
         {/* Com a la pantalla principal: l'arc amb el número al mig. L'hora, amb un toc, torna a ara. A l'esquerra, com anirà demà; a la dreta, les capes i, a sota, l'hora. */}
-        <div className="relative flex items-center justify-center" style={{ height: HEAD }}>
+        <div style={{ height: HEAD * k }}>
+        <div className="relative flex origin-top-left items-center justify-center" style={{ height: HEAD, width: (view.w - 2 * PAD) / k, transform: `scale(${k})` }}>
           <div className="shrink-0"><Gauge score={wellbeing(curve, scrub ?? now?.hour)} /></div>
           {result && (
             <div className="absolute left-0 right-[calc(50%+92px)] flex justify-center">
@@ -839,7 +842,8 @@ function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) 
             <X size={24} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>
-        <EnergyChart {...chart} onToggle={undefined} full={{ ...view, w: view.w - 2 * PAD, h: view.h - HEAD - 8 }} />
+        </div>
+        <EnergyChart {...chart} onToggle={undefined} full={{ ...view, w: view.w - 2 * PAD, h: view.h - HEAD * k - 8 }} />
       </div>
     </div>,
     document.body,
