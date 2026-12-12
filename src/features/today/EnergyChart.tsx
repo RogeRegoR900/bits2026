@@ -1,4 +1,4 @@
-import { CircleCheck, Plus, type LucideIcon } from 'lucide-react'
+import { CircleCheck, Plus, ZoomOut, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { factorByKey, WEATHER_FACTORS } from '../../core/catalog'
@@ -16,9 +16,9 @@ import { POP, TAP_ROUND } from '../../ui/motion'
 /* Geometria del gràfic. */
 const W = 350
 /** A dalt (fins a `TOP`) hi ha la franja dels registres: així no toquen mai la corba, encara que sigui a 100. */
-const H = 266
-const TOP = 88
-const BOT = 240
+const H = 244
+const TOP = 66
+const BOT = 218
 type Range = [number, number]
 const FULL: Range = [6, 24]
 const FULL_SPAN = FULL[1] - FULL[0]
@@ -401,7 +401,10 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   // les del mateix tipus que es trepitjarien fan una sola bola (la que més pesa) amb un «+» per veure la resta.
   const unit = width > 0 ? W / width : 0
   const r = 24 * targetScale * unit
-  const topLimit = 26 * unit // la pastilla de l'hora
+  // Franja de dalt, compartida pels registres i l'hora (la pastilla baixa just a sota si hi ha un registre a la mateixa hora).
+  const topLimit = 3 * unit
+  const laneMid = topLimit + r + 2
+  const laneBottom = topLimit + 2 * r + 4
   const bandAt = (h: number) => {
     if (layers.forecast && forecast && h >= from) return { hi: yOf(edge(h, 1)), lo: yOf(edge(h, -1)) }
     return { hi: ey(h) - 3, lo: ey(h) + 3 }
@@ -463,18 +466,26 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         const target =
           lane === 'weather' ? (ty(h) - r - 4 < TOP ? ty(h) + r + 4 : ty(h) - r - 4)
           : lane === 'personal' ? (above < TOP ? band.lo + r + 4 : above)
-          : topLimit + r + 2
+          : laneMid
         slots.push({ items: g, hour: h, target, x: 0, y: 0 })
       }
     }
     // Factors dins del gràfic (a prop de la franja o de la línia); registres a la seva franja de dalt.
     const place = chartPlacement(W, TOP - 6, BOT, line, occupied)
-    const placeRecord = chartPlacement(W, topLimit, TOP - 2, [], [])
+    // Ampliat, la cantonada de dalt a la dreta és del botó per tornar al dia sencer.
+    const placeRecord = chartPlacement(W, topLimit, laneBottom, [], zoomed ? [{ left: W - 2 * r - 8 * unit, right: W, top: topLimit, bottom: laneBottom }] : [])
     for (const sl of slots.sort((a, b) => a.items[0].rank - b.items[0].rank)) {
       const record = sl.items[0].lane === 'state' || sl.items[0].lane === 'episode'
-      Object.assign(sl, (record ? placeRecord : place)(hx(sl.hour), sl.target, r + 1, 2 * r))
+      // Els registres només es poden moure de costat (la franja és d'una fila): tenen més marge.
+      Object.assign(sl, record ? placeRecord(hx(sl.hour), sl.target, r + 1, 5 * r) : place(hx(sl.hour), sl.target, r + 1, 2 * r))
     }
   }
+  // L'hora (ara o la triada) viu a la franja de dalt; si hi ha un registre (o el botó del dia sencer) a la mateixa hora, baixa.
+  const markX = showScrub ? scrubX : nowX
+  const pillX = clamp(markX, 30, W - 30)
+  const pillHalf = 30 * unit
+  const pillBlocked = slots.some((sl) => (sl.items[0].lane === 'state' || sl.items[0].lane === 'episode') && Math.abs(sl.x - pillX) < r + pillHalf) || (zoomed && pillX + pillHalf > W - 2 * r - 8 * unit)
+  const pillY = pillBlocked ? laneBottom + 13 * unit : laneMid
   const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
   return (
@@ -491,7 +502,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           swallowClick.current = false
           ev.stopPropagation()
         }}
-        className={`relative aspect-[350/266] touch-pan-y select-none overflow-hidden rounded-card bg-surface ${zoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}
+        className={`relative aspect-[350/244] touch-pan-y select-none overflow-hidden rounded-card bg-surface ${zoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}
       >
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden="true">
           <defs>
@@ -524,13 +535,13 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
             )}
           </AnimatePresence>
 
-          {showNow && <path d={`M${nowX.toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
+          {showNow && <path d={`M${nowX.toFixed(1)} ${showScrub ? TOP - 10 : pillY}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
           {showNow && (
             <motion.circle cx={nowX} cy={ey(now!.hour)} r="7.5" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 400, damping: 18 }} />
           )}
           {showScrub && (
             <g aria-hidden="true">
-              <path d={`M${scrubX.toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-primary)" strokeWidth="2.5" />
+              <path d={`M${scrubX.toFixed(1)} ${pillY}V${BOT}`} stroke="var(--color-primary)" strokeWidth="2.5" />
               <circle cx={scrubX} cy={ey(scrub!)} r="8" fill="var(--color-primary)" stroke="var(--color-surface)" strokeWidth="3" />
             </g>
           )}
@@ -549,8 +560,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
 
         {showScrub && (
           <div
-            className="num pointer-events-none absolute top-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-micro text-surface"
-            style={{ left: pct(clamp(scrubX, 30, W - 30), W) }}
+            className="num pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-micro text-surface"
+            style={{ left: pct(pillX, W), top: pct(pillY, H), translate: '-50% -50%' }}
           >
             {hhmm(scrub!)}
           </div>
@@ -560,12 +571,20 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.35 }}
-            className="num pointer-events-none absolute top-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-micro text-surface"
-            style={{ left: pct(clamp(nowX, 30, W - 70), W) }}
+            className="num pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-micro text-surface"
+            style={{ left: pct(pillX, W), top: pct(pillY, H), translate: '-50% -50%' }}
           >
             {now!.text}
           </motion.div>
         )}
+
+        <AnimatePresence>
+          {zoomed && (
+            <motion.button key="reset" {...fade} onClick={() => setRange(FULL)} aria-label="Veure el dia sencer" className="absolute right-1.5 z-10 grid size-12 place-items-center rounded-full border-2 border-line bg-surface text-ink shadow-soft" style={{ top: pct(laneMid, H), translate: '0 -50%' }}>
+              <ZoomOut size={22} strokeWidth={2.4} aria-hidden="true" />
+            </motion.button>
+          )}
+        </AnimatePresence>
 
         {slots.map((sl) => {
           const b = sl.items[0]
@@ -600,7 +619,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
 
       {/* Capes: totes en una línia, mateixa amplada (icona a sobre, nom a sota). */}
       {/* Quatre iguals en una fila, amb la mateixa lletra (la que fa cabre «Temperatura»); amb text gran o mòbil estret, 2 × 2. */}
-      {onToggle && <div className="@container mt-2"><div ref={chipsRef} role="group" aria-label="Capes del gràfic" className="grid grid-cols-2 gap-1.5 @min-[19.5rem]:grid-cols-4">
+      {onToggle && <div className="@container mb-4 mt-2"><div ref={chipsRef} role="group" aria-label="Capes del gràfic" className="grid grid-cols-2 gap-1.5 @min-[19.5rem]:grid-cols-4">
         {shownLayers.map((l) => {
           const on = layers[l.key]
           const Icon = l.icon
@@ -617,15 +636,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           )
         })}
       </div></div>}
-      <div className="flex h-10 items-center justify-center">
-        <AnimatePresence mode="wait" initial={false}>
-          {zoomed && (
-            <motion.button key="reset" {...fade} onClick={() => setRange(FULL)} className="relative h-8 rounded-inner border-2 border-line bg-surface px-3.5 text-micro font-bold text-ink after:absolute after:-inset-2 after:content-['']">
-              Veure el dia sencer
-            </motion.button>
-          )}
-        </AnimatePresence>
-      </div>
 
       <Sheet open={!!listed} title={listed ? LANE_TITLE[listed[0].lane] : ''} onClose={() => setListed(null)}>
         <ul className="grid gap-2">
