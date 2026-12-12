@@ -52,7 +52,7 @@ L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure
 - **Dia/nit**: sense franges blaves. Una **franja fina fosca sota l'eix de les hores** marca la nit, amb una icona petita de **sol** a la sortida i de **lluna** a la posta. Capa activable com les altres.
 - **Setmana, dies passats**: apagats i ratllats; **en tocar-los s'obre la fitxa del Diari** d'aquell dia (línia del dia amb despeses).
 - **Ajustos en pestanyes**, cadascuna amb icona (vegeu «Ajustos, benvinguda i avisos»).
-- **Mode fosc**: sí, com a opció a Accessibilitat (per defecte, el del sistema). Mateixos colors d'estat, fons verd molt fosc.
+- **Mode fosc**: desactivat de moment (decisió del 12/12: no aporta res). Els tokens foscos queden a `src/index.css` per si es recupera.
 - **Benvinguda**: vegeu «Ajustos, benvinguda i avisos».
 
 - **Ajust de Roger (12/12, nit)**: fora la franja del **millor moment**; les **capes no van en un full**, sinó com a botons amb icona i nom **sempre visibles** sota el gràfic (Previsió, Registres, Factors, Temperatura, Dia i nit); l'**àrea sota la corba es pinta de verd**; fora l'etiqueta «+4° en 3 h»; a «Què m'afecta ara» cada fila porta el **nom del factor**.
@@ -75,7 +75,7 @@ L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure
   1. Icona, «Clariana», tres targetes (Com estaràs · Què t'afecta · Què et costa) i la promesa «Al teu mòbil, xifrat». Botons **Comença** i **Prova un perfil demo** (Marta, Jordi, Núria com a targetes grans; en tocar-ne una es genera un any de dades i s'entra a l'app).
   2. **«Què et va pitjor?»**: calor · fred · tots dos (+ «No ho sé»), que ajusta els pesos inicials del model (`prior.ts`), i EM o ELA.
   3. **On vius?**: cerca de ciutat (geocodificació d'Open-Meteo) o ubicació del mòbil arrodonida a 2 decimals; **rellotge** (Apple Health, Health Connect, Garmin, Fitbit; simulat); permís de meteo activat per defecte. Recerca i amics es decideixen a Ajustos.
-- **Ajustos**: 5 pestanyes només amb icona (control segmentat) i el nom a sota: **Accessibilitat** (mida del text Petita · Mitjana · Gran amb mostra, tema Automàtic · Clar · Fosc, contrast alt, botons grans, menys animacions) · **Perfil** (calor/fred, EM/ELA, ciutat, rellotge) · **Dades** (PIN, permisos amb historial, exportar per a recerca, esborrar-ho tot) · **Avisos** · **App** (instal·lar, perfils demo, QR, tornar a veure la benvinguda). Els avisos tenen pestanya pròpia perquè a Dades no hi cabien. L'URL recorda la pestanya (`/ajustos?tab=dades`).
+- **Ajustos**: 4 pestanyes només amb icona (control segmentat) i el nom a sota: **Accessibilitat** (mida del text Petita · Mitjana · Gran amb mostra, contrast alt, botons grans, menys animacions) · **Perfil** (calor/fred, EM/ELA, ciutat, rellotge) · **Dades** (PIN, permisos amb historial, exportar per a recerca, avisos, esborrar-ho tot) · **App** (instal·lar, perfils demo, QR, tornar a veure la benvinguda). L'URL recorda la pestanya (`/ajustos?tab=dades`).
 - Interruptors de debò (no caselles), i les mateixes peces per triar a la Benvinguda i a Ajustos (`welcome/pickers.tsx`).
 - **Botons grans**: fa créixer un 16 % totes les mides de Tailwind (`--spacing`).
 - **Avisos**: matí (millor moment), calor o canvi brusc d'aquí a 2 h, demà pot costar (benestar < 40), vespre «Com ha anat el dia?», ratxa i terminis dels ajuts. Cada un amb interruptor, exemple de com es veurà i «Prova-la» (avís real del sistema amb la icona de l'app). Hores de silenci (per defecte de 22 a 8 h). Com a molt un avís de cada tipus al dia.
