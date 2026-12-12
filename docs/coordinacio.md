@@ -60,3 +60,7 @@ Es va omplint a mesura que s'acaba cada bloc.
 **Sessió 1, fet:**
 
 - **Benvinguda, Ajustos i avisos** (Claude): benvinguda de 3 pantalles amb perfils demo (`src/features/welcome/`), Ajustos en 5 pestanyes amb interruptors (`src/features/settings/`), avisos amb «Prova-la» i rellotge intern (`src/core/notify/`), `src/ui/Switch.tsx`. Tocs fora de l'àrea: `src/main.tsx` (WelcomeGate i avisos dins de Gate), `vite.config.ts` + `public/notify-sw.js` (en tocar un avís s'obre l'app), una regla a `src/index.css` (botons grans). Pendent: Web Push amb l'app tancada (cal servidor).
+
+**Sessió 2, fet:**
+
+- **Compartir i informe** (`src/features/share/`, `src/core/share/`, `src/features/report/`): el botó de dalt a la dreta obre un full amb valors per defecte (només l'estat · avui · fins a mitjanit), vista prèvia en directe, nom opcional, QR i enllaços actius amb «Atura». L'enllaç (format v2, lz-string al `#`) porta corbes, caducitat i id. La pàgina `/compartit` reutilitza `EnergyChart` i el número (ara a `src/ui/Gauge.tsx`, també el fa servir `TodayPage`) i afegeix les preguntes freqüents per a EM i ELA. L'informe del metge és nou i imprimible. Pendent: `/compartit` passa per `Gate` (main.tsx); si l'amic té PIN propi a l'app, el demanarà.
