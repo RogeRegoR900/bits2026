@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import './index.css'
 // Abans de res: captura el diàleg d'instal·lació de Chrome, que només arriba un cop.
 import './core/pwa/useInstall'
+import { setRegistration } from './core/pwa/update'
 import { Layout } from './app/Layout'
 import { TodayPage } from './features/today/TodayPage'
 import { DiaryPage } from './features/diary/DiaryPage'
@@ -46,6 +47,7 @@ applyPrefs()
 registerSW({
   immediate: true,
   onRegisteredSW(_url, reg) {
+    setRegistration(reg)
     if (!reg) return
     const check = () => {
       if (navigator.onLine) reg.update()

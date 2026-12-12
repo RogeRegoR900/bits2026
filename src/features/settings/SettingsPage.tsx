@@ -34,6 +34,11 @@ import {
   UsersRound,
   Watch,
   type LucideIcon,
+  RefreshCw,
+  Check,
+  CloudOff,
+  LoaderCircle,
+  RotateCw,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -46,6 +51,8 @@ import { askPermission, EXAMPLES, forgetSent, permission, show, type NotifyKind 
 import { resetPrefs, setPrefs, usePrefs, type Prefs, type TextSize } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { useInstallAction } from '../install/InstallGuide'
+import { APP_BUILD, checkForUpdate, forceReload, type UpdateResult } from '../../core/pwa/update'
+import { detectBrowser } from '../../core/pwa/platform'
 import { downloadJson, researchExport } from '../../core/research/export'
 import { Button, Group, Row, Segmented } from '../../ui/kit'
 import { PinPad } from '../../ui/PinPad'
@@ -360,6 +367,7 @@ function AppTab() {
   const install = useInstallAction()
   const navigate = useNavigate()
   const [qr, setQr] = useState(false)
+  const [update, setUpdate] = useState(false)
   return (
     <>
       <Group title="Aquest mòbil">
@@ -368,6 +376,7 @@ function AppTab() {
         ) : (
           <Row icon={Download} title="Instal·la l'app" sub="Com una app més, i sense connexió" onClick={install.start} />
         )}
+        <Row icon={RefreshCw} title="Actualitza" sub={`Versió ${APP_BUILD}`} onClick={() => setUpdate(true)} />
         <Row icon={QrCode} title="Obre-la en un altre mòbil" sub={location.host} onClick={() => setQr(true)} />
         <Row
           icon={RotateCcw}
@@ -387,6 +396,7 @@ function AppTab() {
       </Group>
 
       {install.guide}
+      <UpdateSheet open={update} onClose={() => setUpdate(false)} />
 
       <Sheet open={qr} title="Escaneja-ho" onClose={() => setQr(false)}>
         <div className="mx-auto w-fit rounded-inner bg-white p-4">
@@ -435,5 +445,52 @@ export function SettingsPage() {
         </motion.div>
       </AnimatePresence>
     </div>
+  )
+}
+
+const UPDATE_LABEL: Record<UpdateResult | 'idle' | 'checking', string> = {
+  idle: 'Busca actualitzacions',
+  checking: 'Buscant…',
+  updating: 'Actualitzant…',
+  latest: "Ja tens l'última",
+  offline: 'Sense connexió',
+}
+
+function UpdateSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [state, setState] = useState<UpdateResult | 'idle' | 'checking'>('idle')
+  const ios = /^(ios|ipad)-/.test(detectBrowser())
+  const icon = { idle: RefreshCw, checking: LoaderCircle, updating: LoaderCircle, latest: Check, offline: CloudOff }[state]
+  return (
+    <Sheet open={open} title="Actualitza" onClose={onClose}>
+      <p className="text-caption text-muted">
+        Versió <span className="font-bold text-ink">{APP_BUILD}</span>. S'actualitza sola cada cop que l'obres.
+      </p>
+      <div className="mt-4 space-y-2">
+        <Button
+          icon={icon}
+          disabled={state === 'checking' || state === 'updating'}
+          onClick={async () => {
+            setState('checking')
+            setState(await checkForUpdate().catch(() => 'offline' as const))
+          }}
+        >
+          {UPDATE_LABEL[state]}
+        </Button>
+        <Button kind="quiet" icon={RotateCw} onClick={forceReload}>
+          Torna-la a baixar
+        </Button>
+        <p className="px-1 text-caption text-muted">Si alguna cosa no canvia. Les teves dades no es toquen.</p>
+      </div>
+
+      <h3 className="mt-6 text-title font-bold">Hi surt un nom antic?</h3>
+      {ios ? (
+        <>
+          <p className="mt-2 text-body text-muted">A l'iPhone el nom i la icona es queden com quan la vas afegir. Per canviar-los, esborra la icona, obre {location.host} a Safari i toca «Instal·la l'app».</p>
+          <p className="mt-2 rounded-inner bg-warn-soft px-3 py-2 text-caption font-bold text-warn">Esborrar la icona també esborra les dades guardades en aquesta app.</p>
+        </>
+      ) : (
+        <p className="mt-2 text-body text-muted">Chrome canvia el nom i la icona sol, en obrir l'app, com a molt un cop al dia. Si et pregunta si vols actualitzar-la, digues que sí.</p>
+      )}
+    </Sheet>
   )
 }
