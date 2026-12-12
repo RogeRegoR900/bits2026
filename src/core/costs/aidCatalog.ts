@@ -70,7 +70,6 @@ export const AID_CATALOG: AidInfo[] = [
     covers: ['cures', 'cuidador'],
     legalDays: 180,
     realDays: { days: 261, source: 'Observatori Estatal de la Dependència, 2026' },
-    typical: 290,
     docs: [DNI, TSI, INFORMES, EMPADRONAMENT, RENDA, BANC],
     url: 'https://tramits.gencat.cat/ca/tramits/tramits-temes/Reconeixement-de-la-situacio-de-dependencia',
   },
