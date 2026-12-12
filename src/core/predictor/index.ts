@@ -11,6 +11,7 @@ export { priorFor } from './prior'
 export { withSimilarDays } from './similar'
 export { episodePattern, episodeChance, type EpisodePattern } from './pattern'
 export { nowcast, type LivePart, type Nowcast } from './nowcast'
+export { ALERT_FROM, attackWindow, type AttackWindow } from './alert'
 export { HALF_LIFE_DAYS, expectedRisk } from './logistic'
 export { bandEdges, forecastFeatures, horizonMargin, learnHabits, learnHorizon, marginAt, type FeatureForecast, type Habits, type Horizon } from './uncertainty'
 

@@ -13,7 +13,7 @@ import { db, type WeatherHour } from '../../core/db'
 import { lastStateAt, markSkipped, shouldAsk } from '../../core/diary/ask'
 import { localDay } from '../../core/diary/day'
 import { usePrefs } from '../../core/prefs/prefs'
-import { addDays, bandEdges, bandOf, contributionsAt, energyAt, energyCurve, fatigueScore, horizonMargin, nowcast, wellbeing, type EpisodePattern, type Horizon, type Nowcast, type Prediction } from '../../core/predictor'
+import { addDays, attackWindow, bandEdges, bandOf, contributionsAt, energyAt, energyCurve, episodeChance, fatigueScore, horizonMargin, nowcast, wellbeing, type AttackWindow, type EpisodePattern, type Horizon, type Nowcast, type Prediction } from '../../core/predictor'
 import type { OpenWeights } from '../../core/predictor/types'
 import { BAND_COLOR, Gauge } from '../../ui/Gauge'
 import { Leaves } from '../../ui/Leaves'
@@ -29,7 +29,7 @@ import type { Episode } from '../../core/db'
 import { ShareButton } from '../share/ShareSheet'
 import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
-import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, chartFactors, dayOf, explainFactor, longDate, type ShownFactor } from './forecast'
+import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, chartFactors, dayOf, explainFactor, longDate, stateText, type ShownFactor } from './forecast'
 import { useLayers } from './layers'
 import { setConsent } from '../../core/privacy/consent'
 import { GLIDE, TAP } from '../../ui/motion'
@@ -122,14 +122,54 @@ const TONE: Record<Tone, string> = {
 }
 const TONE_OF_STATUS = { ok: 'good', warn: 'warn', risk: 'bad' } as const
 
-function Affects({ p, w, hour, when, hours, best, extra, showWeather, onPick }: { p: Prediction; w: OpenWeights; hour?: number; when: string; hours: WeatherHour[]; best: string; extra: Row[]; showWeather: boolean; onPick: (f: ShownFactor, points: number) => void }) {
+/** Cada factor del model explicat amb els punts d'una hora (calor, fred i humitat, amb el temps d'aquella hora). */
+function factorPoints(p: Prediction, w: OpenWeights, hours: WeatherHour[], best: string, hour?: number) {
   const at = hour !== undefined ? hours.find((h) => Number(h.hour.slice(11, 13)) === Math.round(hour) % 24) : undefined
   const slope = p.risk * (1 - p.risk) * 100 || 1
-  const model: Row[] = contributionsAt(p, w, at).map((c) => {
-    // L'etiqueta i el text segueixen el signe d'aquesta hora (punts positius = t'ajuda).
-    const f = explainFactor(p.factors.find((x) => x.key === c.key)!, hours, best, -c.points / slope)
-    return { key: c.key, icon: factorByKey[f.key].icon, label: f.label, points: c.points, tone: TONE_OF_STATUS[f.status], weather: WEATHER_FACTORS.has(f.key), onPick: () => onPick(f, c.points) }
-  })
+  // L'etiqueta i el text segueixen el signe d'aquesta hora (punts positius = t'ajuda).
+  return contributionsAt(p, w, at).map((c) => ({ key: c.key, points: c.points, f: explainFactor(p.factors.find((x) => x.key === c.key)!, hours, best, -c.points / slope) }))
+}
+
+/** L'estat en una frase, amb el perquè (els factors que més pesen ara o aquell dia). Toca-la per obrir el factor. */
+function StateNote({ text, onPick }: { text: ReturnType<typeof stateText>; onPick: (f: ShownFactor) => void }) {
+  const tone = TONE_VAR[text.band]
+  const Icon = text.lead ? factorByKey[text.lead.key].icon : CircleCheck
+  return (
+    <button onClick={() => text.lead && onPick(text.lead)} className="mt-3 flex w-full items-start gap-3 rounded-card p-4 text-left" style={{ background: tone.card }}>
+      <span className="grid size-12 shrink-0 place-items-center rounded-full" style={{ background: tone.bg, color: tone.fg }}>
+        <Icon size={24} strokeWidth={2.2} aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-title font-bold text-ink">{text.title}</span>
+        <span className="mt-1 block text-caption leading-snug text-ink">{text.body}</span>
+      </span>
+    </button>
+  )
+}
+
+/** Avís d'un dia que encara ha de venir: les hores on és més fàcil que vingui un episodi, i per què. */
+function AttackNote({ alert, lead }: { alert: AttackWindow; lead?: ShownFactor }) {
+  const pct = Math.round(alert.chance * 100)
+  const why = lead && lead.status !== 'ok' ? ` Hi pesa sobretot: ${lead.label.toLowerCase()}. ${lead.todo}` : ' Deixa marge a l’agenda en aquestes hores.'
+  return (
+    <section role="note" className="mt-3 flex items-start gap-3 rounded-card bg-warn-card p-4">
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-warn-soft text-warn">
+        <TriangleAlert size={24} strokeWidth={2.2} aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-title font-bold text-ink">
+          Compte de {alert.from} a {alert.to} h
+        </span>
+        <span className="mt-1 block text-caption leading-snug text-ink">
+          És quan és més fàcil que vingui un episodi ({pct} % aquest dia).{why}
+        </span>
+      </span>
+    </section>
+  )
+}
+
+function Affects({ p, w, hour, when, hours, best, extra, showWeather, onPick }: { p: Prediction; w: OpenWeights; hour?: number; when: string; hours: WeatherHour[]; best: string; extra: Row[]; showWeather: boolean; onPick: (f: ShownFactor, points: number) => void }) {
+  const model: Row[] = factorPoints(p, w, hours, best, hour).map(({ key, points, f }) => ({ key, icon: factorByKey[f.key].icon, label: f.label, points, tone: TONE_OF_STATUS[f.status], weather: WEATHER_FACTORS.has(f.key), onPick: () => onPick(f, points) }))
   const rows = [...extra, ...model]
     .filter((r) => Math.abs(r.points) >= 1 && (showWeather || !r.weather))
     .sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
@@ -377,6 +417,15 @@ function DayView({ date, prediction, tomorrow, weights, pattern, horizon, isToda
     }
   }, [tomorrow, date, prediction, daysAhead, ahead.curve, ahead.win.label, ahead.factors, pattern])
   const extra = liveRows({ checks, live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo, openState: (id, points) => setState({ id, points }) })
+  const stateNote = stateText(score, isToday && scrub === null && nowHour !== undefined, factorPoints(prediction, weights, hours, win.label, lookAt))
+  // Avís d'episodi: els dies que vénen i, avui, les hores que queden.
+  // El temps de cada hora (fred del matí, calor del migdia) respecte del dia, en energia (0-1).
+  const weatherNow = (t: number) => {
+    const at = hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(t) % 24)
+    const sum = (cs: { key: string; points: number }[]) => cs.filter((c) => WEATHER_HOURLY.has(c.key)).reduce((s, c) => s + c.points, 0)
+    return at ? (sum(contributionsAt(prediction, weights, at)) - sum(contributionsAt(prediction, weights))) / 100 : 0
+  }
+  const alert = daysAhead >= 0 ? attackWindow(curve, episodeChance(pattern, prediction.risk), { after: daysAhead === 0 ? h + 1 : 8, extra: weatherNow }) : undefined
   const epGroup = epId === null ? undefined : groupEpisodes(eps).find((g) => g.some((e) => e.id === epId))
   return (
     <motion.div initial={{ opacity: 0, x: 16 * enter }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
@@ -411,6 +460,8 @@ function DayView({ date, prediction, tomorrow, weights, pattern, horizon, isToda
         scrub={scrub}
         onScrub={setScrub}
       />
+      <StateNote text={stateNote} onPick={(f) => setPicked({ f, points: pts.find((x) => factorKeyOf(x.key) === f.key)?.points })} />
+      {alert && <AttackNote alert={alert} lead={stateNote.lead} />}
       <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} extra={extra} showWeather={layers.temp} onPick={(f, points) => setPicked({ f, points })} />
       <Sheet open={askWeather} title="Primer, la meteo" onClose={() => setAskWeather(false)}>
         <p className="text-body leading-snug text-ink">
@@ -434,6 +485,9 @@ function DayView({ date, prediction, tomorrow, weights, pattern, horizon, isToda
     </motion.div>
   )
 }
+
+/** Variables del temps que canvien d'hora en hora (contributionsAt les recalcula). */
+const WEATHER_HOURLY = new Set(['tempMax', 'coldMin', 'humidity'])
 
 /** Mapa variable del model → factor del catàleg (per trobar els punts d'un factor tocat al gràfic). */
 const factorKeyOf = (k: string) =>

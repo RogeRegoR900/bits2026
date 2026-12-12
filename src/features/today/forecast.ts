@@ -1,6 +1,6 @@
 import type { WeatherHour } from '../../core/db'
 import { factorByKey, WEATHER_FACTORS, type FactorKey } from '../../core/catalog'
-import type { HourEnergy } from '../../core/predictor'
+import { bandOf, type HourEnergy } from '../../core/predictor'
 import type { Factor as ModelFactor, FeatureKey, Prediction } from '../../core/predictor/types'
 
 /**
@@ -189,4 +189,26 @@ export function dateRange(from: string, to: string) {
   const b = dayOf(to)
   if (a.getMonth() === b.getMonth()) return `${a.getDate()} – ${b.getDate()} ${ofMonth(b.getMonth())}`
   return `${a.getDate()} ${ofMonth(a.getMonth())} – ${b.getDate()} ${ofMonth(b.getMonth())}`
+}
+
+/**
+ * Text de l'estat, amb el perquè: el títol segons el número (els mateixos noms que el resultat de demà:
+ * «Bon dia» · «Amb calma» · «Dia difícil») i, al cos, el que més pesa en contra i el que més ajuda,
+ * amb les mateixes frases de les fitxes dels factors. `shown`: factors amb els punts d'aquella hora.
+ */
+export function stateText(score: number, now: boolean, shown: { f: ShownFactor; points: number }[]) {
+  const band = bandOf(score)
+  const title = now
+    ? { good: 'Ara tens bona energia', warn: 'Ara, amb calma', bad: 'Ara et costa més' }[band]
+    : { good: 'Bon dia', warn: 'Amb calma', bad: 'Dia difícil' }[band]
+  const sorted = [...shown].filter((s) => Math.abs(s.points) >= 1).sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
+  const against = sorted.find((s) => s.points < 0)
+  const helps = sorted.find((s) => s.points > 0)
+  // Primer el que explica el número: si el dia és bo, el que ajuda; si costa, el que pesa.
+  const lead = band === 'good' ? helps ?? against : against ?? helps
+  const other = lead === helps ? against : helps
+  // L'altre costat, curt: el nom del factor (el detall és a «Què m'afecta»).
+  const side = other && (other.points > 0 ? `A favor: ${other.f.label.toLowerCase()}.` : `En contra: ${other.f.label.toLowerCase()}.`)
+  const body = [lead && lead.f.why, side].filter(Boolean).join(' ')
+  return { band, title, body: body || 'Res destaca: un dia com els teus habituals.', lead: lead?.f }
 }
