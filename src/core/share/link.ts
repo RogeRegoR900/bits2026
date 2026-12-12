@@ -9,7 +9,7 @@ import type { Condition } from '../prefs/prefs'
  */
 
 export type ShareSpan = 1 | 2 | 7
-export type ShareUntil = 'midnight' | '3d' | '7d' | 'stop'
+export type ShareUntil = '24h' | '7d' | 'stop' | 'custom'
 export type FactorStatus = 'ok' | 'warn' | 'risk'
 
 export interface SharedDay {
@@ -58,12 +58,13 @@ export function decodeLink(hash: string): SharedLink | null {
 export const linkUrl = (s: SharedLink) => `${location.origin}/compartit#${encodeLink(s)}`
 
 /** Caducitat en ms segons l'opció triada. */
-export function expiryFor(until: ShareUntil, from = new Date()): number | null {
+export function expiryFor(until: ShareUntil, from = new Date(), days = 3): number | null {
   if (until === 'stop') return null
+  if (until === '24h') return from.getTime() + 24 * 3_600_000
+  // 7 dies o els que triïs: fins a la mitjanit de l'últim dia.
   const d = new Date(from)
   d.setHours(24, 0, 0, 0)
-  if (until === '3d') d.setDate(d.getDate() + 2)
-  if (until === '7d') d.setDate(d.getDate() + 6)
+  d.setDate(d.getDate() + (until === '7d' ? 7 : days) - 1)
   return d.getTime()
 }
 

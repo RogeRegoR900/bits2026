@@ -10,13 +10,16 @@ export interface ShareOptions {
   causes: boolean
   span: ShareSpan
   until: ShareUntil
+  /** Dies, quan `until` és 'custom'. */
+  days: number
   label: string
 }
 
 export const DEFAULT_SHARE: ShareOptions = {
   causes: false,
   span: 1,
-  until: 'midnight',
+  until: '24h',
+  days: 3,
   label: '',
 }
 
@@ -25,7 +28,7 @@ export const DEFAULT_SHARE: ShareOptions = {
  * (fins a 7, el que arriba la previsió) i, si es vol, els factors principals.
  */
 export function buildLink(o: ShareOptions, who: { name: string; condition: Condition }, week: { date: string; prediction: Prediction }[], weather: WeatherHour[], now = new Date()): SharedLink {
-  const x = expiryFor(o.until, now)
+  const x = expiryFor(o.until, now, o.days)
   const today = localDay(now)
   const lastNeeded = x === null ? addDays(today, 6) : addDays(localDay(new Date(x - 1)), o.span - 1)
   const days: SharedDay[] = week

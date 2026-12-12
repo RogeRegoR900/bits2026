@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, Check, Copy, Eye, Gauge as GaugeIcon, Info, Link2, Shapes, Share, Stethoscope, Tag, Timer, X } from 'lucide-react'
+import { CalendarDays, Check, Copy, Eye, Gauge as GaugeIcon, Info, Link2, Minus, Plus, Shapes, Share, Stethoscope, Tag, Timer, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -21,20 +21,22 @@ import { curveOf, factorsOf, visibleDays } from './shared'
 
 const SPANS: { v: ShareSpan; label: string }[] = [
   { v: 1, label: 'Avui' },
-  { v: 2, label: 'Avui i demà' },
+  { v: 2, label: 'Demà' },
   { v: 7, label: 'La setmana' },
 ]
 const UNTIL: { v: ShareUntil; label: string }[] = [
-  { v: 'midnight', label: 'Fins a mitjanit' },
-  { v: '3d', label: '3 dies' },
-  { v: '7d', label: 'Una setmana' },
+  { v: '24h', label: '24 h' },
+  { v: '7d', label: '7 dies' },
   { v: 'stop', label: 'Fins que l’aturi' },
+  { v: 'custom', label: 'Personalitzat' },
 ]
 const WEEKDAY_LOWER = ['diumenge', 'dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte']
 const spanLabel = (s: ShareSpan) => SPANS.find((x) => x.v === s)!.label
 const untilShort = (x: number | null) => {
   if (x === null) return 'fins que l’aturis'
   const last = localDay(new Date(x - 1))
+  const at = new Date(x)
+  if (at.getHours() !== 0 || at.getMinutes() !== 0) return `fins ${last === localDay() ? 'avui' : 'demà'} a les ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`
   return last === localDay() ? 'fins a mitjanit' : `fins ${WEEKDAY_LOWER[dayOf(last).getDay()]}`
 }
 
@@ -119,7 +121,7 @@ function Preview({ link }: { link: SharedLink }) {
         <svg viewBox={`0 0 ${W} ${Hh}`} className="h-[70px] min-w-0 flex-1" aria-hidden="true">
           <path d={`M0 ${Hh - 4}H${W}`} stroke="var(--color-line)" strokeWidth="2" />
           <path d={`${path} L${W} ${Hh - 4} L0 ${Hh - 4} Z`} fill="var(--color-good-soft)" />
-          <path d={path} fill="none" stroke="var(--color-curve)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="6 4" />
+          <path d={path} fill="none" stroke="var(--color-curve)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" opacity={0.28} />
           {nowHour !== undefined && <path d={`M${x(nowHour)} 2V${Hh - 4}`} stroke="var(--color-ink)" strokeWidth="2" />}
         </svg>
       </div>
@@ -232,6 +234,19 @@ function ShareBody({ onClose }: { onClose: () => void }) {
 
       <Group icon={Timer} label="Fins quan">
         <Choice label="Fins quan" cols="grid-cols-[repeat(2,minmax(0,1fr))]" value={o.until} onChange={(until) => set({ until })} options={UNTIL} />
+        {o.until === 'custom' && (
+          <div className="flex min-h-14 items-center gap-2 rounded-full bg-bg px-2" role="group" aria-label="Quants dies">
+            <button onClick={() => set({ days: Math.max(1, o.days - 1) })} aria-label="Un dia menys" className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
+              <Minus size={22} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+            <span className="num flex-1 text-center text-title" aria-live="polite">
+              {o.days} {o.days === 1 ? 'dia' : 'dies'}
+            </span>
+            <button onClick={() => set({ days: Math.min(30, o.days + 1) })} aria-label="Un dia més" className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
+              <Plus size={22} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </Group>
 
       <label className="flex min-h-14 items-center gap-3 rounded-full border-2 border-line bg-surface px-4 focus-within:border-primary">

@@ -45,9 +45,9 @@ function ChartHelp() {
       )}
       {row(
         <svg viewBox="0 0 44 24" className="w-11">
-          <path d="M2 8 C12 4 18 6 24 12 S36 20 42 16" fill="none" stroke="var(--color-curve)" strokeWidth="3" strokeDasharray="6 4" strokeLinecap="round" />
+          <path d="M2 8 C12 4 18 6 24 12 S36 20 42 16" fill="none" stroke="var(--color-curve)" strokeWidth="8" strokeLinecap="round" opacity={0.28} />
         </svg>,
-        'La línia és l’energia de cada hora. Com més amunt, més energia. Discontínua vol dir previsió.',
+        'La franja és l’energia prevista per a cada hora: com més amunt, més energia, i com més ampla, menys segura. Els punts són com ha estat fins ara.',
       )}
       {row(
         <svg viewBox="0 0 44 24" className="w-11">
