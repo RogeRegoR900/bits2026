@@ -300,13 +300,6 @@ function liveRows({ checks, live, lookAt, prediction, pattern, openEpisode, open
   return rows
 }
 
-/** Soroll determinista (mateix dia i hora → mateix valor). */
-const noise = (seed: string) => {
-  let h = 2166136261
-  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
-  return ((h >>> 0) % 1000) / 1000 - 0.5
-}
-
 const NO_HOURS: WeatherHour[] = []
 
 function useDay(date: string, prediction: Prediction) {
@@ -356,10 +349,10 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   // Qualsevol dia, el que encara no ha passat (imprevistos) baixa les hores que vénen.
   const live = useMemo(() => nowcast(forecast, date, isToday ? eps : [], isToday ? checks : [], pattern, nowHour, prediction.risk), [isToday, forecast, date, eps, checks, pattern, nowHour, prediction.risk])
   const curve = live.curve
-  // Rellotge simulat (demo): segueix la corba corregida, amb una mica de soroll.
+  // Rellotge simulat (demo): segueix la corba corregida.
   const measured: Point[] = []
   if (wearable && nowHour !== undefined)
-    for (let t = 7; t <= nowHour; t += 0.5) measured.push({ hour: t, energy: Math.max(0.05, Math.min(0.98, energyAt(curve, t) + noise(date + t) * 0.12)) })
+    for (let t = 7; t <= nowHour; t += 0.5) measured.push({ hour: t, energy: energyAt(curve, t) })
   const [epId, setEpId] = useState<number | null>(null)
   const [state, setState] = useState<{ id: number; points: number } | null>(null)
   const [scrub, setScrub] = useState<number | null>(null)

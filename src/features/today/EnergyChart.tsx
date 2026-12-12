@@ -294,9 +294,10 @@ export function EnergyChart(props: ChartProps & { full?: FullView }) {
   const all = Array.from({ length: SAMPLES + 1 }, (_, i) => H0 + (span * i) / SAMPLES)
   const area = `${toPath(all.map((h) => [hx(h), ey(h)]))} L${W} ${BOT} L0 ${BOT} Z`
   const forecast = H1 > from + 0.05 ? toPath(fs.map((h) => [hx(h), ey(h)])) : ''
-  // Fins ara: una línia de punts que uneix el que ha mesurat el rellotge (com has estat).
-  const seen = measured.filter((m) => m.hour >= H0 - 0.5 && m.hour <= H1 + 0.5).sort((a, b) => a.hour - b.hour)
-  const pastLine = seen.length > 1 ? toPath(seen.map((m) => [hx(m.hour), yOf(m.energy)])) : ''
+  // Fins ara (des de la primera dada del rellotge), la vora del verd és de punts: com has estat. El que ve, la franja.
+  const since = measured.length > 1 ? Math.max(H0, measured[0].hour) : H1
+  const until = now ? Math.min(now.hour, H1) : H0
+  const pastLine = until > since ? toPath([since, ...all.filter((h) => h > since && h < until), until].map((h) => [hx(h), ey(h)])) : ''
   const ahead = (h: number) => (now ? h - now.hour : h - 6)
   // Franja: estreta ara i més ampla com més lluny.
   const edge = (h: number, side: 1 | -1) => {
@@ -323,7 +324,10 @@ export function EnergyChart(props: ChartProps & { full?: FullView }) {
   const ints = Array.from({ length: Math.floor(H1) - Math.ceil(H0) + 1 }, (_, i) => Math.ceil(H0) + i)
   const hMax = ints.reduce((a, b) => (interp(temps, b) > interp(temps, a) ? b : a), ints[0])
   const hMin = ints.reduce((a, b) => (interp(temps, b) <= interp(temps, a) ? b : a), ints[0])
+  // I els de la punta dreta (com acaba la línia), si no són els mateixos que els de la màxima o la mínima d'allà a prop.
+  const hEnd = ints[ints.length - 1]
   const extrema = [...new Set([hMax, hMin])]
+  if (extrema.every((h) => hx(hEnd) - hx(h) > 45)) extrema.push(hEnd)
   const showTemp = layers.temp && temps.length > 0
 
   const chipsRef = useFitGroup<HTMLDivElement>()
@@ -676,7 +680,7 @@ export function EnergyChart(props: ChartProps & { full?: FullView }) {
 }
 
 const PAD = 24
-const HEAD = 60
+const HEAD = 100
 const time = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
 
 /** El dia sencer a pantalla completa i en horitzontal. Amb el mòbil dret, es gira sol: no cal tocar la rotació del mòbil. */
@@ -703,8 +707,8 @@ function FullChart({ onClose, onList, ...chart }: ChartProps & { onClose: () => 
     <div ref={wrap} role="dialog" aria-modal="true" aria-label="El dia sencer" className="fixed inset-0 z-40 touch-none overflow-hidden bg-bg">
       <div className="absolute left-0 top-0 origin-top-left" style={{ width: w, height: h, padding: `0 ${PAD}px`, transform: rotated ? `translateX(${h}px) rotate(90deg)` : undefined }}>
         {/* Com a la pantalla principal: l'arc amb el número i, al costat, l'hora (un toc torna a ara). */}
-        <div className="relative flex items-center justify-center gap-3" style={{ height: HEAD }}>
-          <div className="shrink-0"><Gauge score={wellbeing(curve, scrub ?? now?.hour)} small /></div>
+        <div className="relative flex items-center gap-3" style={{ height: HEAD }}>
+          <div className="shrink-0"><Gauge score={wellbeing(curve, scrub ?? now?.hour)} /></div>
           {scrub !== null ? (
             <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num relative flex h-9 w-32 items-center justify-center gap-1.5 rounded-full bg-primary-soft text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
               a les {time(scrub)}
@@ -713,11 +717,11 @@ function FullChart({ onClose, onList, ...chart }: ChartProps & { onClose: () => 
           ) : (
             <span className="w-32 text-caption font-semibold text-muted">{now ? 'ara' : 'de mitjana'}</span>
           )}
-          <button ref={close} onClick={onClose} aria-label="Tanca la pantalla completa" className="absolute right-0 top-1.5 grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
+          <button ref={close} onClick={onClose} aria-label="Tanca la pantalla completa" className="absolute right-0 top-3 grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
             <X size={24} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>
-        <EnergyChart {...chart} onToggle={undefined} onPick={leave(chart.onPick)} onReport={leave(chart.onReport)} onEpisode={leave(chart.onEpisode)} full={{ w: w - 2 * PAD, h: h - HEAD - 12, rotated, onList: leave(onList) }} />
+        <EnergyChart {...chart} onToggle={undefined} onPick={leave(chart.onPick)} onReport={leave(chart.onReport)} onEpisode={leave(chart.onEpisode)} full={{ w: w - 2 * PAD, h: h - HEAD - 8, rotated, onList: leave(onList) }} />
       </div>
     </div>,
     document.body,
