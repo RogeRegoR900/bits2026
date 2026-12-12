@@ -36,7 +36,7 @@ function DurationPicker({ value, onChange }: { value: Duration | null; onChange:
       <span className="flex-1 text-center text-headline font-bold text-ink" aria-live="polite">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span key={i} {...POP} className="num block">
-            {value ? durationText(value) : 'Sense fi'}
+            {value ? durationText(value) : <span aria-label="Sense data final">∞</span>}
           </motion.span>
         </AnimatePresence>
       </span>
@@ -193,6 +193,12 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
         <Sent link={sent.link} result={sent.result} onDone={() => reset('active')} onCopy={() => navigator.clipboard?.writeText(linkUrl(sent.link)).then(() => setSent({ ...sent, result: 'copied' }))} />
       ) : (
         <>
+          <label className="flex min-h-14 items-center gap-3 rounded-full border-2 border-line bg-surface px-4 focus-within:border-primary">
+            <Tag size={22} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
+            <span className="sr-only">Nom de l’enllaç (opcional)</span>
+            <input value={o.label} maxLength={24} onChange={(e) => set({ label: e.target.value })} placeholder="Per a qui? Mare, Feina…" className="w-full min-w-0 bg-transparent text-body text-ink outline-none placeholder:text-muted" />
+          </label>
+
           {link && <SharePreview link={link} label={o.label.trim()} />}
 
           <Card icon={Eye} label="Què vols compartir?">
@@ -242,12 +248,6 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
               { key: 'yes', label: 'Amb les causes', icon: <Shapes size={20} strokeWidth={2.4} aria-hidden="true" /> },
             ]}
           />
-
-          <label className="flex min-h-14 items-center gap-3 rounded-full border-2 border-line bg-surface px-4 focus-within:border-primary">
-            <Tag size={22} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
-            <span className="sr-only">Nom de l’enllaç (opcional)</span>
-            <input value={o.label} maxLength={24} onChange={(e) => set({ label: e.target.value })} placeholder="Per a qui? Mare, Feina…" className="w-full min-w-0 bg-transparent text-body text-ink outline-none placeholder:text-muted" />
-          </label>
 
           <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] -mx-5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] grid gap-1 bg-surface px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2">
             {editing && !onlyName && <p className="text-center text-caption text-muted">L’enllaç antic no canvia: cal enviar aquest.</p>}

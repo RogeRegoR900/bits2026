@@ -8,8 +8,12 @@ export const POP = { initial: { opacity: 0, scale: 0.85 }, animate: { opacity: 1
 
 export const dayShort = (d: string, today = localDay()) => (d === today ? 'Avui' : d === addDays(today, 1) ? 'Demà' : `${WEEKDAY[dayOf(d).getDay()]} ${dayOf(d).getDate()}`)
 
-/** Quina vista obre l'altra persona: «Cada dia», «Cada dia i l'endemà», «Només dimarts 15». */
-export const viewText = (span: ShareSpan, day?: string) => (day ? `Només ${/^(Avui|Demà)$/.test(dayShort(day)) ? dayShort(day).toLowerCase() : `${WEEKDAY_LONG[dayOf(day).getDay()].toLowerCase()} ${dayOf(day).getDate()}`}` : span === 1 ? 'Cada dia' : span === 2 ? 'Cada dia i l’endemà' : '7 dies vista')
+/** Quina vista obre l'altra persona: «Cada dia», «Cada dia i l'endemà», «Només dissabte 12 (avui)». */
+export const viewText = (span: ShareSpan, day?: string, today = localDay()) => {
+  if (!day) return span === 1 ? 'Cada dia' : span === 2 ? 'Cada dia i l’endemà' : '7 dies vista'
+  const rel = day === today ? ' (avui)' : day === addDays(today, 1) ? ' (demà)' : ''
+  return `Només ${WEEKDAY_LONG[dayOf(day).getDay()].toLowerCase()} ${dayOf(day).getDate()}${rel}`
+}
 
 export const untilShort = (x: number | null) => {
   const t = x === null ? 'sense data final' : untilText(x)

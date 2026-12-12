@@ -2,7 +2,7 @@ import { CalendarCheck, Hourglass, Radio } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { factorByKey } from '../../core/catalog'
 import { localDay } from '../../core/diary/day'
-import { addDays, wellbeing } from '../../core/predictor'
+import { wellbeing } from '../../core/predictor'
 import type { SharedLink } from '../../core/share/link'
 import { Gauge } from '../../ui/Gauge'
 import { STATUS, dayOf } from '../today/forecast'
@@ -11,18 +11,20 @@ import { curveOf, factorsOf, visibleDays } from './shared'
 
 const MONTH = ['gen', 'feb', 'març', 'abr', 'maig', 'juny', 'jul', 'ag', 'set', 'oct', 'nov', 'des']
 
-/** Full de calendari amb el mes i els dies que es veuen: «12», «12–13», «12–18». Sempre fa el mateix. */
-function CalendarTile({ from, to }: { from: string; to: string }) {
-  const a = dayOf(from)
-  const b = dayOf(to)
-  const month = a.getMonth() === b.getMonth() ? MONTH[a.getMonth()] : `${MONTH[a.getMonth()]}–${MONTH[b.getMonth()]}`
-  const days = from === to ? a.getDate() : `${a.getDate()}–${b.getDate()}`
+/**
+ * Full de calendari. Un dia concret: el mes i el dia («12»). El dia a dia no té data fixa
+ * (es mou amb el dia de qui obre l'enllaç): «cada dia» i quants dies es veuen.
+ */
+function CalendarTile({ day, span }: { day?: string; span: number }) {
+  const a = day ? dayOf(day) : null
+  const month = a ? MONTH[a.getMonth()] : 'cada dia'
+  const days = a ? String(a.getDate()) : span === 1 ? '1 dia' : `${span} dies`
   return (
     <span className="grid w-[4.5rem] shrink-0 overflow-hidden rounded-[14px] border-2 border-primary bg-surface text-center font-bold leading-none">
       <span className="bg-primary pb-1 pt-0.5 text-micro leading-none text-surface">{month}</span>
       <span className="grid h-8 place-items-center overflow-hidden">
         <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span key={days} {...POP} className="num text-title leading-none text-ink">
+          <motion.span key={days} {...POP} className={`num leading-none text-ink ${a ? 'text-title' : 'text-body'}`}>
             {days}
           </motion.span>
         </AnimatePresence>
@@ -69,7 +71,7 @@ export function SharePreview({ link, label }: { link: SharedLink; label: string 
     <section aria-label="Vista prèvia del que veurà" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-card border-2 border-line bg-bg p-3">
       <div className="flex items-center gap-2">
         <h3 className="line-clamp-2 min-w-0 flex-1 text-title font-bold leading-tight text-ink">{label}</h3>
-        <CalendarTile from={d.d} to={link.m === 'd' ? d.d : addDays(d.d, link.s - 1)} />
+        <CalendarTile day={link.m === 'd' ? d.d : undefined} span={link.s} />
       </div>
 
       {/* Alçada fixa: amb causes o sense, la resta del full no es mou. */}
@@ -103,7 +105,7 @@ export function SharePreview({ link, label }: { link: SharedLink; label: string 
 
       <div className="divide-y divide-line rounded-inner bg-surface px-3">
         <Fact icon={link.m === 'd' ? CalendarCheck : Radio} name="Què veu" value={viewText(link.s, link.m === 'd' ? d.d : undefined)} />
-        <Fact icon={Hourglass} name="Fins" value={link.x === null ? 'sense data final' : untilShort(link.x).replace(/^Fins /, '')} />
+        <Fact icon={Hourglass} name="Fins" value={link.x === null ? '∞' : untilShort(link.x).replace(/^Fins /, '')} />
       </div>
     </section>
   )
