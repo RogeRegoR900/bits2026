@@ -32,15 +32,21 @@ export function parseNumber(text: string): number | undefined {
   let n: number | undefined
   if (digits) n = Number(digits[1]) + (digits[2] ? Number(digits[2]) / 10 : 0)
   else {
+    // «un/una» sovint és article («una mica», «un deu»): només compta si no hi ha cap altre número.
     const ws = t.split(' ')
+    let article: number | undefined
     for (let i = 0; i < ws.length; i++) {
-      if (ws[i] in WORDS) {
-        n = WORDS[ws[i]]
-        // «vint i cinc», «trenta i cinc»
-        if (n >= 20 && ws[i + 1] === 'i' && ws[i + 2] in WORDS && WORDS[ws[i + 2]] < 10) n += WORDS[ws[i + 2]]
-        break
+      if (!(ws[i] in WORDS)) continue
+      if (ws[i] === 'un' || ws[i] === 'una') {
+        if (ws[i + 1] !== 'mica' && ws[i + 1] !== 'poc') article ??= 1
+        continue
       }
+      n = WORDS[ws[i]]
+      // «vint i cinc», «trenta i cinc»
+      if (n >= 20 && ws[i + 1] === 'i' && ws[i + 2] in WORDS && WORDS[ws[i + 2]] < 10) n += WORDS[ws[i + 2]]
+      break
     }
+    n ??= article
   }
   if (n === undefined) return undefined
   if (has(t, 'i mitja') && n % 1 === 0) n += 0.5
@@ -70,16 +76,20 @@ export function parseStress(text: string): 2 | 5 | 8 | undefined {
   return n <= 3 ? 2 : n <= 6 ? 5 : 8
 }
 
-/** Fatiga de l’1 al 10, en número o en paraules. */
+/** Fatiga de l’1 al 10. Si diu un número, mana el número («molt cansat, un 10» → 10); si no, les paraules. */
 export function parseFatigue(text: string): number | undefined {
   const t = normalize(text)
-  if (has(t, 'gens', 'cap', 'res')) return 1
-  if (has(t, 'extrem', 'extrema', 'esgotat', 'esgotada', 'rebentat', 'rebentada', 'moltíssim', 'moltíssima')) return 9
-  if (has(t, 'una mica', 'poc', 'poca')) return 3
-  if (has(t, 'normal', 'regular', 'mitjana')) return 5
-  if (has(t, 'molt', 'molta', 'bastant', 'força')) return 7
   const n = parseNumber(t)
-  return n !== undefined && n <= 10 ? Math.max(1, Math.round(n)) : undefined
+  if (n !== undefined && n >= 1 && n <= 10) return Math.round(n)
+  const tired = has(t, 'cansat', 'cansada', 'cansament', 'fatiga', 'fatigat', 'fatigada', 'esgotat', 'esgotada', 'sense energia', 'sense forces')
+  if (has(t, 'no puc més', 'no puc mes', 'fatal', 'destrossat', 'destrossada', 'rebentat', 'rebentada', 'mort', 'morta', 'extrem', 'extrema', 'moltíssim', 'moltíssima', 'molt molt')) return 9
+  if (has(t, 'esgotat', 'esgotada')) return 8
+  if (has(t, 'gens', 'cap', 'res', 'genial', 'perfecte', 'perfecta', 'descansat', 'descansada', 'amb energia', 'molt bé')) return 1
+  if (has(t, 'una mica', 'un poc', 'poc', 'poca', 'bé')) return tired || !has(t, 'bé') ? 3 : 2
+  if (has(t, 'normal', 'regular', 'mitjana', 'mig', 'així així')) return 5
+  if (has(t, 'molt', 'molta', 'bastant', 'força')) return tired || has(t, 'molta') ? 8 : 7
+  if (tired) return 6
+  return n === 0 ? 1 : undefined
 }
 
 /** «Sí, desa-ho» / «no». undefined si no és clar. */

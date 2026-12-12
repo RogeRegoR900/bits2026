@@ -16,6 +16,7 @@ import { markSaved } from '../../ui/savedDay'
 import { useCalm } from '../../ui/useCalm'
 import { usePrefs } from '../../core/prefs/prefs'
 import { canListen, hasVoices, listen, speak, stopListening, stopSpeaking, type ListenError } from '../../core/speech/speech'
+import { smartParse } from '../../core/speech/smart'
 import { firstParsed, isKeep, parseFatigue, parseMinutes, parseNumber, parseStress, parseYesNo } from '../../core/speech/parse'
 import { POP, TAP, TAP_ROUND } from '../../ui/motion'
 
@@ -181,7 +182,7 @@ interface Values {
 
 /** Mentre es respon amb la veu, la pregunta que toca queda emmarcada. */
 const Part = ({ on, children }: { on: boolean; children: ReactNode }) => (
-  <div className={`-mx-2 rounded-card px-2 pb-2 transition-[outline-color] ${on ? 'outline-3 outline-primary' : 'outline-3 outline-transparent'}`}>{children}</div>
+  <div className={`-mx-3 mt-2 rounded-card p-3 outline-3 -outline-offset-3 transition-[outline-color] [&>:first-child]:mt-0 ${on ? 'outline-primary' : 'outline-transparent'}`}>{children}</div>
 )
 
 function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: Defaults; asked: boolean; onSkip?: () => void; onSaving?: () => void; onSaved: (s: { before: number; after: number }) => void }) {
@@ -248,12 +249,18 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
         for (let attempt = 0; attempt < 2; attempt++) {
           const heard = await say(attempt ? 'No t’he entès. Torna-ho a dir.' : s.q)
           if (!heard) return
-          const n = firstParsed(heard, s.parse)
+          let n = firstParsed(heard, s.parse)
+          if (n === undefined && heard.some(isKeep)) break
+          // Les regles no l'entenen: ho prova el model del dispositiu, i el número passa pel mateix filtre.
+          if (n === undefined) {
+            const m = await smartParse(s.key, heard)
+            if (!alive()) return
+            if (m !== undefined) n = s.parse(String(m))
+          }
           if (n !== undefined) {
             s.set(n)
             break
           }
-          if (heard.some(isKeep)) break
         }
       }
       if (!told) {
