@@ -27,6 +27,8 @@ import {
   Smartphone,
   Snail,
   Stethoscope,
+  Sun,
+  SunMoon,
   Sunrise,
   Thermometer,
   Trash2,
@@ -93,6 +95,12 @@ const FONTS: { key: FontKind; label: string; family: string }[] = [
   { key: 'dyslexic', label: 'OpenDyslexic', family: "'OpenDyslexic'" },
 ]
 
+const THEMES: { key: Prefs['theme']; label: string; icon: LucideIcon }[] = [
+  { key: 'system', label: 'Sistema', icon: SunMoon },
+  { key: 'light', label: 'Clar', icon: Sun },
+  { key: 'dark', label: 'Fosc', icon: Moon },
+]
+
 function AccessibilityTab({ prefs }: { prefs: Prefs }) {
   return (
     <>
@@ -106,6 +114,16 @@ function AccessibilityTab({ prefs }: { prefs: Prefs }) {
           />
         </div>
         <Dropdown icon={Type} title="Lletra" value={prefs.font} onChange={(f) => setPrefs({ font: f })} options={FONTS.map((f) => ({ key: f.key, label: f.label, style: { fontFamily: f.family } }))} />
+      </Group>
+      <Group title="Aspecte" footer="Sistema: el mateix que el teu mòbil.">
+        <div className="py-4">
+          <Segmented
+            label="Aspecte"
+            value={prefs.theme}
+            onChange={(theme) => setPrefs({ theme })}
+            options={THEMES.map(({ key, label, icon: Icon }) => ({ key, label, icon: <Icon size={24} strokeWidth={2.2} aria-hidden="true" /> }))}
+          />
+        </div>
       </Group>
       <Group title="Veure i tocar">
         <Row icon={Contrast} title="Contrast alt" sub="Text i vores més marcats" trailing={<Switch label="Contrast alt" on={prefs.contrast === 'high'} onChange={(v) => setPrefs({ contrast: v ? 'high' : 'normal' })} />} />
@@ -337,7 +355,7 @@ function DataTab({ prefs }: { prefs: Prefs }) {
         <Row
           icon={KeyRound}
           title="Bloqueig amb PIN"
-          sub={pinOn ? 'Es demana en obrir l’app' : 'S’obre sense PIN'}
+          sub={pinOn ? 'Es demana en obrir l’app' : 'Sense PIN, les dades només es protegeixen de còpies. Activa-lo per a més protecció'}
           trailing={
             <Switch
               label="Bloqueig amb PIN"

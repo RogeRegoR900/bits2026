@@ -17,6 +17,8 @@
   --color-bg: #f3f7f2;
   --color-surface: #ffffff;
   --color-ink: #14301f;
+  /* Vel darrere de fulls i menús: fosc sempre (no segueix «ink», que en mode fosc és clar). */
+  --color-scrim: #14301f;
   --color-muted: #4f6b5a;
   --color-primary: #2f7a4f;
   --color-primary-soft: #d5eedc;
@@ -114,7 +116,7 @@ h3 {
 
 /* Mode fosc: mateixos tokens, valors foscos. El color mai va sol (icona + etiqueta). */
 @layer base {
-  :root[data-theme='dark'] {
+  :root[data-theme='dark']:not([data-force-light]) {
     --color-bg: #0f1a14;
     --color-surface: #18261d;
     --color-ink: #e6f0e8;
@@ -143,7 +145,7 @@ h3 {
     color-scheme: dark;
   }
   @media (prefers-color-scheme: dark) {
-    :root[data-theme='system'] {
+    :root[data-theme='system']:not([data-force-light]) {
       --color-bg: #0f1a14;
       --color-surface: #18261d;
       --color-ink: #e6f0e8;
@@ -169,6 +171,7 @@ h3 {
       --color-change-ink: #f6c27d;
       --color-tick: #3a4d40;
       --color-curve: #b5cdbe;
+      color-scheme: dark;
     }
   }
   :root[data-contrast='high'] {
@@ -184,6 +187,17 @@ h3 {
   :root[data-motion='reduce'] *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* En fosc el verd i el vermell són clars: el text blanc a sobre hi passa a fosc (WCAG AA).
+   Fora de @layer perquè guanyi la utilitat `text-white`. */
+:root[data-theme='dark']:not([data-force-light]) :is(.bg-primary, .bg-danger).text-white {
+  color: var(--color-bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system']:not([data-force-light]) :is(.bg-primary, .bg-danger).text-white {
+    color: var(--color-bg);
   }
 }
 

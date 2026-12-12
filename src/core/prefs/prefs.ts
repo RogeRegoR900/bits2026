@@ -108,8 +108,8 @@ export function applyPrefs(p: Prefs = state) {
   r.style.fontSize = `${TEXT_SCALE[p.textSize] * (FONT_SCALE[p.font] ?? 1) * 100}%`
   r.dataset.font = p.font
   r.dataset.contrast = p.contrast
-  // Mode fosc desactivat de moment (12/12): els tokens foscos es mantenen a index.css per tornar-lo a activar.
-  r.dataset.theme = 'light'
+  // Segueix el sistema (prefers-color-scheme) si la preferència és 'system'. Vegeu index.css.
+  r.dataset.theme = p.theme
   r.dataset.motion = p.reduceMotion ? 'reduce' : 'full'
   r.dataset.targets = p.largeTargets ? 'large' : 'normal'
 }
