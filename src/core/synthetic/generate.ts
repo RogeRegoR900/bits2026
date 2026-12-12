@@ -4,6 +4,9 @@ import type { FeatureKey } from '../predictor/types'
 import populationWeights from '../predictor/population-weights.json'
 import { PROFILES, type DemoProfile } from './profiles'
 
+/** Probabilitat real (sintètica) que després d'un episodi en vingui un altre el mateix dia. */
+export const REPEAT_TRUTH = 0.5
+
 /** PRNG determinista perquè la demo sigui reproduïble. */
 function mulberry32(seed: number) {
   return () => {
@@ -157,14 +160,17 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
     checkins.push(base)
     if (bad) badDays.push(day)
     if (bad && !inRelapse(day) && rnd() < 0.4) {
-      const h = 9 + Math.floor(rnd() * 9)
-      const dur = 2 + Math.floor(rnd() * 8)
-      episodes.push({
-        start: `${day}T${String(h).padStart(2, '0')}:00`,
-        end: `${day}T${String(Math.min(23, h + dur)).padStart(2, '0')}:00`,
-        type: base.symptoms[0],
-        intensity: 2 + Math.floor(rnd() * 2),
-      })
+      // Patró a aprendre: la meitat de les vegades, un altre episodi la mateixa tarda, 3-5 h després del primer.
+      const again = rnd() < REPEAT_TRUTH
+      const h = 9 + Math.floor(rnd() * (again ? 6 : 9))
+      const dur = again ? 1 + Math.floor(rnd() * 2) : 2 + Math.floor(rnd() * 8)
+      const intensity = 2 + Math.floor(rnd() * 2)
+      const at = (x: number) => `${day}T${String(Math.min(23, x)).padStart(2, '0')}:00`
+      episodes.push({ start: at(h), end: at(h + dur), type: base.symptoms[0], intensity })
+      if (again) {
+        const h2 = h + 3 + Math.floor(rnd() * 3)
+        episodes.push({ start: at(h2), end: at(h2 + 2), type: base.symptoms.at(-1)!, intensity: 2 + Math.floor(rnd() * 2) })
+      }
     }
   }
 

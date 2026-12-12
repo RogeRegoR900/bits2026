@@ -1,6 +1,7 @@
 import { CircleDot, Shapes, Thermometer, TrendingUp, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
 
-/** Capes del gràfic. Al Pronòstic són fixes; l'enllaç per a amics en pot activar i desactivar algunes. */
+/** Capes del gràfic: botons en una línia sota el gràfic. Es recorda la tria en aquest dispositiu. */
 export type LayerKey = 'forecast' | 'records' | 'icons' | 'temp'
 export type Layers = Record<LayerKey, boolean>
 
@@ -8,6 +9,24 @@ export const LAYERS: { key: LayerKey; label: string; icon: LucideIcon }[] = [
   { key: 'forecast', label: 'Previsió', icon: TrendingUp },
   { key: 'records', label: 'Registres', icon: CircleDot },
   { key: 'icons', label: 'Factors', icon: Shapes },
-  { key: 'temp', label: 'Temperatura', icon: Thermometer },
+  { key: 'temp', label: 'Graus', icon: Thermometer },
 ]
-export const DEFAULT_LAYERS: Layers = { forecast: true, records: true, icons: true, temp: false }
+export const DEFAULT_LAYERS: Layers = { forecast: true, records: true, icons: true, temp: true }
+
+const KEY = 'clariana:layers'
+export function useLayers() {
+  const [layers, set] = useState<Layers>(() => {
+    try {
+      return { ...DEFAULT_LAYERS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    } catch {
+      return DEFAULT_LAYERS
+    }
+  })
+  const toggle = (k: LayerKey) =>
+    set((l) => {
+      const next = { ...l, [k]: !l[k] }
+      localStorage.setItem(KEY, JSON.stringify(next))
+      return next
+    })
+  return [layers, toggle] as const
+}

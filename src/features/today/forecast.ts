@@ -42,13 +42,43 @@ function peakHour(hours: WeatherHour[], pick: (h: WeatherHour) => number, fallba
   return Number(best.hour.slice(11, 13))
 }
 
-export function explainFactor(f: ModelFactor, hours: WeatherHour[], best: string): ShownFactor {
-  const status = statusOf(f.impact)
+/**
+ * Etiqueta segons el sentit: si el factor et pesa, el nom del catàleg («Fred»); si t'ajuda, l'estat
+ * favorable («Sense fred»). Així «+3» mai acompanya una cosa que sona dolenta.
+ */
+const GOOD_LABEL: Record<FeatureKey, string> = {
+  tempMax: 'Sense calor',
+  coldMin: 'Sense fred',
+  firstCold: 'Temperatura habitual',
+  daylight: 'Prou hores de llum',
+  tempDelta24h: 'Temperatura estable',
+  humidity: 'Humitat normal',
+  pressureDrop24h: 'Pressió estable',
+  sleepHours: 'Has dormit bé',
+  stress: 'Poc estrès',
+  activity: 'Activitat regular',
+  fatigue3d: 'Poc cansament',
+  daysSinceRelapse: 'Cap brot recent',
+  restingHrDelta: 'Pols normal',
+}
+const BAD_LABEL: Partial<Record<FeatureKey, string>> = {
+  sleepHours: 'Poc son',
+  humidity: 'Molta humitat',
+  activity: 'Poca activitat',
+  restingHrDelta: 'Pols alt',
+}
+
+/**
+ * `impact` permet explicar el factor amb l'impacte d'una hora concreta (log-odds, positiu = et pesa);
+ * per defecte, el del dia. Qualsevol impacte en contra és com a mínim «vigila».
+ */
+export function explainFactor(f: ModelFactor, hours: WeatherHour[], best: string, impact = f.impact): ShownFactor {
+  const status: Status = impact <= 0 ? 'ok' : statusOf(impact) === 'ok' ? 'warn' : statusOf(impact)
   const bad = status !== 'ok'
   const v = f.value
   const shown = (key: FactorKey, hour: number, why: string, goodTodo = `Aprofita el millor moment del dia: ${best}.`) => ({
     key,
-    label: factorByKey[key].label,
+    label: bad ? (BAD_LABEL[f.key] ?? factorByKey[key].label) : GOOD_LABEL[f.key],
     status,
     hour,
     why,
@@ -56,9 +86,7 @@ export function explainFactor(f: ModelFactor, hours: WeatherHour[], best: string
   })
   const map: Record<FeatureKey, () => ShownFactor> = {
     tempMax: () =>
-      v >= 18
-        ? shown('heat', peakHour(hours, (h) => h.temp, 15), bad ? `Arribarà a ${fmt(v)} °C. La calor pot fer que els símptomes empitjorin una estona.` : `Farà ${fmt(v)} °C com a màxim. Aquesta temperatura no et sol afectar.`)
-        : shown('cold', peakHour(hours, (h) => h.temp, 9, true), `Farà fred: com a màxim ${fmt(v)} °C.`, 'Una capa més de roba si surts.'),
+      shown('heat', peakHour(hours, (h) => h.temp, 15), bad ? `Arribarà a ${fmt(v)} °C. La calor pot fer que els símptomes empitjorin una estona.` : `Farà ${fmt(v)} °C com a màxim. No farà prou calor per afectar-te.`),
     coldMin: () =>
       shown('cold', peakHour(hours, (h) => h.temp, 8, true), bad ? `La mínima baixarà fins a ${fmt(12 - v)} °C. El fred pot fer més rígids els músculs.` : 'No farà prou fred per afectar-te.'),
     firstCold: () =>
@@ -73,7 +101,7 @@ export function explainFactor(f: ModelFactor, hours: WeatherHour[], best: string
       shown('sleep', 7, bad ? `Has dormit ${fmt(v, 1)} h, menys de les habituals. Quan dormim poc, l’energia baixa abans.` : `Has dormit ${fmt(v, 1)} h. Descansar bé t’ajuda a tenir energia.`, 'Mantén l’hora d’anar a dormir.'),
     stress: () => shown('stress', 15, bad ? 'L’estrès dels últims dies és alt. Fa que el cos es recuperi més a poc a poc.' : 'L’estrès dels últims dies és baix.'),
     activity: () =>
-      shown('activity', 12, bad ? 'Els últims dies has fet molt d’esforç. Massa activitat pot cansar més.' : 'Moure’s una mica cada dia ajuda a mantenir l’energia.', 'Reparteix l’activitat en estones curtes.'),
+      shown('activity', 12, bad ? 'Els últims dies t’has mogut menys del que és habitual per a tu. Moure’s una mica cada dia ajuda a mantenir l’energia.' : 'Els últims dies t’has mogut de manera regular. Això ajuda a mantenir l’energia.', 'Reparteix l’activitat en estones curtes.'),
     fatigue3d: () => shown('accumulatedFatigue', 16, bad ? 'Els últims tres dies has tingut força fatiga. El cansament s’acumula.' : 'Els últims dies has tingut poca fatiga.'),
     daysSinceRelapse: () => shown('recentRelapse', 10, bad ? `Fa ${fmt(v)} dies del darrer brot. Els dies després d’un brot poden ser més fluixos.` : 'Fa temps del darrer brot.'),
     restingHrDelta: () =>

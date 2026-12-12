@@ -102,7 +102,7 @@ interface ChartProps {
   onEpisode?: (id: number) => void
   onPick: (i: number) => void
   onToggle?: (k: LayerKey) => void
-  /** Botons de capes sota el gràfic. Només a l'enllaç per a amics; al Pronòstic no n'hi ha. */
+  /** Capes que es poden tocar (per defecte, totes). L'enllaç per a amics n'amaga algunes. */
   chips?: LayerKey[]
   /** Hora triada amb el dit (null = cap). El número de dalt passa a ser el d'aquella hora. */
   scrub?: number | null
@@ -287,6 +287,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
       return [...acc, { ...m, x }]
     }, [])
   const xToHour = (x: number) => H0 + (x / W) * span
+  const shownLayers = LAYERS.filter((l) => !chips || chips.includes(l.key))
   const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
 
   return (
@@ -433,19 +434,20 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
 
       </div>
 
-      {chips && <div role="group" aria-label="Capes del gràfic" className="mt-2 flex flex-wrap justify-center gap-1.5">
-        {LAYERS.filter((l) => chips.includes(l.key)).map((l) => {
+      {/* Capes: totes en una línia, mateixa amplada (icona a sobre, nom a sota). */}
+      {onToggle && <div role="group" aria-label="Capes del gràfic" className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${shownLayers.length}, minmax(0, 1fr))` }}>
+        {shownLayers.map((l) => {
           const on = layers[l.key]
           const Icon = l.icon
           return (
             <button
               key={l.key}
               aria-pressed={on}
-              onClick={() => onToggle?.(l.key)}
-              className={`flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border-2 px-3 text-caption font-bold transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
+              onClick={() => onToggle(l.key)}
+              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-card border-2 px-0 text-micro font-bold tracking-tight transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
             >
-              <Icon size={16} strokeWidth={2.4} aria-hidden="true" />
-              {l.label}
+              <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
+              <span className="max-w-full truncate">{l.label}</span>
             </button>
           )
         })}

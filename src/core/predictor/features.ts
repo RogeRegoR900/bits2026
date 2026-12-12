@@ -130,5 +130,6 @@ export function labeledHistory(s: Sources): LabeledDay[] {
   return [...s.checkins.values()].filter((c) => !inRelapse(c.date, s.episodes)).map((c) => ({
     features: featuresFor(c.date, s),
     badDay: isBadDay(c, s.episodes),
+    date: c.date,
   }))
 }

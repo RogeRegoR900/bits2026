@@ -72,7 +72,10 @@ Tot el model viu a `src/core/predictor/` i la UI només hi entra per **`src/core
 | `features.ts` | Calcula les variables d'un dia a partir de meteo, rellotge i registres. |
 | `population-weights.json` | Pesos poblacionals, mitjanes i desviacions (pesos oberts). |
 | `prior.ts` | Ajusta els pesos inicials segons «Què et va pitjor?» (calor / fred / tots dos). |
-| `logistic.ts` | Regressió logística personalitzada (L2 cap als pesos poblacionals). |
+| `logistic.ts` | Regressió logística personalitzada (L2 cap als pesos poblacionals); els dies recents pesen més. |
+| `similar.ts` | Dies semblants: corregeix el risc amb el que et va passar en dies com aquest. |
+| `pattern.ts` | El teu patró d'episodis: si després d'un en sol venir un altre el mateix dia. |
+| `nowcast.ts` | Ajust d'avui amb el que ja ha passat: episodis, risc que es repeteixin i «Com estic». |
 | `energy.ts` | Del risc del dia a la corba d'energia per hores, el benestar sobre 100 i els punts de cada factor. |
 | `index.ts` | Entrada única: `createModel(sensitivity)` i la resta d'utilitats. |
 
@@ -83,3 +86,16 @@ Tot el model viu a `src/core/predictor/` i la UI només hi entra per **`src/core
 **Comprovar-lo**: `npm run check-model` genera els tres perfils demo (Marta: calor; Jordi: fred, primers freds i canvis bruscos; Núria: ELA, cansament acumulat) i mostra els pesos poblacionals → personals al costat dels reals. Resultat del 12/12: Marta calor 1,31 (real 1,1), son −0,59 (−0,7); Jordi fred 1,03 (0,8), primers freds 0,89 (0,7), canvi brusc 0,57 (0,6); Núria fatiga acumulada 0,99 (0,9).
 
 **Benestar sobre 100** (`energy.ts`): `0,2 + 0,68 · (1 − risc)` + ritme del dia (millor al matí, baixada cap a les 16 h) − calor per sobre de 27 °C. Punts d'un factor = −impacte × risc·(1−risc) × 100.
+
+## Adaptar-se al que acaba de passar (12/12, tarda)
+
+El model logístic dona la previsió del dia **abans** de saber com t'ha anat. A sobre hi ha tres capes, totes interpretables (cada una surt com una fila amb punts a «Què m'afecta»):
+
+1. **El recent pesa més** (`logistic.ts`). Cada dia d'entrenament pesa `0,5^(antiguitat / 60 dies)`: un dia de fa dos mesos compta la meitat que el d'ahir. La regularització cap a la població es fa amb la mida efectiva, així que amb poques dades recents el model és prudent.
+2. **Dies semblants** (`similar.ts`). Es busquen els 12 dies de l'historial més propers a aquest (distància ponderada pels |pesos| de la persona, de manera que «semblant» vol dir semblant en el que li importa), amb més valor als propers i recents. El risc s'hi acosta en log-odds, com a molt un 40 %. Fila «Dies semblants» (`Prediction.similar`).
+3. **Ajust d'avui** (`nowcast.ts`), com la previsió del temps quan arriba una observació:
+   - **Episodi declarat**: treu energia des de la seva hora (lleu 0,15 · moderat 0,28 · fort o brot 0,40) mentre dura (si està en curs, la durada típica de la persona) i es recupera en ~1,5 h.
+   - **Que torni avui** (`pattern.ts`): probabilitat de repetició apresa de l'historial amb un prior Beta (0,4, força 5) i l'interval típic entre episodis. A cada hora es resta el valor esperat, **condicionat a no haver-lo tingut fins ara** (com més estona passa, menys risc).
+   - **«Com estic»**: la corba passa pel valor dit i torna a la previsió en ~3 h.
+
+**Comprovar-ho**: `npm run check-model` també mostra el patró après (el sintètic té una repetició real de 0,5: surt 0,50 / 0,57 / 0,38) i el Brier dels últims 60 dies sense entrenar-los: freqüència 0,225 · model 0,217 · model + dies semblants 0,217 (Marta). Amb aquest pacient sintètic els dies semblants no milloren res perquè les dades s'han generat amb un model logístic; serviran quan les dades reals tinguin interaccions que el model lineal no capta.

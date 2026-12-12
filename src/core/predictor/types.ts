@@ -34,6 +34,11 @@ export interface Prediction {
   factors: Factor[]
   /** 0-1, creix amb els dies registrats per la persona. */
   confidence: number
+  /**
+   * Dies semblants del teu historial (si n'hi ha prou): quants n'hi ha, quants van anar malament
+   * i quant han mogut el risc (log-odds, positiu = més risc). `risk` ja ho inclou.
+   */
+  similar?: { days: number; bad: number; shift: number; modelRisk: number }
 }
 
 /** Pesos oberts: el que veuen l'usuari i el metge. */
@@ -51,6 +56,8 @@ export interface OpenWeights {
 export interface LabeledDay {
   features: DayFeatures
   badDay: boolean
+  /** Data del dia (YYYY-MM-DD): serveix per donar més pes als dies recents. */
+  date?: string
 }
 
 export interface Predictor {
