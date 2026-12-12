@@ -1,14 +1,44 @@
 import { useSyncExternalStore } from 'react'
 
-/** Preferències d'accessibilitat i consentiments. Es guarden a localStorage i s'apliquen a <html>. */
+/**
+ * Preferències de la persona. Es guarden a localStorage (no són dades de salut) i
+ * les d'accessibilitat s'apliquen a <html>.
+ */
+export type TextSize = 'S' | 'M' | 'L'
+export const TEXT_SCALE: Record<TextSize, number> = { S: 0.9, M: 1, L: 1.2 }
+
+export type Condition = 'EM' | 'ELA'
+export type Sensitivity = 'heat' | 'cold' | 'both' | 'unknown'
+export type WearableKind = 'apple' | 'health-connect' | 'garmin' | 'fitbit'
+
+export interface NotifyPrefs {
+  /** Matí: millor moment del dia. */
+  morning: boolean
+  /** 2 h abans d'un canvi brusc o de calor. */
+  ahead: boolean
+  /** Vespre: demà pot ser un dia difícil. */
+  hardTomorrow: boolean
+  /** Vespre: «Com ha anat el dia?». */
+  evening: boolean
+  /** Ratxa a punt de perdre's. */
+  streak: boolean
+  /** Ajuts: terminis legals i cobraments previstos. */
+  aids: boolean
+  /** Franja de silenci [inici, fi] en hores. */
+  quiet: [number, number]
+}
+
 export interface Prefs {
-  textScale: 1 | 1.15 | 1.3 | 1.5
+  textSize: TextSize
   contrast: 'normal' | 'high'
   theme: 'system' | 'light' | 'dark'
   reduceMotion: boolean
   largeTargets: boolean
   name: string
+  condition: Condition
+  sensitivity: Sensitivity
   location: { lat: number; lon: number; name: string }
+  wearable: WearableKind | null
   consents: {
     weather: boolean
     wearable: boolean
@@ -16,20 +46,31 @@ export interface Prefs {
     doctor: boolean
     research: boolean
   }
+  notify: NotifyPrefs
+  /** Preu d'una hora de cura informal (€/h), editable. */
+  careRate: number
   onboarded: boolean
+  /** Perfil demo carregat (si n'hi ha). */
+  demo: string | null
 }
 
 const KEY = 'dema-millor:prefs'
-const DEFAULTS: Prefs = {
-  textScale: 1,
+export const DEFAULT_PREFS: Prefs = {
+  textSize: 'M',
   contrast: 'normal',
   theme: 'system',
   reduceMotion: false,
   largeTargets: false,
   name: '',
+  condition: 'EM',
+  sensitivity: 'unknown',
   location: { lat: 41.39, lon: 2.17, name: 'Barcelona' },
+  wearable: null,
   consents: { weather: true, wearable: false, friends: false, doctor: false, research: false },
+  notify: { morning: true, ahead: true, hardTomorrow: true, evening: true, streak: false, aids: true, quiet: [22, 8] },
+  careRate: 15,
   onboarded: false,
+  demo: null,
 }
 
 let state: Prefs = load()
@@ -38,24 +79,40 @@ const listeners = new Set<() => void>()
 function load(): Prefs {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS
+    if (!raw) return DEFAULT_PREFS
+    const saved = JSON.parse(raw)
+    // Migració: abans la mida era un número (1, 1.15...).
+    if (typeof saved.textScale === 'number') saved.textSize = saved.textScale > 1.05 ? 'L' : 'M'
+    delete saved.textScale
+    return { ...DEFAULT_PREFS, ...saved, notify: { ...DEFAULT_PREFS.notify, ...saved.notify }, consents: { ...DEFAULT_PREFS.consents, ...saved.consents } }
   } catch {
-    return DEFAULTS
+    return DEFAULT_PREFS
   }
 }
 
 export function applyPrefs(p: Prefs = state) {
   const r = document.documentElement
-  r.style.fontSize = `${p.textScale * 100}%`
+  r.style.fontSize = `${TEXT_SCALE[p.textSize] * 100}%`
   r.dataset.contrast = p.contrast
   r.dataset.theme = p.theme
   r.dataset.motion = p.reduceMotion ? 'reduce' : 'full'
   r.dataset.targets = p.largeTargets ? 'large' : 'normal'
 }
 
+export function getPrefs() {
+  return state
+}
+
 export function setPrefs(patch: Partial<Prefs> | ((p: Prefs) => Partial<Prefs>)) {
   state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) }
   localStorage.setItem(KEY, JSON.stringify(state))
+  applyPrefs()
+  listeners.forEach((l) => l())
+}
+
+export function resetPrefs() {
+  state = DEFAULT_PREFS
+  localStorage.removeItem(KEY)
   applyPrefs()
   listeners.forEach((l) => l())
 }

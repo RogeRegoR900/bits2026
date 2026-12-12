@@ -4,7 +4,7 @@ import { clearAll } from '../../core/db'
 import { setPrefs, usePrefs, type Prefs } from '../../core/prefs/prefs'
 import { useInstall } from '../../core/pwa/useInstall'
 import { downloadJson, researchExport } from '../../core/research/export'
-import { generateDemoPatient } from '../../core/synthetic/generate'
+import { loadDemo } from '../../core/synthetic/loadDemo'
 
 const CONSENTS: { key: keyof Prefs['consents']; label: string; detail: string }[] = [
   { key: 'weather', label: 'Meteorologia', detail: 'Envia la teva ciutat (no la ubicació exacta) a Open-Meteo.' },
@@ -39,9 +39,9 @@ export function SettingsPage() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Accessibilitat</h2>
         <div className="flex flex-wrap gap-2">
-          {([1, 1.15, 1.3, 1.5] as const).map((s) => (
-            <button key={s} aria-pressed={prefs.textScale === s} className={`${btn} ${prefs.textScale === s ? 'font-bold' : ''}`} onClick={() => setPrefs({ textScale: s })}>
-              Text {Math.round(s * 100)}%
+          {(['S', 'M', 'L'] as const).map((s) => (
+            <button key={s} aria-pressed={prefs.textSize === s} className={`${btn} ${prefs.textSize === s ? 'font-bold' : ''}`} onClick={() => setPrefs({ textSize: s })}>
+              {s}
             </button>
           ))}
         </div>
@@ -99,7 +99,7 @@ export function SettingsPage() {
             className="min-h-12 rounded-xl bg-gray-900 px-5 font-semibold text-white dark:bg-white dark:text-gray-900"
             onClick={async () => {
               setStatus('Generant…')
-              const r = await generateDemoPatient()
+              const r = await loadDemo('marta')
               setStatus(`Fet: ${r.checkins} registres i ${r.episodes} episodis.`)
             }}
           >

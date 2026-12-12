@@ -1,5 +1,3 @@
-@import '@fontsource/fredoka/500.css';
-@import '@fontsource/fredoka/600.css';
 @import '@fontsource/atkinson-hyperlegible-next/400.css';
 @import '@fontsource/atkinson-hyperlegible-next/600.css';
 @import '@fontsource/atkinson-hyperlegible-next/700.css';
@@ -8,7 +6,8 @@
 /* Clariana · tokens de docs/disseny.md. Qualsevol pantalla nova els ha de fer servir. */
 @theme {
   --font-sans: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Fredoka', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  /* Una sola lletra (revisió del 12/12): Atkinson Hyperlegible Next, pensada per a baixa visió. */
+  --font-display: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   --color-bg: #f3f7f2;
   --color-surface: #ffffff;
@@ -61,5 +60,82 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Xifres: sempre amb amplada fixa perquè no ballin en animar-se. */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Mode fosc: mateixos tokens, valors foscos. El color mai va sol (icona + etiqueta). */
+@layer base {
+  :root[data-theme='dark'] {
+    --color-bg: #0f1a14;
+    --color-surface: #18261d;
+    --color-ink: #e6f0e8;
+    --color-muted: #a3bcab;
+    --color-primary: #5fb884;
+    --color-primary-soft: #1f3d2b;
+    --color-good: #7bd29c;
+    --color-good-soft: #1f3d2b;
+    --color-warn: #f0c35a;
+    --color-warn-soft: #3d3216;
+    --color-danger: #f19a92;
+    --color-danger-soft: #4a201c;
+    --color-good-card: #1b3324;
+    --color-warn-card: #33291a;
+    --color-danger-card: #3a1f1c;
+    --color-warn-ring: #f0c35a;
+    --color-track: #2a3b30;
+    --color-line: #2e4235;
+    --color-night: #1c2538;
+    --color-night-edge: #3a4870;
+    --color-weather: #8fb4ec;
+    --color-change: #f0a34a;
+    --color-change-ink: #f6c27d;
+    --color-tick: #3a4d40;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme='system'] {
+      --color-bg: #0f1a14;
+      --color-surface: #18261d;
+      --color-ink: #e6f0e8;
+      --color-muted: #a3bcab;
+      --color-primary: #5fb884;
+      --color-primary-soft: #1f3d2b;
+      --color-good: #7bd29c;
+      --color-good-soft: #1f3d2b;
+      --color-warn: #f0c35a;
+      --color-warn-soft: #3d3216;
+      --color-danger: #f19a92;
+      --color-danger-soft: #4a201c;
+      --color-good-card: #1b3324;
+      --color-warn-card: #33291a;
+      --color-danger-card: #3a1f1c;
+      --color-warn-ring: #f0c35a;
+      --color-track: #2a3b30;
+      --color-line: #2e4235;
+      --color-night: #1c2538;
+      --color-night-edge: #3a4870;
+      --color-weather: #8fb4ec;
+      --color-change: #f0a34a;
+      --color-change-ink: #f6c27d;
+      --color-tick: #3a4d40;
+    }
+  }
+  :root[data-contrast='high'] {
+    --color-muted: var(--color-ink);
+    --color-line: var(--color-ink);
+  }
+  :root[data-motion='reduce'] *,
+  :root[data-motion='reduce'] *::before,
+  :root[data-motion='reduce'] *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
