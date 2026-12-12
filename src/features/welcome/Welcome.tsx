@@ -100,7 +100,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
                 <div className="flex flex-1 flex-col justify-center pb-10">
                   <NameField value={prefs.name} surname={prefs.surname} />
                   <div className="mt-8">
-                    <SensitivityPicker value={prefs.sensitivity} onChange={(s) => setPrefs({ sensitivity: s })} />
+                    <SensitivityPicker card value={prefs.sensitivity} onChange={(s) => setPrefs({ sensitivity: s })} />
                   </div>
                 </div>
                 <button onClick={() => go(2)} className={`${primaryBtn} mt-8`}>

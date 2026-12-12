@@ -6,7 +6,7 @@ import type { NotifyPrefs } from '../prefs/prefs'
  * caldria Web Push amb un servidor (feina futura, vegeu docs/disseny.md).
  */
 
-export type NotifyKind = Exclude<keyof NotifyPrefs, 'quiet'>
+export type NotifyKind = Exclude<keyof NotifyPrefs, 'quiet' | 'enabled'>
 
 export interface NotifyMessage {
   title: string

@@ -19,5 +19,5 @@ import { priorFor } from './prior'
 import type { Sensitivity } from '../prefs/prefs'
 
 /** El model que fa servir l'app. */
-export const createModel = (sensitivity: Sensitivity) => new LogisticPredictor(priorFor(sensitivity))
+export const createModel = (sensitivity: Sensitivity[]) => new LogisticPredictor(priorFor(sensitivity))
 export { LogisticPredictor }

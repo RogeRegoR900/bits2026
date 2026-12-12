@@ -11,6 +11,7 @@ export async function loadDemo(id: string) {
     condition: p.condition,
     sensitivity: p.sensitivity,
     location: p.city,
+    locationAuto: false,
     wearable: p.wearable,
     consents: { ...getPrefs().consents, weather: true, wearable: !!p.wearable },
     onboarded: true,

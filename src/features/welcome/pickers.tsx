@@ -1,12 +1,13 @@
-import { Activity, Apple, ArrowDownUp, Check, CircleOff, Droplets, Footprints, LoaderCircle, LocateFixed, MapPin, Search, Snowflake, Sun, Thermometer, UserRound, UsersRound, Watch, type LucideIcon } from 'lucide-react'
+import { Activity, Apple, ArrowDownUp, Check, ChevronDown, CircleHelp, CircleOff, Droplets, Footprints, LoaderCircle, LocateFixed, MapPin, Search, Snowflake, Sun, Thermometer, UserRound, UsersRound, Watch, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { getPrefs, setPrefs, usePrefs, type Prefs, type Sensitivity, type WearableKind } from '../../core/prefs/prefs'
+import { EXCLUSIVE_SENSITIVITY, getPrefs, setPrefs, usePrefs, type Prefs, type Sensitivity, type WearableKind } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
+import { MY_AREA, setAutoLocation } from '../../core/sources/location'
 import { SimulatedWearable } from '../../core/sources/simulatedWearable'
 import { loadDemo } from '../../core/synthetic/loadDemo'
 import { PROFILES } from '../../core/synthetic/profiles'
-import { Dropdown } from '../../ui/kit'
+import { IconBubble } from '../../ui/kit'
 import { TAP } from '../../ui/motion'
 
 /** Peces compartides entre la Benvinguda i Ajustos: una sola manera de triar cada cosa. */
@@ -18,7 +19,7 @@ const tileOff = 'border-transparent bg-surface text-ink shadow-soft'
 /** Nom i cognoms (opcionals): el nom el veu qui rep un enllaç teu; els cognoms, només el metge. */
 export function NameField({ value, surname, flat = false }: { value: string; surname: string; flat?: boolean }) {
   const fields = [
-    { key: 'name', value, max: 24, auto: 'given-name', label: 'El teu nom (opcional)', icon: UserRound },
+    { key: 'name', value, max: 24, auto: 'given-name', label: 'El teu nom', icon: UserRound },
     { key: 'surname', value: surname, max: 48, auto: 'family-name', label: 'Cognoms (opcional)', icon: UsersRound },
   ] as const
   return (
@@ -41,30 +42,79 @@ export function NameField({ value, surname, flat = false }: { value: string; sur
   )
 }
 
-/** Calor i fred junts: les dues icones encavalcades. */
-function Both({ size }: { size: number }) {
-  return (
-    <span className="relative inline-block" style={{ width: size * 1.35, height: size }} aria-hidden="true">
-      <Sun size={size * 0.8} strokeWidth={2.2} className="absolute left-0 top-0 text-warn" />
-      <Snowflake size={size * 0.8} strokeWidth={2.2} className="absolute bottom-0 right-0 text-weather" />
-    </span>
-  )
-}
-
 export const SENSITIVITY: { key: Sensitivity; label: string; icon: (size: number) => React.ReactNode }[] = [
   { key: 'heat', label: 'La calor', icon: (s) => <Sun size={s} strokeWidth={2.2} className="text-warn" aria-hidden="true" /> },
   { key: 'cold', label: 'El fred', icon: (s) => <Snowflake size={s} strokeWidth={2.2} className="text-weather" aria-hidden="true" /> },
-  { key: 'both', label: 'Calor i fred', icon: (s) => <Both size={s} /> },
   { key: 'swings', label: 'Canvis bruscos', icon: (s) => <ArrowDownUp size={s} strokeWidth={2.2} className="text-change" aria-hidden="true" /> },
   { key: 'humid', label: 'La humitat', icon: (s) => <Droplets size={s} strokeWidth={2.2} className="text-weather" aria-hidden="true" /> },
   { key: 'none', label: 'No m’afecta', icon: (s) => <CircleOff size={s} strokeWidth={2.2} className="text-muted" aria-hidden="true" /> },
+  { key: 'unknown', label: 'No ho sé', icon: (s) => <CircleHelp size={s} strokeWidth={2.2} className="text-muted" aria-hidden="true" /> },
 ]
 
-/** El mateix desplegable que a Ajustos. «No m'afecta» és el valor de qui no respon. */
-export function SensitivityPicker({ value, onChange }: { value: Sensitivity; onChange: (s: Sensitivity) => void }) {
+/** Toc a una opció: les combinables (quadrats) s'afegeixen o es treuen; «No m'afecta» i «No ho sé» (rodones) van soles. */
+export function toggleSensitivity(list: Sensitivity[], k: Sensitivity): Sensitivity[] {
+  if (EXCLUSIVE_SENSITIVITY.includes(k)) return [k]
+  const rest = list.filter((x) => !EXCLUSIVE_SENSITIVITY.includes(x))
+  const next = rest.includes(k) ? rest.filter((x) => x !== k) : [...rest, k]
+  return next.length ? SENSITIVITY.map((o) => o.key).filter((x) => next.includes(x)) : ['none']
+}
+
+/**
+ * «Quin clima t'afecta?»: desplegable de resposta múltiple. Tancat, mostra el que has triat;
+ * obert, quadrats per a les combinables i rodones per a les que van soles.
+ */
+export function SensitivityPicker({ value, onChange, card = false }: { value: Sensitivity[]; onChange: (s: Sensitivity[]) => void; card?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const chosen = SENSITIVITY.filter((o) => value.includes(o.key))
   return (
-    <div className="rounded-card bg-surface px-4 shadow-soft">
-      <Dropdown icon={Thermometer} title="Què del clima t’afecta?" value={value} onChange={onChange} options={SENSITIVITY.map((s) => ({ key: s.key, label: s.label, icon: s.icon(22) }))} />
+    <div className={card ? 'rounded-card bg-surface px-4 shadow-soft' : ''}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-16 w-full items-center gap-3 py-2 text-left">
+        <IconBubble icon={Thermometer} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-body font-bold text-ink">Quin clima t’afecta?</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-body font-bold text-primary">
+            {chosen.map((o) => (
+              <span key={o.key} className="flex items-center gap-1.5">
+                {o.icon(20)}
+                {o.label}
+              </span>
+            ))}
+          </span>
+        </span>
+        <motion.span animate={{ rotate: open ? 180 : 0 }} className="shrink-0 text-muted">
+          <ChevronDown size={22} strokeWidth={2.4} aria-hidden="true" />
+        </motion.span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.ul aria-label="Quin clima t’afecta?" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            {SENSITIVITY.map((o) => {
+              const on = value.includes(o.key)
+              const solo = EXCLUSIVE_SENSITIVITY.includes(o.key)
+              return (
+                <li key={o.key}>
+                  <button
+                    type="button"
+                    role={solo ? 'radio' : 'checkbox'}
+                    aria-checked={on}
+                    onClick={() => {
+                      onChange(toggleSensitivity(value, o.key))
+                      if (solo) setOpen(false)
+                    }}
+                    className={`mb-2 flex min-h-14 w-full items-center gap-3 rounded-inner px-4 text-left text-title font-bold text-ink ${on ? 'bg-primary-soft' : 'bg-bg'} ${o.key === 'none' ? 'mt-4' : ''}`}
+                  >
+                    {o.icon(22)}
+                    <span className="flex-1">{o.label}</span>
+                    <span className={`grid size-7 shrink-0 place-items-center border-2 ${solo ? 'rounded-full' : 'rounded-md'} ${on ? 'border-primary bg-primary text-surface' : 'border-line bg-surface'}`} aria-hidden="true">
+                      {on && <Check size={18} strokeWidth={3.2} />}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -109,26 +159,19 @@ export function CityPicker({ value, onPick }: { value: Prefs['location']; onPick
 
   const shown = q.trim().length < 2 ? [] : results
   const pick = (l: Prefs['location']) => {
+    if (l.name !== MY_AREA) setPrefs({ locationAuto: false })
     onPick(l)
     setQ('')
     setResults([])
   }
-  const locate = () => {
-    if (!navigator.geolocation) return setGeoError(true)
+  // La ubicació del mòbil queda activada (es pot apagar a Ajustos, Privadesa); triar una ciutat l'apaga.
+  const locate = async () => {
     setLocating(true)
     setGeoError(false)
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        setLocating(false)
-        const r = (x: number) => Math.round(x * 100) / 100
-        pick({ lat: r(p.coords.latitude), lon: r(p.coords.longitude), name: 'La meva zona' })
-      },
-      () => {
-        setLocating(false)
-        setGeoError(true)
-      },
-      { maximumAge: 600_000, timeout: 10_000 },
-    )
+    const ok = await setAutoLocation(true)
+    setLocating(false)
+    if (ok) pick(getPrefs().location)
+    else setGeoError(true)
   }
 
   return (
@@ -236,7 +279,7 @@ export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
   return (
     <div className="space-y-3">
       {PROFILES.map((p, i) => {
-        const sens = p.sensitivity === 'none' ? undefined : SENSITIVITY.find((s) => s.key === p.sensitivity)
+        const sens = SENSITIVITY.find((s) => p.sensitivity.includes(s.key) && !EXCLUSIVE_SENSITIVITY.includes(s.key))
         const loading = busy === p.id
         return (
           <motion.button

@@ -18,6 +18,7 @@ import { Gate } from './app/Gate'
 import { PanelPage } from './features/panel/PanelPage'
 import { WelcomeGate } from './features/welcome/Welcome'
 import { NotifyScheduler } from './core/notify/scheduler'
+import { AutoLocation } from './core/sources/location'
 
 const router = createBrowserRouter([
   {
@@ -61,6 +62,7 @@ createRoot(document.getElementById('root')!).render(
     <Gate>
       <WelcomeGate>
         <NotifyScheduler />
+        <AutoLocation />
         <RouterProvider router={router} />
       </WelcomeGate>
     </Gate>

@@ -47,5 +47,5 @@ export function usePrediction() {
       /** Qualsevol dia, també més enllà de la previsió meteo (amb tota la incertesa). */
       predict: (day: string) => predict(day, '48h'),
     }
-  }, [location.lat, location.lon, sensitivity])
+  }, [location.lat, location.lon, sensitivity.join()])
 }

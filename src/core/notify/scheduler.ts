@@ -22,7 +22,7 @@ let cache: { key: string; at: number; today: number; tomorrow: number; best: str
 /** Benestar d'avui i de demà (sobre 100) i el millor moment d'avui, amb el mateix model que el Pronòstic. */
 async function forecast(today: string) {
   const { location, sensitivity } = getPrefs()
-  const key = `${today}|${location.lat},${location.lon}|${sensitivity}`
+  const key = `${today}|${location.lat},${location.lon}|${sensitivity.join('+')}`
   if (cache && cache.key === key && Date.now() - cache.at < 30 * 60_000) return cache
   const [checkins, weather, wearable, episodes] = await Promise.all([db.checkins.toArray(), db.weather.toArray(), db.wearable.toArray(), db.episodes.toArray()])
   const sources = buildSources(checkins, weather, wearable, episodes, location)
@@ -64,7 +64,7 @@ function aheadAlert(hours: WeatherHour[], now: Date): NotifyMessage | null {
   for (let h = h0 + 2; h <= Math.min(23, h0 + 3); h++) {
     const t = temp.get(h)
     if (t === undefined) continue
-    if (sensitivity !== 'cold' && t >= 27) return { title: "D’aquí a 2 h, calor", body: `Arribarà a ${round(t)} °C cap a les ${h} h. Busca un lloc fresc.`, url: '/' }
+    if (!(sensitivity.includes('cold') && !sensitivity.includes('heat')) && t >= 27) return { title: "D’aquí a 2 h, calor", body: `Arribarà a ${round(t)} °C cap a les ${h} h. Busca un lloc fresc.`, url: '/' }
     const before = temp.get(h - 3)
     if (before !== undefined && Math.abs(t - before) >= 6) {
       const d = round(t - before)
@@ -131,6 +131,7 @@ const KINDS: NotifyKind[] = ['morning', 'ahead', 'aids', 'streak', 'hardTomorrow
 export async function tick(now = new Date()) {
   if (permission() !== 'granted') return
   const { notify } = getPrefs()
+  if (!notify.enabled) return
   if (inQuiet(now.getHours(), notify.quiet)) return
   const today = localDay(now)
   for (const kind of KINDS) {

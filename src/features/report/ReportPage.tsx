@@ -268,7 +268,7 @@ export function ReportPage() {
   const nav = useNavigate()
   const prefs = usePrefs()
   const fullName = [prefs.name, prefs.surname].map((p) => p.trim()).filter(Boolean).join(' ')
-  const r = useLiveQuery(() => loadReport(prefs), [prefs.sensitivity, prefs.location.lat, prefs.location.lon])
+  const r = useLiveQuery(() => loadReport(prefs), [prefs.sensitivity.join(), prefs.location.lat, prefs.location.lon])
   const rail = useRef<HTMLDivElement>(null)
   const slides = useRef<(HTMLDivElement | null)[]>([])
   const [at, setAt] = useState(0)
@@ -276,7 +276,7 @@ export function ReportPage() {
   // El document per al metge només existeix quan s'han triat les dates.
   const [picking, setPicking] = useState(false)
   const [job, setJob] = useState<ReportRange | null>(null)
-  const doc = useLiveQuery(async () => (job ? { job, data: await loadReport(prefs, job) } : null), [job, prefs.sensitivity, prefs.location.lat, prefs.location.lon])
+  const doc = useLiveQuery(async () => (job ? { job, data: await loadReport(prefs, job) } : null), [job, prefs.sensitivity.join(), prefs.location.lat, prefs.location.lon])
   // El PDF acabat, amb l'adreça local per obrir-lo.
   const [pdf, setPdf] = useState<{ job: ReportRange; file: File; url: string } | null>(null)
   const [failed, setFailed] = useState(false)

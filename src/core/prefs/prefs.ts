@@ -13,8 +13,13 @@ export type FontKind = 'atkinson' | 'lexend' | 'dyslexic' | 'system'
 const FONT_SCALE: Record<FontKind, number> = { system: 1, atkinson: 1, lexend: 1, dyslexic: 0.9 }
 
 export type Condition = 'EM' | 'ELA'
-/** Què del clima et va pitjor. 'none' (no m'afecta) és el valor si no es respon: pesos poblacionals. */
-export type Sensitivity = 'heat' | 'cold' | 'both' | 'swings' | 'humid' | 'none'
+/**
+ * Quin clima t'afecta. Es pot triar més d'un dels combinables (p. ex. fred i humitat);
+ * «No m'afecta» i «No ho sé» van sols. 'none' és el valor si no es respon: pesos poblacionals.
+ */
+export type ClimateFactor = 'heat' | 'cold' | 'swings' | 'humid'
+export type Sensitivity = ClimateFactor | 'none' | 'unknown'
+export const EXCLUSIVE_SENSITIVITY: Sensitivity[] = ['none', 'unknown']
 export type WearableKind = 'apple' | 'health-connect' | 'garmin' | 'fitbit'
 
 export interface NotifyPrefs {
@@ -30,6 +35,8 @@ export interface NotifyPrefs {
   streak: boolean
   /** Ajuts: terminis legals i cobraments previstos. */
   aids: boolean
+  /** Interruptor general: si és fals, no n'arriba cap encara que el mòbil hi doni permís. */
+  enabled: boolean
   /** Franja de silenci [inici, fi] en hores. */
   quiet: [number, number]
 }
@@ -37,6 +44,8 @@ export interface NotifyPrefs {
 export interface Prefs {
   textSize: TextSize
   font: FontKind
+  /** true quan la persona ha triat la lletra (si no, mana el valor per defecte). */
+  fontSet: boolean
   contrast: 'normal' | 'high'
   theme: 'light' | 'dark'
   /** true quan la persona ha triat l'aspecte al selector (si no, mana el valor per defecte). */
@@ -51,8 +60,10 @@ export interface Prefs {
   /** Opcional: només surt a l'informe per al metge, mai als enllaços compartits. */
   surname: string
   condition: Condition
-  sensitivity: Sensitivity
+  sensitivity: Sensitivity[]
   location: { lat: number; lon: number; name: string }
+  /** La ubicació surt del mòbil (arrodonida) en lloc d'una ciutat triada. */
+  locationAuto: boolean
   wearable: WearableKind | null
   consents: {
     weather: boolean
@@ -73,6 +84,7 @@ const KEY = 'dema-millor:prefs'
 export const DEFAULT_PREFS: Prefs = {
   textSize: 'M',
   font: 'system',
+  fontSet: false,
   contrast: 'normal',
   theme: 'light',
   themeSet: false,
@@ -83,11 +95,12 @@ export const DEFAULT_PREFS: Prefs = {
   name: '',
   surname: '',
   condition: 'EM',
-  sensitivity: 'none',
+  sensitivity: ['none'],
   location: { lat: 41.39, lon: 2.17, name: 'Barcelona' },
+  locationAuto: false,
   wearable: null,
   consents: { weather: true, wearable: false, friends: false, doctor: false, research: false },
-  notify: { morning: true, ahead: true, hardTomorrow: true, evening: true, streak: false, aids: true, quiet: [22, 8] },
+  notify: { enabled: false, morning: true, ahead: true, hardTomorrow: true, evening: true, streak: false, aids: true, quiet: [22, 8] },
   careRate: 15,
   onboarded: false,
   demo: null,
@@ -106,8 +119,12 @@ function load(): Prefs {
     delete saved.textScale
     // Ja no hi ha aspecte 'system': per defecte, clar.
     if (!saved.themeSet || saved.theme === 'system') delete saved.theme
-    // Abans «No ho sé» era 'unknown'.
-    if (saved.sensitivity === 'unknown') saved.sensitivity = 'none'
+    // Abans era una sola resposta; «Calor i fred» ara són dues.
+    if (typeof saved.sensitivity === 'string') saved.sensitivity = saved.sensitivity === 'both' ? ['heat', 'cold'] : [saved.sensitivity]
+    // La lletra per defecte ara és la del sistema: si no l'has triada tu, torna-hi.
+    if (!saved.fontSet) delete saved.font
+    // Abans, amb el permís del mòbil n'hi havia prou.
+    if (saved.notify && saved.notify.enabled === undefined) saved.notify.enabled = 'Notification' in window && Notification.permission === 'granted'
     return { ...DEFAULT_PREFS, ...saved, notify: { ...DEFAULT_PREFS.notify, ...saved.notify }, consents: { ...DEFAULT_PREFS.consents, ...saved.consents } }
   } catch {
     return DEFAULT_PREFS

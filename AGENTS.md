@@ -140,9 +140,9 @@ scripts/          utilitats (check-model)
 | 14 | Fatiga de l'**1 al 10** (sense 0), en dues files de 5 | Decidit |
 | 15 | Botons d'opcions d'un mateix grup **de la mateixa amplada i mida de lletra** (p. ex. capes Previsió · Registres · Factors · Temperatura); si no hi caben, 2 × 2. Pestanyes d'Ajustos: iguals; si no hi caben, files de tres amb la darrera centrada | Decidit |
 | 16 | Aspecte **clar per defecte**, sense opció «Sistema»; el mode fosc és un interruptor a Accessibilitat | Decidit |
-| 17 | «Què del clima t'afecta?» és un **desplegable** (benvinguda i Ajustos); per defecte «No m'afecta» | Decidit |
+| 17 | «Quin clima t'afecta?» és un **desplegable de resposta múltiple** (benvinguda i Ajustos): calor, fred, canvis bruscos i humitat es combinen (quadrats); «No m'afecta» (per defecte) i «No ho sé» van sols (rodones) | Decidit |
 | 18 | Abans de canviar una pantalla que Roger ha validat, preguntar-li: no desfer decisions d'aquesta taula | Decidit |
-| 19 | Ajustos en 5 pestanyes: **Perfil** (nom, cognoms, ciutat, clima) · **Pantalla** (text, lletra, mode fosc i l'apartat Accessibilitat) · **Avisos** (permís, quins, silenci) · **Privadesa** (PIN i permisos) · **App** (instal·lar, rellotge, exportar i esborrar, demo). L'app és només per a EM: sense selector de malaltia | Decidit |
+| 19 | Ajustos en 5 pestanyes: **Perfil** (nom, cognoms, clima) · **Pantalla** (text, lletra —sistema per defecte—, mode fosc i l'apartat Accessibilitat) · **Avisos** (un sol interruptor que demana el permís del mòbil; si es diu que no, es queda apagat) · **Privadesa** (ubicació del mòbil o ciutat, PIN, permisos, exportar i esborrar) · **App** (instal·lar, compartir amb QR, tutorial, rellotge, demo). L'app és només per a EM: sense selector de malaltia | Decidit |
 
 ## Normes de treball
 

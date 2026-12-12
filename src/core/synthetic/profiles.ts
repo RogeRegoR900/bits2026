@@ -15,7 +15,7 @@ export interface DemoProfile {
   name: string
   age: number
   condition: Condition
-  sensitivity: Sensitivity
+  sensitivity: Sensitivity[]
   city: { name: string; lat: number; lon: number }
   wearable: WearableKind | null
   /** Pesos «reals» d'aquesta persona (els que el model ha de descobrir). */
@@ -39,7 +39,7 @@ export const PROFILES: DemoProfile[] = [
     name: 'Marta',
     age: 34,
     condition: 'EM',
-    sensitivity: 'heat',
+    sensitivity: ['heat'],
     city: { name: 'Barcelona', lat: 41.39, lon: 2.17 },
     wearable: 'health-connect',
     truth: { tempMax: 1.1, sleepHours: -0.7, stress: 0.35, coldMin: 0.05 },
@@ -70,7 +70,7 @@ export const PROFILES: DemoProfile[] = [
     name: 'Jordi',
     age: 52,
     condition: 'EM',
-    sensitivity: 'cold',
+    sensitivity: ['cold'],
     city: { name: 'Vic', lat: 41.93, lon: 2.25 },
     wearable: 'garmin',
     truth: { tempMax: 0.1, coldMin: 0.8, firstCold: 0.7, tempDelta24h: 0.6, activity: 0.3 },
@@ -98,7 +98,7 @@ export const PROFILES: DemoProfile[] = [
     name: 'Núria',
     age: 61,
     condition: 'ELA',
-    sensitivity: 'none',
+    sensitivity: ['none'],
     city: { name: 'Girona', lat: 41.98, lon: 2.82 },
     wearable: 'apple',
     truth: { tempMax: 0.5, fatigue3d: 0.9, sleepHours: -0.5, restingHrDelta: 0.4 },

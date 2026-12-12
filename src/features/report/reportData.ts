@@ -122,7 +122,7 @@ export async function loadReport(prefs: Prefs, range?: ReportRange) {
   const history = labeledHistory(sources).filter((h) => within(h.date!))
   model.train(history)
   const personal = model.getWeights()
-  const population = priorFor('none')
+  const population = priorFor(['none'])
 
   // Període.
   const inPeriod = checkins.filter((c) => c.date >= since && c.date <= today)
