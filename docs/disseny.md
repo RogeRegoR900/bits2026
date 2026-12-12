@@ -35,6 +35,18 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
 - **Fora** els 3 cercles grans de factors (ja surten com a icones sobre el gràfic) i la frase de consell.
 - En baixar: llista «Què m'afecta ara» (N2) amb icones als pols.
 
+### Més decisions (12 de desembre)
+- **Diari, en tocar un dia**: la **línia del dia amb registres i despeses** al seu moment (D2 + costos), i al peu el que ha costat el dia i quant espera un ajut. Referència: pantalla 6 de [prototip/vistes.html](prototip/vistes.html).
+- **Capes del gràfic**: **qualsevol element del gràfic s'ha de poder activar i desactivar**: previsió (línia i marge), els teus registres (punts del rellotge i anelles de «Com estic»), temperatura, dia/nit, millor moment i icones de factors. Totes en un sol full de capes (botó a la cantonada del gràfic), amb icona per a cada una. Per defecte actives: previsió, registres, icones i millor moment; temperatura desactivada.
+- **Dia/nit**: les franges blaves molesten. Proposta: treure les franges i marcar la nit amb una **franja fina fosca sota l'eix de les hores**, amb una icona petita de sol a la sortida i de lluna a la posta. A validar.
+- **Compartir** (full del botó de dalt a la dreta), tot amb valors per defecte perquè n'hi hagi prou amb un toc:
+  - **Què es veu**: només l'estat (número i corba) *(per defecte)* o també les causes (factors).
+  - **Quins dies**: avui *(per defecte)*, també demà, o la setmana.
+  - **Fins quan**: fins a mitjanit *(per defecte)*, 3 dies, una setmana o fins que ho aturis. L'enllaç caduca sol.
+  - **Aturar a l'instant**: els enllaços actius es veuen al mateix full, cadascun amb un botó per tallar-lo.
+  - Afegits per fer-ho intuïtiu: una **vista prèvia petita** del que veurà l'altra persona, que canvia en directe amb les opcions, i un **nom opcional** per a cada enllaç («Mare», «Feina») per saber quin aturar.
+  - L'**informe del metge** s'obre **des del mateix full de Compartir**, com a opció separada (és més tècnic: pesos, estàndard contra pacient, mesos passats i vinents).
+
 ### Setmana
 - La vista de barres agrada. **Fora** la targeta de millor/pitjor dia i la frase de consell: no aporten res.
 
