@@ -21,7 +21,7 @@ import { firstParsed, isKeep, parseFatigue, parseMinutes, parseNumber, parseStre
  * «Com estic»: el registre del dia en una sola pantalla i amb valors ja posats.
  * Son (del rellotge si n'hi ha), fatiga 0-10, estrès en 3 opcions i minuts d'activitat.
  * Si tot és com proposa l'app, n'hi ha prou amb un toc a «Desa».
- * Quan el demana l'app en entrar (`asked`), la fatiga surt sense triar (perquè la dada sigui d'ara) i
+ * Quan el demana el Pronòstic en lloc del gràfic (`asked`), la fatiga surt sense triar (perquè la dada sigui d'ara) i
  * es pot ometre. El son es pregunta un sol cop al dia i els minuts, al primer registre si no hi són; després,
  * només el que canvia: fatiga i estrès. (Son i activitat es poden anotar o esborrar al Diari.)
  */
@@ -79,13 +79,13 @@ const Q = ({ icon: Icon, children, aside }: { icon?: LucideIcon; children: React
   </div>
 )
 
-export function CheckinForm({ date, asked = false, onDone, onSaved }: { date: string; asked?: boolean; onDone: () => void; onSaved?: () => void }) {
+export function CheckinForm({ date, asked = false, onSkip, onSaving, onDone, onSaved }: { date: string; asked?: boolean; onSkip?: () => void; onSaving?: () => void; onDone: () => void; onSaved?: () => void }) {
   const defaults = useLiveQuery(() => loadDefaults(date), [date])
   const [done, setDone] = useState<{ before: number; after: number } | null>(null)
   if (done) return <Celebrate {...done} onDone={onDone} />
   if (!defaults) return <div className="h-[460px]" />
   // La celebració només surt si el registre fa pujar la ratxa; les altres vegades es torna a la previsió.
-  return <Form date={date} d={defaults} asked={asked} onSkip={onDone} onSaved={(s) => (asked && s.after === s.before ? onDone() : (setDone(s), onSaved?.()))} />
+  return <Form date={date} d={defaults} asked={asked} onSkip={onSkip} onSaving={onSaving} onSaved={(s) => (asked && s.after === s.before ? onDone() : (setDone(s), onSaved?.()))} />
 }
 
 type Step = 'sleep' | 'fatigue' | 'stress' | 'minutes' | 'confirm'
@@ -101,7 +101,7 @@ const Part = ({ on, children }: { on: boolean; children: ReactNode }) => (
   <div className={`-mx-2 rounded-card px-2 pb-2 transition-[outline-color] ${on ? 'outline-3 outline-primary' : 'outline-3 outline-transparent'}`}>{children}</div>
 )
 
-function Form({ date, d, asked, onSkip, onSaved }: { date: string; d: Defaults; asked: boolean; onSkip: () => void; onSaved: (s: { before: number; after: number }) => void }) {
+function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: Defaults; asked: boolean; onSkip?: () => void; onSaving?: () => void; onSaved: (s: { before: number; after: number }) => void }) {
   const [sleep, setSleep] = useState(d.sleep)
   const [fatigue, setFatigue] = useState<number | null>(asked ? null : d.fatigue)
   // Es decideix en obrir: si no, les preguntes desapareixerien mentre es desa.
@@ -198,6 +198,7 @@ function Form({ date, d, asked, onSkip, onSaved }: { date: string; d: Defaults; 
     const { sleep, fatigue, stress, minutes } = vals ?? { sleep: sleepNow(), fatigue: fatigueNow(), stress: stressNow(), minutes: minutesNow() }
     if (busy) return
     setBusy(true)
+    onSaving?.()
     const before = streak(await loggedDays())
     if (askSleep && sleep !== d.logged.sleep) await addEntry({ date, kind: 'sleep', value: sleep, extra: d.fromWatch && sleep === d.sleep ? 'rellotge' : undefined })
     await addEntry({ date, kind: 'fatigue', value: fatigue, extra: 'moment' })
@@ -348,7 +349,7 @@ function Form({ date, d, asked, onSkip, onSaved }: { date: string; d: Defaults; 
         <Check size={22} strokeWidth={2.8} aria-hidden="true" />
         Desa
       </motion.button>
-      {asked && (
+      {onSkip && (
         <motion.button whileTap={{ scale: 0.97 }} onClick={onSkip} className="mt-2 min-h-12 w-full rounded-full text-body font-bold text-muted">
           Omet
         </motion.button>

@@ -10,7 +10,7 @@ import { Link, useNavigate } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { factorByKey, symptomByKey, type SymptomKey } from '../../core/catalog'
 import { db, type WeatherHour } from '../../core/db'
-import { lastStateAt } from '../../core/diary/ask'
+import { lastStateAt, markSkipped, shouldAsk } from '../../core/diary/ask'
 import { localDay } from '../../core/diary/day'
 import { usePrefs } from '../../core/prefs/prefs'
 import { addDays, bandEdges, bandOf, contributionsAt, energyAt, energyCurve, horizonMargin, nowcast, wellbeing, type EpisodePattern, type Horizon, type Nowcast, type Prediction } from '../../core/predictor'
@@ -18,6 +18,8 @@ import type { OpenWeights } from '../../core/predictor/types'
 import { BAND_COLOR, Gauge } from '../../ui/Gauge'
 import { Leaves } from '../../ui/Leaves'
 import { Sheet } from '../../ui/Sheet'
+import { releaseSaved } from '../../ui/savedDay'
+import { CheckinForm } from '../checkin/CheckinForm'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
 import { deleteEpisode, deleteState, endEpisode } from '../../core/diary/actions'
 import { hoursSince } from '../../core/diary/day'
@@ -690,7 +692,41 @@ function PeriodTabs({ view, onPick }: { view: View; onPick: (v: View) => void })
 /** El número de dalt: valor, què representa i, si s'ha triat una hora, com tornar a ara. */
 type Score = (n: number, caption: string, reset?: () => void) => void
 
+/**
+ * Cal preguntar com estàs abans d'ensenyar la previsió? Es mira en entrar, en tornar a l'app i quan
+ * canvien els registres (no mentre mires el gràfic). `undefined` mentre no se sap.
+ */
+function useAsk() {
+  const [n, setN] = useState(0)
+  const recheck = useCallback(() => setN((x) => x + 1), [])
+  // Mentre es desa (i surt la ratxa) la pregunta es queda, encara que el registre ja hi sigui.
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  useEffect(() => {
+    const on = () => document.visibilityState === 'visible' && recheck()
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
+  }, [recheck])
+  const ask = useLiveQuery(() => shouldAsk(), [n])
+  return {
+    ask: saving || ask,
+    start: () => setSaving(true),
+    saved,
+    celebrate: () => setSaved(true),
+    done: () => {
+      setSaving(false)
+      setSaved(false)
+      releaseSaved()
+    },
+    skip: () => {
+      markSkipped()
+      recheck()
+    },
+  }
+}
+
 export function TodayPage() {
+  const question = useAsk()
   const p = usePrediction()
   const [view, setView] = useState<View>('avui')
   const [day, setDay] = useState<string | null>(null)
@@ -711,6 +747,19 @@ export function TodayPage() {
       <PeriodTabs view={view} onPick={pick} />
     </HeaderCenter>
   )
+  if (question.ask === undefined) return header
+  // Sense saber com estàs, la previsió d'avui seria vella: primer la pregunta, i amb la resposta, el gràfic.
+  if (question.ask && view === 'avui' && !day)
+    return (
+      <>
+        {header}
+        <LongSymptomAlert />
+        <motion.section aria-labelledby="ask" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="-mx-1 rounded-card bg-surface p-3 pt-5 shadow-soft">
+          <h1 id="ask" className="text-headline">{question.saved ? 'Desat' : 'Com estàs ara?'}</h1>
+          <CheckinForm date={localDay()} asked onSkip={question.skip} onSaving={question.start} onSaved={question.celebrate} onDone={question.done} />
+        </motion.section>
+      </>
+    )
   if (!p) return header
 
   if (p.history === 0)

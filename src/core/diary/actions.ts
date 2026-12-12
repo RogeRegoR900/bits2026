@@ -1,5 +1,5 @@
 import { db, type DiaryEntry } from '../db'
-import { clearAsked } from './ask'
+import { clearSkipped } from './ask'
 import { localDay, localStamp } from './day'
 import { syncCheckin, syncRange } from './summary'
 
@@ -19,8 +19,8 @@ export async function addEntry(e: NewEntry) {
 export async function deleteEntry(id: number) {
   const e = await db.entries.get(id)
   if (!e) return
+  if (e.kind === 'fatigue' && e.date === localDay()) clearSkipped()
   await db.entries.delete(id)
-  if (e.kind === 'fatigue' && e.date === localDay()) clearAsked()
   await syncCheckin(e.date)
 }
 
@@ -71,7 +71,7 @@ export async function endEpisode(id: number) {
 export async function deleteEpisode(id: number) {
   const e = await db.episodes.get(id)
   if (!e) return
+  if (e.start.startsWith(localDay())) clearSkipped()
   await db.episodes.delete(id)
-  if (e.start.startsWith(localDay())) clearAsked()
   await syncRange(e.start.slice(0, 10), localDay())
 }

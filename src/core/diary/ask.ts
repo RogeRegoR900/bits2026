@@ -1,12 +1,12 @@
 import { db } from '../db'
 import { localDay, localStamp } from './day'
 
-/** Si fa més d'aquestes hores que no dius com estàs, l'app t'ho demana en entrar. */
+/** Si fa més d'aquestes hores que no dius com estàs, el Pronòstic t'ho demana en lloc del gràfic. */
 export const ASK_AFTER_HOURS = 2
 /** De matinada no es pregunta: el gràfic i la previsió comencen a les 6 h. */
 const FIRST_HOUR = 6
-/** Quan es va preguntar per última vegada (no és cap dada de salut). Serveix perquè «Omet» valgui 2 h. */
-const KEY = 'clariana:asked-at'
+/** Quan es va tocar «Omet» per última vegada (no és cap dada de salut): val 2 h. */
+const KEY = 'clariana:skipped-at'
 
 /** L'últim instant d'avui en què la persona ha dit com està: un «Com estic» o un episodi (inici o final). */
 export async function lastStateAt(now = new Date()): Promise<string | undefined> {
@@ -25,6 +25,6 @@ export async function shouldAsk(now = new Date()) {
   return !last || !within(Date.parse(last), now)
 }
 
-/** S'ha esborrat un registre d'avui: la pròxima vegada que s'entri, es torna a poder preguntar. */
-export const clearAsked = () => localStorage.removeItem(KEY)
-export const markAsked = () => localStorage.setItem(KEY, String(Date.now()))
+/** S'ha esborrat un registre d'avui: es torna a poder preguntar, encara que abans s'hagués omès. */
+export const clearSkipped = () => localStorage.removeItem(KEY)
+export const markSkipped = () => localStorage.setItem(KEY, String(Date.now()))
