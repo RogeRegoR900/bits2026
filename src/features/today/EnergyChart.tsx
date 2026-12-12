@@ -51,6 +51,25 @@ interface Bubble {
   edge: string
   open: () => void
 }
+/**
+ * Prova: on van els factors del clima. 'grafic' = dins del gràfic, al costat de la línia; 'eix' = petits, sota les hores;
+ * 'linia' = petits, damunt de la línia de temperatura. Es tria amb ?clima=grafic|eix|linia (es recorda en aquest dispositiu).
+ */
+type ClimaStyle = 'grafic' | 'eix' | 'linia'
+const CLIMA_STYLES: ClimaStyle[] = ['grafic', 'eix', 'linia']
+function readClimaStyle(): ClimaStyle {
+  const q = new URLSearchParams(location.search).get('clima') as ClimaStyle | null
+  if (q && CLIMA_STYLES.includes(q)) localStorage.setItem('clariana:clima-style', q)
+  const v = localStorage.getItem('clariana:clima-style') as ClimaStyle | null
+  return v && CLIMA_STYLES.includes(v) ? v : 'grafic'
+}
+/** Un grup d'icones petites del clima (variants 'eix' i 'linia'). */
+interface Mini {
+  items: Bubble[]
+  x: number
+  y: number
+}
+
 const LANE_TITLE = { personal: 'Estat del dia', weather: 'Clima', state: 'Com estic', episode: 'Episodis' } as const
 interface Slot {
   items: Bubble[]
@@ -132,6 +151,32 @@ function RevealLayer({ id, instant, children }: { id: string; instant: boolean; 
       </defs>
       <g clipPath={`url(#${id})`}>{children}</g>
     </motion.g>
+  )
+}
+
+/** Icona petita del clima (32 px a la vista, 48 px per tocar). */
+function MiniClimate({ m, at, hhmm, onList }: { m: Mini; at: { left: string; top: string }; hhmm: (h: number) => string; onList: (b: Bubble[]) => void }) {
+  const b = m.items[0]
+  const Icon = b.icon
+  const more = m.items.length - 1
+  return (
+    <motion.button
+      initial={{ scale: 0 }}
+      animate={{ scale: 1 }}
+      transition={{ ...POP, delay: 0.3 }}
+      whileTap={TAP_ROUND}
+      onClick={() => (more ? onList(m.items) : b.open())}
+      aria-label={more ? `${b.label} i ${more} més a prop de les ${hhmm(b.hour)}. Obre la llista` : `${b.label}, ${b.say}, a les ${hhmm(b.hour)}. Obre`}
+      className="absolute z-10 grid size-8 place-items-center rounded-full border-2 border-weather bg-weather-soft text-weather after:absolute after:-inset-2 after:content-['']"
+      style={{ ...at, translate: '-50% -50%' }}
+    >
+      <Icon size={17} strokeWidth={2.4} aria-hidden="true" />
+      {more > 0 && (
+        <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full border border-surface bg-ink text-surface">
+          <Plus size={10} strokeWidth={3.4} />
+        </span>
+      )}
+    </motion.button>
   )
 }
 
@@ -409,7 +454,9 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     if (layers.forecast && forecast && h >= from) return { hi: yOf(edge(h, 1)), lo: yOf(edge(h, -1)) }
     return { hi: ey(h) - 3, lo: ey(h) + 3 }
   }
+  const [climaStyle] = useState(readClimaStyle)
   const bubbles: Bubble[] = []
+  const climate: Bubble[] = []
   factors.forEach((f, i) => {
     const weather = WEATHER_FACTORS.has(f.key)
     const c = STATUS[f.status]
@@ -419,7 +466,9 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
       bg: weather ? 'var(--color-weather-soft)' : c.bg, fg: weather ? 'var(--color-weather)' : c.fg, edge: weather ? 'var(--color-weather)' : 'var(--color-surface)',
       open: () => onPick(i),
     }
-    if (weather ? showTemp : layers.icons) if (inRange(f.hour)) bubbles.push(b)
+    if (!inRange(f.hour)) return
+    if (weather && showTemp) (climaStyle === 'grafic' ? bubbles : climate).push(b)
+    if (!weather && layers.icons) bubbles.push(b)
   })
   if (layers.records) {
     for (const e of episodes)
@@ -432,6 +481,18 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
       }
   }
   const slots: Slot[] = []
+  // Variants petites del clima: grups de les que es trepitjarien (la que més pesa, amb «+»).
+  const rMini = 16 * targetScale * unit
+  const minis: Mini[] = []
+  for (const b of [...climate].sort((a, b) => a.hour - b.hour)) {
+    const last = minis.at(-1)
+    if (last && hx(b.hour) - last.x < 2 * rMini + 3) last.items.push(b)
+    else minis.push({ items: [b], x: hx(b.hour), y: climaStyle === 'linia' ? ty(b.hour) : 0 })
+  }
+  for (const m of minis) {
+    m.items.sort((a, b) => a.rank - b.rank)
+    m.x = clamp(m.x, rMini + 2, W - rMini - 2)
+  }
   if (unit > 0) {
     // Obstacles: la franja (a trossos), el punt d'ara i les etiquetes de temperatura.
     const occupied: Bounds[] = []
@@ -449,6 +510,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
       }
     }
     const line = showTemp ? tempPoints : []
+    // Damunt de la línia: fixes a la seva hora, i la resta les esquiva.
+    if (climaStyle === 'linia') for (const m of minis) occupied.push({ left: m.x - rMini, right: m.x + rMini, top: m.y - rMini, bottom: m.y + rMini })
     // Agrupa per tipus les que es tocarien de costat; la primera del grup és la que més pesa.
     for (const lane of ['personal', 'weather', 'state', 'episode'] as const) {
       const sorted = bubbles.filter((b) => b.lane === lane).sort((a, b) => a.hour - b.hour)
@@ -481,11 +544,13 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     }
   }
   // L'hora (ara o la triada) viu a la franja de dalt; si hi ha un registre (o el botó del dia sencer) a la mateixa hora, baixa.
-  const markX = showScrub ? scrubX : nowX
-  const pillX = clamp(markX, 30, W - 30)
+  // L'hora triada amb el dit es queda a la franja, per sobre dels registres; la d'ara baixa si en té un a sota.
+  const pillX = clamp(nowX, 30, W - 30)
+  const scrubPillX = clamp(scrubX, 30, W - 30)
   const pillHalf = 30 * unit
   const pillBlocked = slots.some((sl) => (sl.items[0].lane === 'state' || sl.items[0].lane === 'episode') && Math.abs(sl.x - pillX) < r + pillHalf) || (zoomed && pillX + pillHalf > W - 2 * r - 8 * unit)
   const pillY = pillBlocked ? laneBottom + 13 * unit : laneMid
+  const scrubPillY = laneMid
   const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
   return (
@@ -541,7 +606,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           )}
           {showScrub && (
             <g aria-hidden="true">
-              <path d={`M${scrubX.toFixed(1)} ${pillY}V${BOT}`} stroke="var(--color-primary)" strokeWidth="2.5" />
+              <path d={`M${scrubX.toFixed(1)} ${scrubPillY}V${BOT}`} stroke="var(--color-primary)" strokeWidth="2.5" />
               <circle cx={scrubX} cy={ey(scrub!)} r="8" fill="var(--color-primary)" stroke="var(--color-surface)" strokeWidth="3" />
             </g>
           )}
@@ -560,8 +625,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
 
         {showScrub && (
           <div
-            className="num pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-micro text-surface"
-            style={{ left: pct(pillX, W), top: pct(pillY, H), translate: '-50% -50%' }}
+            className="num pointer-events-none absolute z-20 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-micro text-surface"
+            style={{ left: pct(scrubPillX, W), top: pct(scrubPillY, H), translate: '-50% -50%' }}
           >
             {hhmm(scrub!)}
           </div>
@@ -609,6 +674,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           )
         })}
 
+        {climaStyle === 'linia' && minis.map((m) => <MiniClimate key={m.items[0].key} m={m} at={{ left: pct(m.x, W), top: pct(m.y, H) }} hhmm={hhmm} onList={setListed} />)}
+
         {ticks.map((t) => (
           <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-caption text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>
             {t % 24}
@@ -616,6 +683,12 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         ))}
 
       </div>
+
+      {climaStyle === 'eix' && minis.length > 0 && (
+        <div className="relative h-11" aria-label="Clima per hores" role="group">
+          {minis.map((m) => <MiniClimate key={m.items[0].key} m={m} at={{ left: pct(m.x, W), top: '50%' }} hhmm={hhmm} onList={setListed} />)}
+        </div>
+      )}
 
       {/* Capes: totes en una línia, mateixa amplada (icona a sobre, nom a sota). */}
       {/* Quatre iguals en una fila, amb la mateixa lletra (la que fa cabre «Temperatura»); amb text gran o mòbil estret, 2 × 2. */}
