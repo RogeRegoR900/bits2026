@@ -20,7 +20,7 @@ function mulberry32(seed: number) {
 }
 
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x))
-const HOURLY = 'temperature_2m,relative_humidity_2m,surface_pressure'
+const HOURLY = 'temperature_2m,relative_humidity_2m,surface_pressure,weather_code'
 
 async function openMeteo(url: string, params: Record<string, string>): Promise<WeatherHour[]> {
   const u = new URL(url)
@@ -34,6 +34,7 @@ async function openMeteo(url: string, params: Record<string, string>): Promise<W
       temp: j.hourly.temperature_2m[i],
       humidity: j.hourly.relative_humidity_2m[i],
       pressure: j.hourly.surface_pressure[i],
+      code: j.hourly.weather_code?.[i] ?? undefined,
     }))
     .filter((h: WeatherHour) => h.temp !== null && h.pressure !== null)
 }

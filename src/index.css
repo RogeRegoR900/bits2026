@@ -41,6 +41,7 @@
   --color-night: #e3e9f6;
   --color-night-edge: #afbce0;
   --color-weather: #3d6fb6;
+  --color-weather-soft: #e2ebf8;
   --color-change: #e08a1e;
   --color-change-ink: #9a5b00;
   --color-tick: #c9d6cd;
@@ -142,6 +143,7 @@ h3 {
     --color-night: #1c2538;
     --color-night-edge: #3a4870;
     --color-weather: #8fb4ec;
+    --color-weather-soft: #1d2a3f;
     --color-change: #f0a34a;
     --color-change-ink: #f6c27d;
     --color-tick: #3a4d40;

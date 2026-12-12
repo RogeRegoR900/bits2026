@@ -1,9 +1,12 @@
-import { TriangleAlert } from 'lucide-react'
+import { Check, Trash2, TriangleAlert } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
 import { useRef, useState, type ReactNode } from 'react'
-import { SYMPTOMS } from '../../core/catalog'
-import { addEpisode, recentEpisodes, SAME_EPISODE_MINUTES } from '../../core/diary/actions'
+import { SYMPTOMS, symptomByKey, type SymptomKey } from '../../core/catalog'
+import type { Episode } from '../../core/db'
+import { SheetHero } from '../../ui/SheetHero'
+import { addEpisode, deleteEpisodes, endEpisodes, recentEpisodes, SAME_EPISODE_MINUTES, updateEpisodeGroup } from '../../core/diary/actions'
+import { hoursSince } from '../../core/diary/day'
 import { localDay } from '../../core/diary/day'
 import { EPISODE_INTENSITY, episodeLabel, STARTED_AGO } from '../../core/diary/options'
 import { Sheet } from '../../ui/Sheet'
@@ -80,18 +83,73 @@ interface FormProps {
   onDone: () => void
 }
 
-function EpisodeForm({ relapse, date, onDone, onOpen }: FormProps & { relapse: boolean; onOpen: (s: SheetState) => void }) {
-  const [picked, setPicked] = useState<string[]>([])
-  const [intensity, setIntensity] = useState(3)
+const episodeIconOf = (type: string) => (type === 'brot' ? TriangleAlert : (symptomByKey[type as SymptomKey]?.icon ?? TriangleAlert))
+const clockOf = (stamp: string) => stamp.slice(11, 16)
+const lastedText = (hrs: number) => (hrs >= 36 ? `${Math.round(hrs / 24)} dies` : `${Math.max(1, Math.round(hrs))} h`)
+
+/** Esborrar demana dos tocs: no es pot desfer. */
+function DeleteButton({ label, onDelete }: { label: string; onDelete: () => void }) {
+  const [sure, setSure] = useState(false)
+  return (
+    <button onClick={() => (sure ? onDelete() : setSure(true))} className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-bold ${sure ? 'bg-danger text-surface' : 'bg-danger-soft text-danger'}`}>
+      <Trash2 size={22} strokeWidth={2.3} aria-hidden="true" />
+      {sure ? 'Toca per esborrar-ho' : label}
+    </button>
+  )
+}
+
+/**
+ * Fitxa d'un episodi del gràfic: es veu i s'edita al mateix lloc. Si va tenir diversos símptomes
+ * (registrats alhora), és un sol episodi: es poden treure o afegir símptomes sense crear-ne un altre.
+ */
+export function EpisodeEdit({ group, onClose }: { group?: Episode[]; onClose: () => void }) {
+  const single = group?.length === 1 ? group[0] : undefined
+  return (
+    <Sheet open={!!group?.length} title={single ? episodeLabel(single.type) : 'Episodi'} onClose={onClose}>
+      {group && group.length > 0 && <EpisodeForm key={group.map((e) => e.id).join()} relapse={group.every((e) => e.type === 'brot')} date={group[0].start.slice(0, 10)} group={group} onDone={onClose} onOpen={() => {}} />}
+    </Sheet>
+  )
+}
+
+function EpisodeHero({ group }: { group: Episode[] }) {
+  const lead = [...group].sort((a, b) => b.intensity - a.intensity)[0]
+  const ongoing = group.some((e) => e.ongoing)
+  const hrs = lead.end ? (Date.parse(lead.end) - Date.parse(lead.start)) / 3_600_000 : hoursSince(lead.start)
+  return (
+    <SheetHero
+      icon={episodeIconOf(lead.type)}
+      round={false}
+      bg="var(--color-danger-soft)"
+      fg="var(--color-danger)"
+      card="var(--color-danger-card)"
+      title={ongoing ? `En curs, fa ${lastedText(hrs)}` : lead.end ? `Va durar ${lastedText(hrs)}` : 'Episodi'}
+      sub={group.length > 1 ? `${group.length} símptomes alhora` : undefined}
+      value={clockOf(lead.start)}
+    >
+      {ongoing && (
+        <button onClick={() => endEpisodes(group.map((e) => e.id!))} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-surface font-bold text-ink shadow-soft">
+          <Check size={22} strokeWidth={2.6} aria-hidden="true" />
+          Ja ha passat
+        </button>
+      )}
+    </SheetHero>
+  )
+}
+
+function EpisodeForm({ relapse, date, onDone, onOpen, group }: FormProps & { relapse: boolean; onOpen: (s: SheetState) => void; group?: Episode[] }) {
+  const editing = !!group
+  const [picked, setPicked] = useState<string[]>(() => group?.map((e) => e.type).filter((t) => t !== 'brot') ?? [])
+  const [intensity, setIntensity] = useState(() => (group ? Math.max(...group.map((e) => e.intensity)) : 3))
   const [ago, setAgo] = useState(0)
-  const [note, setNote] = useState('')
-  const isToday = date === localDay()
+  const [note, setNote] = useState(() => group?.find((e) => e.note)?.note ?? '')
+  const isToday = date === localDay() && !editing
   const canSave = relapse || picked.length > 0
-  const recent = useLiveQuery(() => recentEpisodes(date, ago), [date, ago]) ?? []
-  const types = relapse ? ['brot'] : picked
+  const recent = useLiveQuery(() => (editing ? [] : recentEpisodes(date, ago)), [date, ago, editing]) ?? []
+  const types = relapse ? ['brot'] : [...picked, ...(group?.some((e) => e.type === 'brot') ? ['brot'] : [])]
   const repeated = types.filter((t) => recent.some((e) => e.type === t))
   return (
     <>
+      {group && <EpisodeHero group={group} />}
       {relapse ? (
         <p className="flex gap-3 rounded-card bg-danger-card p-4 text-caption leading-snug text-ink">
           <TriangleAlert size={22} strokeWidth={2.2} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />
@@ -101,7 +159,7 @@ function EpisodeForm({ relapse, date, onDone, onOpen }: FormProps & { relapse: b
         </p>
       ) : (
         <>
-          <Label>Pots triar-ne més d’un</Label>
+          <Label>{editing ? 'Què vas notar? Toca per treure’n o afegir-ne' : 'Pots triar-ne més d’un'}</Label>
           <div className="grid grid-cols-2 gap-2">
             {SYMPTOMS.map((s) => {
               const on = picked.includes(s.key)
@@ -159,13 +217,26 @@ function EpisodeForm({ relapse, date, onDone, onOpen }: FormProps & { relapse: b
         disabled={!canSave}
         onClick={async () => {
           if (!canSave) return
+          if (group) {
+            await updateEpisodeGroup(group, { types, intensity, note })
+            return onDone()
+          }
           for (const [i, type] of types.entries()) await addEpisode({ type, intensity, date, startedMinutesAgo: ago, note: i === 0 ? note : undefined })
           onDone()
         }}
       >
-        {!canSave ? 'Tria almenys un símptoma' : repeated.length === types.length ? 'Actualitza' : 'Desa'}
+        {!canSave ? 'Tria almenys un símptoma' : editing ? 'Desa els canvis' : repeated.length === types.length ? 'Actualitza' : 'Desa'}
       </Save>
-      {!relapse && (
+      {group && (
+        <DeleteButton
+          label="Esborra l’episodi"
+          onDelete={async () => {
+            await deleteEpisodes(group.map((e) => e.id!))
+            onDone()
+          }}
+        />
+      )}
+      {!relapse && !editing && (
         <button onClick={() => onOpen({ kind: 'relapse' })} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-bold text-danger">
           <TriangleAlert size={22} strokeWidth={2.4} aria-hidden="true" />
           Crec que és un brot

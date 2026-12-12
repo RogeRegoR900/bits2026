@@ -98,5 +98,8 @@ export const FACTORS: Factor[] = [
   { key: 'fever', label: 'Febre o infecció', icon: Thermometer, evidence: 'mitjana', tip: 'Si tens febre, consulta: pot empitjorar els símptomes.' },
 ]
 
+/** Factors del temps (externs): al gràfic van en blau, amb la capa Clima. La resta són personals. */
+export const WEATHER_FACTORS = new Set<FactorKey>(['heat', 'cold', 'firstCold', 'tempChange', 'humidity', 'pressure', 'daylight'])
+
 export const factorByKey = Object.fromEntries(FACTORS.map((f) => [f.key, f])) as Record<FactorKey, Factor>
 export const symptomByKey = Object.fromEntries(SYMPTOMS.map((s) => [s.key, s])) as Record<SymptomKey, Symptom>

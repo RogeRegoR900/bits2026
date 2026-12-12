@@ -28,7 +28,7 @@ import { POP, TAP, TAP_ROUND } from '../../ui/motion'
  * només el que canvia: fatiga i estrès. (Son i activitat es poden anotar o esborrar al Diari.)
  */
 
-const STRESS: { value: number; label: string; icon: LucideIcon }[] = [
+export const STRESS: { value: number; label: string; icon: LucideIcon }[] = [
   { value: 2, label: 'Calma', icon: Feather },
   { value: 5, label: 'Normal', icon: Meh },
   { value: 8, label: 'Estrès', icon: Stressed },
@@ -108,6 +108,59 @@ const Q = ({ icon: Icon, children, aside }: { icon?: LucideIcon; children: React
     {aside}
   </div>
 )
+
+/** Fatiga de l’1 al 10, en dues files de 5 (també per editar un «Com estic»). */
+export function FatigueGrid({ value, onChange }: { value: number | null; onChange: (v: number) => void }) {
+  return (
+      <div className="@container">
+        <div role="radiogroup" aria-label="Fatiga de l’1 al 10" className="grid grid-cols-5 gap-2">
+          {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => {
+            const on = value === v
+            const tone = fatigueTone(v)
+            return (
+              <motion.button
+                key={v}
+                role="radio"
+                aria-checked={on}
+                aria-label={`${v} de 10`}
+                onClick={() => onChange(v)}
+                whileTap={TAP_ROUND}
+                animate={{ scale: on ? 1.08 : 1 }}
+                className={`num relative h-14 min-w-0 rounded-inner text-title transition-colors ${on ? `${TONE_ON[tone]} z-10 shadow-soft` : TONE_SOFT[tone]}`}
+              >
+                {v}
+              </motion.button>
+            )
+          })}
+        </div>
+      </div>
+  )
+}
+
+/** Calma · Normal · Estrès. */
+export function StressPicker({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+      <div role="radiogroup" aria-label="Estat" className="grid grid-cols-3 gap-2">
+        {STRESS.map((s) => {
+          const on = value === s.value
+          const Icon = s.icon
+          return (
+            <motion.button
+              key={s.value}
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange(s.value)}
+              whileTap={TAP}
+              className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-card border-2 text-caption font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
+            >
+              <Icon size={28} strokeWidth={2.1} className={on ? 'text-primary' : ''} aria-hidden="true" />
+              {s.label}
+            </motion.button>
+          )
+        })}
+      </div>
+  )
+}
 
 export function CheckinForm({ date, asked = false, onSkip, onSaving, onDone, onSaved }: { date: string; asked?: boolean; onSkip?: () => void; onSaving?: () => void; onDone: () => void; onSaved?: () => void }) {
   const defaults = useLiveQuery(() => loadDefaults(date), [date])
@@ -315,52 +368,13 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
       <Part on={step === 'fatigue'}>
       <Q>{ask.fatigue}</Q>
       {/* Dues files de 5, de l’1 al 10. */}
-      <div className="@container">
-        <div role="radiogroup" aria-label="Fatiga de l’1 al 10" className="grid grid-cols-5 gap-2">
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => {
-            const on = fatigue === v
-            const tone = fatigueTone(v)
-            return (
-              <motion.button
-                key={v}
-                role="radio"
-                aria-checked={on}
-                aria-label={`${v} de 10`}
-                onClick={() => setFatigue(v)}
-                whileTap={TAP_ROUND}
-                animate={{ scale: on ? 1.08 : 1 }}
-                className={`num relative h-14 min-w-0 rounded-inner text-title transition-colors ${on ? `${TONE_ON[tone]} z-10 shadow-soft` : TONE_SOFT[tone]}`}
-              >
-                {v}
-              </motion.button>
-            )
-          })}
-        </div>
-      </div>
+      <FatigueGrid value={fatigue} onChange={setFatigue} />
 
       </Part>
 
       <Part on={step === 'stress'}>
       <Q>{ask.stress}</Q>
-      <div role="radiogroup" aria-label="Estat" className="grid grid-cols-3 gap-2">
-        {STRESS.map((s) => {
-          const on = stress === s.value
-          const Icon = s.icon
-          return (
-            <motion.button
-              key={s.value}
-              role="radio"
-              aria-checked={on}
-              onClick={() => setStress(s.value)}
-              whileTap={TAP}
-              className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-card border-2 text-caption font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
-            >
-              <Icon size={28} strokeWidth={2.1} className={on ? 'text-primary' : ''} aria-hidden="true" />
-              {s.label}
-            </motion.button>
-          )
-        })}
-      </div>
+      <StressPicker value={stress} onChange={setStress} />
 
       </Part>
 

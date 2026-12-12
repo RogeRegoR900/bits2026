@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useMemo, useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
-import { factorByKey, symptomByKey, type SymptomKey } from '../../core/catalog'
+import { factorByKey, symptomByKey, WEATHER_FACTORS, type SymptomKey } from '../../core/catalog'
 import { db, type WeatherHour } from '../../core/db'
 import { lastStateAt, markSkipped, shouldAsk } from '../../core/diary/ask'
 import { localDay } from '../../core/diary/day'
@@ -20,9 +20,11 @@ import { Leaves } from '../../ui/Leaves'
 import { Sheet } from '../../ui/Sheet'
 import { useQuick } from '../../app/QuickContext'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
-import { deleteEpisode, deleteState, endEpisode } from '../../core/diary/actions'
-import { hoursSince } from '../../core/diary/day'
-import { EPISODE_INTENSITY, episodeLabel } from '../../core/diary/options'
+import { groupEpisodes } from '../../core/diary/actions'
+import { episodeLabel } from '../../core/diary/options'
+import { SheetHero } from '../../ui/SheetHero'
+import { EpisodeEdit } from '../checkin/QuickSheets'
+import { StateEdit } from '../checkin/StateEdit'
 import type { Episode } from '../../core/db'
 import { ShareButton } from '../share/ShareSheet'
 import { usePrediction } from '../prediction/usePrediction'
@@ -55,25 +57,22 @@ function useNow(logged: number) {
 /** Detall d'un factor: número, «Per què?» i «Què pots fer». */
 function FactorSheet({ f, points, onClose }: { f?: ShownFactor; points?: number; onClose: () => void }) {
   const c = f ? STATUS[f.status] : undefined
-  const Icon = f ? factorByKey[f.key].icon : undefined
+  const weather = !!f && WEATHER_FACTORS.has(f.key)
   return (
     <Sheet open={!!f} title={f?.label ?? ''} onClose={onClose}>
-      {f && c && Icon && (
+      {f && c && (
         <div className="grid gap-3">
-          <div className="flex items-center gap-4 rounded-card p-4" style={{ background: c.card }}>
-            <span className="grid size-14 shrink-0 place-items-center rounded-full" style={{ background: c.bg, color: c.fg }}>
-              <Icon size={28} strokeWidth={2.2} aria-hidden="true" />
-            </span>
-            <span className="flex-1 text-caption font-bold" style={{ color: c.fg }}>
-              {c.say}
-            </span>
-            {points !== undefined && Math.abs(points) >= 0.5 && (
-              <span className="num text-display" style={{ color: c.fg }}>
-                {points > 0 ? '+' : '−'}
-                {Math.abs(Math.round(points))}
-              </span>
-            )}
-          </div>
+          <SheetHero
+            icon={factorByKey[f.key].icon}
+            round
+            bg={weather ? 'var(--color-weather-soft)' : c.bg}
+            fg={weather ? 'var(--color-weather)' : c.fg}
+            edge={weather ? c.ring : undefined}
+            card={c.card}
+            title={c.say[0].toUpperCase() + c.say.slice(1)}
+            sub={weather ? `Clima · sobretot a les ${Math.round(f.hour) % 24} h` : 'Personal'}
+            value={points !== undefined && Math.abs(points) >= 0.5 ? `${points > 0 ? '+' : '−'}${Math.abs(Math.round(points))}` : undefined}
+          />
           <p className="text-body leading-snug text-ink">
             <b>Per què? </b>
             {f.why}
@@ -88,93 +87,7 @@ function FactorSheet({ f, points, onClose }: { f?: ShownFactor; points?: number;
   )
 }
 
-const hourOf = (stamp: string) => Number(stamp.slice(11, 13)) + Number(stamp.slice(14, 16)) / 60
 
-/**
- * Fitxa d'un episodi registrat (en tocar-lo al gràfic), com la dels factors: què, quan, com de fort,
- * quant ha durat i què et pesava a aquella hora.
- */
-function EpisodeSheet({ e, p, w, hours, best, date, onClose }: { e?: Episode; p: Prediction; w: OpenWeights; hours: WeatherHour[]; best: string; date: string; onClose: () => void }) {
-  const nav = useNavigate()
-  const Icon = e ? (e.type === 'brot' ? TriangleAlert : (symptomByKey[e.type as SymptomKey]?.icon ?? TriangleAlert)) : undefined
-  const at = e ? hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(hourOf(e.start)) % 24) : undefined
-  const weighed = e
-    ? contributionsAt(p, w, at)
-        .filter((c) => c.points <= -1)
-        .sort((a, b) => a.points - b.points)
-        .slice(0, 3)
-    : []
-  const hrs = e ? (e.end ? (Date.parse(e.end) - Date.parse(e.start)) / 3_600_000 : hoursSince(e.start)) : 0
-  const lasted = hrs >= 36 ? `${Math.round(hrs / 24)} dies` : `${Math.max(1, Math.round(hrs))} h`
-  return (
-    <Sheet open={!!e} title={e ? episodeLabel(e.type) : ''} onClose={onClose}>
-      {e && Icon && (
-        <div className="grid gap-3">
-          <div className="flex items-center gap-4 rounded-card bg-danger-card p-4">
-            <span className="grid size-14 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
-              <Icon size={28} strokeWidth={2.2} aria-hidden="true" />
-            </span>
-            <span className="flex-1 text-caption font-bold text-danger">{EPISODE_INTENSITY.find((i) => i.value === e.intensity)?.label ?? `Intensitat ${e.intensity}`}</span>
-            <span className="num text-display text-danger">{e.start.slice(11, 16)}</span>
-          </div>
-          {e.ongoing ? (
-            <div className="flex items-center gap-3 rounded-card bg-bg p-4">
-              <span className="flex-1 text-body text-ink">
-                <b>En curs</b>, fa {lasted}
-              </span>
-              <button onClick={() => endEpisode(e.id!)} className="min-h-12 rounded-full bg-primary-soft px-4 font-bold text-primary">
-                Ja ha passat
-              </button>
-            </div>
-          ) : (
-            e.end && (
-              <p className="text-body text-ink">
-                <b>Va durar </b>
-                {lasted}
-              </p>
-            )
-          )}
-          {e.note && <p className="rounded-card bg-bg p-4 text-body italic leading-snug text-ink">{e.note}</p>}
-          {weighed.length > 0 && (
-            <>
-              <p className="text-body font-bold text-ink">A aquella hora et pesava</p>
-              <ul className="grid gap-2">
-                {weighed.map((c) => {
-                  // Aquí només hi ha el que pesava: etiqueta en contra («Fred», no «Sense fred»).
-                  const f = explainFactor(p.factors.find((x) => x.key === c.key)!, hours, best, Math.max(0.1, -c.points / 100))
-                  const FIcon = factorByKey[f.key].icon
-                  return (
-                    <li key={c.key} className="flex min-h-12 items-center gap-3">
-                      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft">
-                        <FIcon size={22} strokeWidth={2.2} aria-hidden="true" />
-                      </span>
-                      <span className="flex-1 truncate text-caption font-semibold text-ink">{f.label}</span>
-                      <span className="num grid h-8 min-w-11 place-items-center rounded-full bg-danger-soft px-2.5 text-caption text-danger">−{Math.abs(Math.round(c.points))}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            </>
-          )}
-          <button
-            onClick={() => {
-              onClose()
-              nav(`/diari?dia=${date}`)
-            }}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-line bg-surface font-bold text-ink"
-          >
-            <CalendarCheck size={22} strokeWidth={2.2} aria-hidden="true" />
-            Obre el dia al Diari
-          </button>
-          <button onClick={() => { deleteEpisode(e.id!); onClose() }} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-danger-soft font-bold text-danger">
-            <Trash2 size={22} strokeWidth={2.2} aria-hidden="true" />
-            Esborra
-          </button>
-        </div>
-      )}
-    </Sheet>
-  )
-}
 
 /**
  * «Què m'afecta»: cada factor, el que t'ajuda a l'esquerra (verd) i el que et pesa a la dreta (vermell).
@@ -192,6 +105,11 @@ interface Row {
 }
 
 type Tone = 'good' | 'warn' | 'bad'
+const TONE_VAR: Record<Tone, { bg: string; fg: string; card: string }> = {
+  good: { bg: 'var(--color-good-soft)', fg: 'var(--color-good)', card: 'var(--color-good-card)' },
+  warn: { bg: 'var(--color-warn-soft)', fg: 'var(--color-warn)', card: 'var(--color-warn-card)' },
+  bad: { bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)', card: 'var(--color-danger-card)' },
+}
 /** Per a les files que no són factors del model: fins a −5 punts és «vigila» (groc). */
 const toneOf = (points: number): Tone => (points >= 0 ? 'good' : points > -5 ? 'warn' : 'bad')
 const TONE: Record<Tone, string> = {
@@ -260,24 +178,21 @@ function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Predicti
 /** Fitxa senzilla per a les files que no són factors del model: punts, per què i (si cal) què pots fer. */
 function InfoSheet({ info, onClose }: { info: { icon: LucideIcon; title: string; points: number; why: string; todo?: string; onDelete?: () => void } | null; onClose: () => void }) {
   const tone = toneOf(info?.points ?? 0)
-  const card = { good: 'bg-good-soft', warn: 'bg-warn-card', bad: 'bg-danger-card' }[tone]
-  const badge = { good: 'bg-surface text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-danger-soft text-danger' }[tone]
-  const num = { good: 'text-good', warn: 'text-warn', bad: 'text-danger' }[tone]
   const Icon = info?.icon
   return (
     <Sheet open={!!info} title={info?.title ?? ''} onClose={onClose}>
       {info && Icon && (
         <div className="grid gap-3">
-          <div className={`flex items-center gap-4 rounded-card p-4 ${card}`}>
-            <span className={`grid size-14 shrink-0 place-items-center rounded-full ${badge}`}>
-              <Icon size={28} strokeWidth={2.2} aria-hidden="true" />
-            </span>
-            <span className="flex-1" />
-            <span className={`num text-display ${num}`}>
-              {info.points > 0 ? '+' : '−'}
-              {Math.abs(Math.round(info.points))}
-            </span>
-          </div>
+          <SheetHero
+            icon={Icon}
+            round
+            bg={TONE_VAR[tone].bg}
+            fg={TONE_VAR[tone].fg}
+            card={TONE_VAR[tone].card}
+            title={info.points >= 0 ? 'T’ajuda' : 'Et pesa'}
+            sub="Punts a la previsió"
+            value={`${info.points > 0 ? '+' : '−'}${Math.abs(Math.round(info.points))}`}
+          />
           <p className="text-body leading-snug text-ink">
             <b>Per què? </b>
             {info.why}
@@ -306,20 +221,12 @@ type Info = NonNullable<Parameters<typeof InfoSheet>[0]['info']>
 
 /** Un «Com estic» d'avui: anotació, hora i energia que va dir la persona. */
 type Report = Point & { id: number }
-/** Fitxa d'un «Com estic»: quan es va dir, quant pesa a l'hora que es mira i «Esborra». */
-const checkInfo = (c: Report, points: number): Info => ({
-  icon: CircleCheck,
-  title: `Com estàs (${clock(c.hour)})`,
-  points,
-  why: `A les ${clock(c.hour)} vas anotar una fatiga de ${Math.round((1 - c.energy) * 10)} sobre 10. La previsió parteix d’aquí i, com més hores passen, menys hi pesa.`,
-  onDelete: () => deleteState(c.id),
-})
 
 /**
  * Files de «Què m'afecta» que no són factors del model: dies semblants (qualsevol dia) i, avui,
  * cada episodi, el risc que es repeteixi i cada «Com estic», amb els punts a l'hora que es mira.
  */
-function liveRows({ checks, live, lookAt, prediction, pattern, openEpisode, openInfo }: { checks: Report[]; live: Nowcast; lookAt?: number; prediction: Prediction; pattern: EpisodePattern; openEpisode: (id: number) => void; openInfo: (i: Info) => void }): Row[] {
+function liveRows({ checks, live, lookAt, prediction, pattern, openEpisode, openInfo, openState }: { checks: Report[]; live: Nowcast; lookAt?: number; prediction: Prediction; pattern: EpisodePattern; openEpisode: (id: number) => void; openInfo: (i: Info) => void; openState: (id: number, points: number) => void }): Row[] {
   const rows: Row[] = []
   const s = prediction.similar
   if (s) {
@@ -383,7 +290,7 @@ function liveRows({ checks, live, lookAt, prediction, pattern, openEpisode, open
         icon: CircleCheck,
         label: `Com estàs (${clock(at)})`,
         points,
-        onPick: () => openInfo(checkInfo(checks.find((c) => c.hour === at)!, points)),
+        onPick: () => openState(checks.find((c) => c.hour === at)!.id, points),
       })
     }
   }
@@ -413,12 +320,16 @@ function usePast(date: string) {
   const checks: Report[] = entries
     .filter((e) => e.kind === 'fatigue' && !e.retro)
     .map((e) => ({ id: e.id!, hour: Number(e.at.slice(11, 13)) + Number(e.at.slice(14, 16)) / 60, energy: fatigueScore(e.value) / 100 }))
-  const episodes: Mark[] = eps.map((e) => ({
-    id: e.id!,
-    hour: Number(e.start.slice(11, 13)) + Number(e.start.slice(14, 16)) / 60,
-    icon: episodeIcon(e),
-    label: episodeLabel(e.type),
-  }))
+  // Símptomes registrats alhora són un sol episodi: una icona (la del més fort) i, a la fitxa, tots.
+  const episodes: Mark[] = groupEpisodes(eps).map((g) => {
+    const lead = [...g].sort((a, b) => b.intensity - a.intensity)[0]
+    return {
+      id: lead.id!,
+      hour: Number(lead.start.slice(11, 13)) + Number(lead.start.slice(14, 16)) / 60,
+      icon: episodeIcon(lead),
+      label: g.length > 1 ? `${episodeLabel(lead.type)} i ${g.length - 1} més` : episodeLabel(lead.type),
+    }
+  })
   return { checks, episodes, eps }
 }
 
@@ -444,13 +355,15 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   if (wearable && nowHour !== undefined)
     for (let t = 7; t <= nowHour; t += 0.5) measured.push({ hour: t, energy: Math.max(0.05, Math.min(0.98, energyAt(curve, t) + noise(date + t) * 0.12)) })
   const [epId, setEpId] = useState<number | null>(null)
+  const [state, setState] = useState<{ id: number; points: number } | null>(null)
   const [scrub, setScrub] = useState<number | null>(null)
   const score = wellbeing(curve, scrub ?? nowHour)
   const caption = scrub !== null ? `a les ${Math.floor(scrub)}:${String(Math.round((scrub % 1) * 60)).padStart(2, '0')}` : nowHour !== undefined ? 'ara' : 'de mitjana'
   useEffect(() => onScore(score, caption, scrub !== null ? () => setScrub(null) : undefined), [score, caption, scrub, onScore])
   const lookAt = scrub ?? nowHour
   const pts = contributionsAt(prediction, weights, lookAt !== undefined ? hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(lookAt) % 24) : undefined)
-  const extra = liveRows({ checks, live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo })
+  const extra = liveRows({ checks, live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo, openState: (id, points) => setState({ id, points }) })
+  const epGroup = epId === null ? undefined : groupEpisodes(eps).find((g) => g.some((e) => e.id === epId))
   return (
     <motion.div initial={{ opacity: 0, x: 16 * enter }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
       {showDate && <h1 className="mb-2 text-center text-title">{longDate(date)}</h1>}
@@ -474,7 +387,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
         onReport={(id) => {
           const c = checks.find((x) => x.id === id)
           const part = c && live.parts.find((x) => x.kind === 'check' && x.at === c.hour)
-          if (c) setInfo(checkInfo(c, (part?.delta(lookAt ?? c.hour) ?? 0) * 100))
+          if (c) setState({ id, points: (part?.delta(lookAt ?? c.hour) ?? 0) * 100 })
         }}
         episodes={episodes}
         onEpisode={setEpId}
@@ -485,7 +398,8 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
       />
       <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} extra={extra} onPick={(f, points) => setPicked({ f, points })} />
       <InfoSheet info={info} onClose={() => setInfo(null)} />
-      <EpisodeSheet e={eps.find((x) => x.id === epId)} p={prediction} w={weights} hours={hours} best={win.label} date={date} onClose={() => setEpId(null)} />
+      <EpisodeEdit group={epGroup} onClose={() => setEpId(null)} />
+      <StateEdit id={state?.id ?? null} points={state?.points} onClose={() => setState(null)} />
       <FactorSheet f={picked?.f} points={picked?.points} onClose={() => setPicked(null)} />
     </motion.div>
   )

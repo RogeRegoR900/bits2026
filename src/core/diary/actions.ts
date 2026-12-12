@@ -1,4 +1,4 @@
-import { db, type DiaryEntry } from '../db'
+import { db, type DiaryEntry, type Episode } from '../db'
 import { clearSkipped } from './ask'
 import { localDay, localStamp } from './day'
 import { syncCheckin, syncRange } from './summary'
@@ -91,4 +91,51 @@ export async function deleteEpisode(id: number) {
   if (e.start.startsWith(localDay())) clearSkipped()
   await db.episodes.delete(id)
   await syncRange(e.start.slice(0, 10), localDay())
+}
+
+/** Corregeix un «Com estic»: la fatiga i l'estat que es van dir alhora (es manté l'hora). */
+export async function updateState(id: number, o: { fatigue: number; stress: number }) {
+  const e = await db.entries.get(id)
+  if (!e) return
+  await db.entries.update(id, { value: o.fatigue })
+  const twin = (await db.entries.where('date').equals(e.date).toArray()).find((x) => x.kind === 'stress' && x.extra === 'moment' && Math.abs(Date.parse(x.at) - Date.parse(e.at)) <= 60_000)
+  if (twin) await db.entries.update(twin.id!, { value: o.stress })
+  else await db.entries.add({ date: e.date, at: e.at, kind: 'stress', value: o.stress, extra: 'moment', ...(e.retro ? { retro: true } : {}) })
+  await syncCheckin(e.date)
+}
+
+/**
+ * Un episodi amb diversos símptomes són registres que van començar alhora (10 minuts o menys).
+ * Editar-lo: els símptomes que es treuen s'esborren, els nous comencen a la mateixa hora i tots comparteixen la intensitat.
+ */
+export async function updateEpisodeGroup(group: Episode[], o: { types: string[]; intensity: number; note?: string }) {
+  const lead = group[0]
+  if (!lead) return
+  await db.episodes.bulkDelete(group.filter((e) => !o.types.includes(e.type)).map((e) => e.id!))
+  for (const [i, type] of o.types.entries()) {
+    const note = i === 0 ? o.note || undefined : undefined
+    const e = group.find((x) => x.type === type)
+    if (e) await db.episodes.update(e.id!, { intensity: o.intensity, note })
+    else await db.episodes.add({ start: lead.start, end: lead.end, ongoing: lead.ongoing, type, intensity: o.intensity, note })
+  }
+  await syncRange(lead.start.slice(0, 10), localDay())
+}
+
+export async function endEpisodes(ids: number[]) {
+  for (const id of ids) await endEpisode(id)
+}
+
+export async function deleteEpisodes(ids: number[]) {
+  for (const id of ids) await deleteEpisode(id)
+}
+
+/** Agrupa els episodis que van començar alhora (10 minuts o menys): són un sol episodi amb diversos símptomes. */
+export function groupEpisodes<T extends Pick<Episode, 'start'>>(eps: T[]): T[][] {
+  const groups: T[][] = []
+  for (const e of [...eps].sort((a, b) => a.start.localeCompare(b.start))) {
+    const last = groups.at(-1)
+    if (last && Date.parse(e.start) - Date.parse(last[0].start) <= SAME_EPISODE_MINUTES * 60_000) last.push(e)
+    else groups.push([e])
+  }
+  return groups
 }

@@ -1,14 +1,15 @@
 import { CircleCheck, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { factorByKey } from '../../core/catalog'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { factorByKey, WEATHER_FACTORS } from '../../core/catalog'
+import { skyOf } from '../../core/sources/sky'
 import type { WeatherHour } from '../../core/db'
 import { usePrefs, useTargetScale } from '../../core/prefs/prefs'
 import { useWidth } from '../../ui/useWidth'
 import { Sheet } from '../../ui/Sheet'
 import { bandEdges, bandOf, energyAt, marginAt, type HourEnergy } from '../../core/predictor'
 import { STATUS, type ShownFactor } from './forecast'
-import { chartPlacement, layoutRecords } from './chartPlacement'
+import { chartPlacement, type Bounds } from './chartPlacement'
 import { LAYERS, type LayerKey, type Layers } from './layers'
 import { useFitGroup } from '../../ui/kit'
 import { POP, TAP_ROUND } from '../../ui/motion'
@@ -24,10 +25,39 @@ const FULL_SPAN = FULL[1] - FULL[0]
 const MIN_SPAN = 4
 const SAMPLES = 72
 /** Color de cada «Com estic» segons com estaves (com el número de dalt). */
-const REPORT_TONE = { good: 'bg-good-soft text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-danger-soft text-danger' } as const
-const REPORT_INK = { good: 'text-good', warn: 'text-warn', bad: 'text-danger' } as const
-/** Registres teus (episodis i «Com estic»): quadrats, com una nota. Els factors són rodons: així no es confonen. */
-const BALL = "absolute -ml-[22px] -mt-[22px] grid size-11 place-items-center rounded-[14px] border-[3px] border-surface shadow-ball after:absolute after:-inset-px after:content-['']"
+/** Color de cada «Com estic» segons com estaves (com el número de dalt). */
+const TONE_VAR = {
+  good: { bg: 'var(--color-good-soft)', fg: 'var(--color-good)' },
+  warn: { bg: 'var(--color-warn-soft)', fg: 'var(--color-warn)' },
+  bad: { bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)' },
+} as const
+
+/**
+ * Una icona del gràfic. Factors: rodons, per sobre de la franja (`up`); registres teus: quadrats, com una nota, per sota (`down`).
+ * `rank`: com més baix, més pesa (va primer en un grup).
+ */
+interface Bubble {
+  key: string
+  lane: 'up' | 'down'
+  rank: number
+  hour: number
+  energy?: number
+  icon: LucideIcon
+  round: boolean
+  label: string
+  say: string
+  bg: string
+  fg: string
+  edge: string
+  open: () => void
+}
+interface Slot {
+  items: Bubble[]
+  hour: number
+  target: number
+  x: number
+  y: number
+}
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -117,9 +147,6 @@ export interface Mark {
   label: string
 }
 
-type ChartRecord = Mark & { energy?: number }
-
-const recordKey = (r: ChartRecord) => `${r.energy === undefined ? 'e' : 'r'}${r.id}`
 
 interface ChartProps {
   curve: HourEnergy[]
@@ -170,7 +197,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const osReduce = useReducedMotion()
   const instant = reduceMotion || !!osReduce
   const [range, setRange] = useState<Range>(FULL)
-  const [listed, setListed] = useState<ChartRecord[] | null>(null)
+  const [listed, setListed] = useState<Bubble[] | null>(null)
   const [gesture, setGesture] = useState(false)
   const [H0, H1] = useTween(range, gesture || instant)
   const span = H1 - H0
@@ -316,19 +343,11 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     ? `${toPath(fs.map((h) => [hx(h), yOf(edge(h, 1))]))} ${toPath(fs.map((h) => [hx(h), yOf(edge(h, -1))] as [number, number]).reverse()).replace('M', 'L')} Z`
     : ''
 
-  // Temperatura (normalitzada a l'alçada del gràfic sobre tot el dia) i canvis bruscos.
+  // Temperatura: només per al resum de lectors de pantalla; el clima es veu a la franja de sota.
   const temps = hours.map((h) => ({ hour: Number(h.hour.slice(11, 13)), v: h.temp })).sort((a, b) => a.hour - b.hour)
-  const halfHours = Array.from({ length: FULL_SPAN * 2 + 1 }, (_, i) => FULL[0] + i / 2)
-  const tAll = halfHours.map((h) => interp(temps, h))
+  const tAll = Array.from({ length: FULL_SPAN * 2 + 1 }, (_, i) => interp(temps, FULL[0] + i / 2))
   const tlo = Math.min(...tAll)
   const thi = Math.max(...tAll)
-  let tempTop = TOP + 12
-  const ty = (h: number) => BOT - 18 - ((interp(temps, h) - tlo) / Math.max(1, thi - tlo)) * (BOT - 18 - tempTop)
-  const sampleTemp = () => all.map((h): [number, number] => [hx(h), ty(h)])
-  let tempPoints = sampleTemp()
-  const ints = Array.from({ length: Math.floor(H1) - Math.ceil(H0) + 1 }, (_, i) => Math.ceil(H0) + i)
-  const hMax = ints.reduce((a, b) => (interp(temps, b) > interp(temps, a) ? b : a), ints[0])
-  const hMin = ints.reduce((a, b) => (interp(temps, b) <= interp(temps, a) ? b : a), ints[0])
 
   const chipsRef = useFitGroup<HTMLDivElement>()
   const shownLayers = LAYERS.filter((l) => !chips || chips.includes(l.key))
@@ -359,95 +378,73 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const ticks: number[] = []
   for (let t = Math.ceil(H0 / step) * step; t <= H1; t += step) if (t > H0 + 0.2 && t < H1 - 0.2) ticks.push(t)
 
-  // Icones dels factors sobre la corba; si dues queden massa juntes, la segona es desplaça.
-  const markers = factors
-    .map((f, i) => ({ f, i }))
-    .filter(({ f }) => inRange(f.hour))
-    .sort((a, b) => a.f.hour - b.f.hour)
-    .reduce<{ f: ShownFactor; i: number; x: number }[]>((acc, m) => {
-      let x = clamp(hx(m.f.hour), 22, W - 22)
-      const prev = acc.at(-1)
-      if (prev && x - prev.x < 44) x = Math.min(W - 22, prev.x + 44)
-      return [...acc, { ...m, x }]
-    }, [])
   const xToHour = (x: number) => H0 + (x / W) * span
   const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
 
-  // Episodis que coincideixen al gràfic (les boles es trepitjarien): van al mateix grup. En ampliar se separen.
-  let groups = [...episodes]
-    .filter((e) => inRange(e.hour))
-    .sort((a, b) => a.hour - b.hour)
-    .reduce<{ x: number; items: ChartRecord[] }[]>((acc, e) => {
-      const x = clamp(hx(e.hour), 22, W - 22)
-      const prev = acc.at(-1)
-      if (prev && x - prev.x < 44) prev.items.push(e)
-      else acc.push({ x, items: [e] })
-      return acc
-    }, [])
-  const extrema = [...new Set([hMax, hMin])]
-  const visibleReports = reports.filter((r) => inRange(r.hour))
-  const factorY = (x: number) => {
-    const cy = ey(xToHour(x))
-    return cy - 30 < TOP + 6 ? Math.min(BOT - 22, cy + 32) : cy - 30
+  // --- Icones del gràfic ---
+  // Factors (els personals i, en blau, els del temps) just per sobre de la franja de previsió, que és el que mouen;
+  // registres (episodis i «Com estic») per sota. Cap no tapa la franja ni una altra icona: les que quedarien
+  // una sobre l'altra fan una sola bola, la que més pesa, amb «+N» per veure la resta.
+  const unit = width > 0 ? W / width : 0
+  const r = 24 * targetScale * unit
+  const topLimit = 26 * unit // la pastilla de l'hora
+  const bandAt = (h: number) => {
+    if (layers.forecast && forecast && h >= from) return { hi: yOf(edge(h, 1)), lo: yOf(edge(h, -1)) }
+    return { hi: ey(h) - 3, lo: ey(h) + 3 }
   }
-  const styles = new Map<string, { left: string; top: string; translate: string; margin: number }>()
-  const strictRecords = layers.temp && temps.length > 0
-  if (strictRecords && width > 0) {
-    const unit = W / width
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) * unit
-    const spacing = rem * 0.25 * targetScale
-    const micro = 0.8125 * rem
-    const obstacles = () => {
-      const occupied = extrema.map((h) => {
-        const x = clamp(hx(h), 20, W - 20)
-        const half = (String(Math.round(interp(temps, h))).length + 1) * micro / 2 + 3 * unit
-        const bottom = ty(h) - 4
-        return { left: x - half, right: x + half, top: bottom - micro * 1.25, bottom }
-      })
-      if (showNow) {
-        const y = ey(now!.hour)
-        const r = 9.5 // Radi del punt d'ara, inclosa la vora.
-        occupied.push({ left: nowX - r, right: nowX + r, top: y - r, bottom: y + r })
+  const bubbles: Bubble[] = []
+  factors.forEach((f, i) => {
+    const weather = WEATHER_FACTORS.has(f.key)
+    if (!inRange(f.hour) || !(weather ? layers.temp : layers.icons)) return
+    const c = STATUS[f.status]
+    bubbles.push({
+      key: f.key, lane: 'up', rank: i, hour: f.hour, icon: factorByKey[f.key].icon, round: true,
+      label: f.label, say: weather ? `Clima · ${c.say}` : c.say,
+      bg: weather ? 'var(--color-weather-soft)' : c.bg, fg: weather ? 'var(--color-weather)' : c.fg, edge: weather ? c.ring : 'var(--color-surface)',
+      open: () => onPick(i),
+    })
+  })
+  if (layers.records) {
+    for (const e of episodes)
+      if (inRange(e.hour))
+        bubbles.push({ key: `e${e.id}`, lane: 'down', rank: 10, hour: e.hour, icon: e.icon, round: false, label: e.label, say: 'Episodi', bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)', edge: 'var(--color-surface)', open: () => onEpisode?.(e.id) })
+    for (const rep of reports)
+      if (inRange(rep.hour)) {
+        const t = TONE_VAR[bandOf(rep.energy * 100)]
+        bubbles.push({ key: `r${rep.id}`, lane: 'down', rank: 20, hour: rep.hour, energy: rep.energy, icon: CircleCheck, round: false, label: `Com estic · ${Math.round(rep.energy * 100)}`, say: 'Com estic', bg: t.bg, fg: t.fg, edge: 'var(--color-surface)', open: () => onReport?.(rep.id) })
       }
-      return occupied
-    }
-    // Reservem tota la franja de la pastilla perquè res no salti en resseguir les hores.
-    const top = micro * 1.25 + spacing * 2.5 + 2
-    const radius = 5.5 * spacing + 0.25 * unit
-    const styleAt = (x: number, y: number) => ({ left: pct(x, W), top: pct(y, H), translate: '-50% -50%', margin: 0 })
-    let occupied = obstacles()
-    if (layers.records) {
-      const records: ChartRecord[] = [
-        ...episodes.filter(e => inRange(e.hour)),
-        ...visibleReports.map(r => ({ ...r, icon: CircleCheck, label: `Com estic · ${Math.round(r.energy * 100)}` })),
-      ]
-      const anchors = records.map(record => ({ record, x: hx(record.hour), y: record.energy === undefined ? BOT - 24 : yOf(record.energy) }))
-      const arrange = () => layoutRecords(anchors, W, top, radius, tempPoints, occupied)
-      let layout = arrange()
-      if (!layout) {
-        // En ampliar una màxima plana pot no cabre ni un sol quadrat. Reservem
-        // espai dins de la mateixa escala gràfica, també per a les etiquetes.
-        tempTop = Math.min(BOT - 19, top + 2 * radius + micro * 1.25 + 8)
-        tempPoints = sampleTemp()
-        occupied = obstacles()
-        layout = arrange()
-      }
-      groups = (layout?.placed ?? []).map(({ items, x, y }) => {
-        styles.set(recordKey(items[0].record), styleAt(x, y))
-        return { x, items: items.map(item => item.record) }
-      })
-      if (layout) occupied = layout.occupied
-    }
-    if (layers.icons) {
-      const place = chartPlacement(W, top, BOT, tempPoints, occupied)
-      for (const { f } of markers) {
-        const { x, y } = place(hx(f.hour), factorY(hx(f.hour)), 6 * spacing + 0.25 * unit)
-        styles.set(f.key, styleAt(x, y))
-      }
-    }
   }
-  const tempLine = temps.length ? toPath(tempPoints) : ''
-  const openRecord = (record: ChartRecord) => record.energy === undefined ? onEpisode?.(record.id) : onReport?.(record.id)
+  const slots: Slot[] = []
+  if (unit > 0) {
+    // Obstacles: la franja (a trossos) i el punt d'ara.
+    const occupied: Bounds[] = []
+    for (let x = 0; x <= W; x += 6) {
+      const b = bandAt(xToHour(x))
+      occupied.push({ left: x - 3, right: x + 3, top: b.hi - 2, bottom: b.lo + 2 })
+    }
+    if (showNow) occupied.push({ left: nowX - 9.5, right: nowX + 9.5, top: ey(now!.hour) - 9.5, bottom: ey(now!.hour) + 9.5 })
+    // Agrupa per carril les que es tocarien de costat; la primera del grup és la que més pesa.
+    for (const lane of ['up', 'down'] as const) {
+      const sorted = bubbles.filter((b) => b.lane === lane).sort((a, b) => a.hour - b.hour)
+      const groups: Bubble[][] = []
+      for (const b of sorted) {
+        const last = groups.at(-1)
+        if (last && hx(b.hour) - hx(last[0].hour) < 2 * r + 3) last.push(b)
+        else groups.push([b])
+      }
+      for (const g of groups) {
+        g.sort((a, b) => a.rank - b.rank)
+        const h = g.reduce((s, b) => s + b.hour, 0) / g.length
+        const band = bandAt(h)
+        const above = band.hi - r - 4
+        const target = lane === 'up' ? (above < topLimit + r ? band.lo + r + 4 : above) : g[0].energy !== undefined && g.length === 1 ? yOf(g[0].energy) : band.lo + r + 4
+        slots.push({ items: g, hour: h, target, x: 0, y: 0 })
+      }
+    }
+    // Primer els factors (el que més pesa), després els registres.
+    const place = chartPlacement(W, topLimit, BOT, [], occupied)
+    for (const sl of slots.sort((a, b) => a.items[0].rank - b.items[0].rank)) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1))
+  }
   const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
   return (
@@ -489,14 +486,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
             {layers.records && pastLine && <path d={pastLine} fill="none" stroke="var(--color-curve)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 8" />}
           </g>
 
-          <AnimatePresence>
-            {layers.temp && tempLine && (
-              <RevealLayer key="temp" id={`${uid}temp`} instant={instant}>
-                <path d={tempLine} fill="none" stroke="var(--color-weather)" strokeWidth="3" strokeLinecap="round" />
-              </RevealLayer>
-            )}
-          </AnimatePresence>
-
           {showNow && <path d={`M${nowX.toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
           {showNow && (
             <motion.circle cx={nowX} cy={ey(now!.hour)} r="7.5" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 400, damping: 18 }} />
@@ -510,16 +499,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
 
         </svg>
         <div role="img" aria-label={summary} className="absolute inset-0" />
-
-        <AnimatePresence>
-          {layers.temp &&
-            temps.length > 0 &&
-            extrema.map((h) => (
-              <motion.span key={`t${h}`} {...(instant ? {} : fade)} className="num pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-inner bg-surface/85 px-[3px] text-micro text-weather" style={{ left: pct(clamp(hx(h), 20, W - 20), W), top: pct(ty(h) - 4, H) }}>
-                {Math.round(interp(temps, h))}°
-              </motion.span>
-            ))}
-        </AnimatePresence>
 
         {showScrub && (
           <div
@@ -541,68 +520,28 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           </motion.div>
         )}
 
-        {/* El que has dit («Com estic»): la mateixa icona que al menú +, sobre la corba i amb el color del teu estat. */}
-        {layers.records && !strictRecords &&
-          visibleReports
-            .map((r) => (
-              <motion.button key={`r${r.id}`} {...ball} onClick={() => onReport?.(r.id)} aria-label={`Com estaves a les ${hhmm(r.hour)}: ${Math.round(r.energy * 100)}. Obre`} className={`${BALL} ${REPORT_TONE[bandOf(r.energy * 100)]}`} style={{ left: pct(hx(r.hour), W), top: pct(yOf(r.energy), H) }}>
-                <CircleCheck size={20} strokeWidth={2.4} aria-hidden="true" />
-              </motion.button>
-            ))}
-
-        {layers.icons &&
-          markers.map(({ f, i, x }) => {
-            const c = STATUS[f.status]
-            const Icon = factorByKey[f.key].icon
-            return (
-              <motion.button
-                key={f.key}
-                aria-label={`${f.label}: ${c.say}`}
-                onClick={() => onPick(i)}
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ ...POP, delay: 0.25 }}
-                whileTap={TAP_ROUND}
-                className="absolute -ml-[24px] -mt-[24px] grid size-12 place-items-center rounded-full border-[3px] border-surface shadow-ball"
-                style={{ background: c.bg, color: c.fg, left: pct(x, W), top: pct(factorY(x), H), ...styles.get(f.key) }}
-              >
-                <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
-              </motion.button>
-            )
-          })}
-
-        {layers.records && (!strictRecords || width > 0) &&
-          groups.map((g) => {
-            const first = g.items[0]
-            // Amb la temperatura: una sola bola per grup amb el «+N» a la cantonada (ocupa la meitat i la línia no es toca).
-            // Sense: un o dos episodis apilats; més de dos, la primera i una bola «+N».
-            const counted = strictRecords && g.items.length > 1
-            const many = !strictRecords && g.items.length > 2
-            const shown = strictRecords || many ? g.items.slice(0, 1) : g.items
-            const at = (level: number) => styles.get(recordKey(first)) ?? ({ left: pct(g.x, W), top: pct(BOT - 24 - level * 47, H) })
-            return (
-              <Fragment key={recordKey(first)}>
-                {shown.map((e, level) => {
-                  const Icon = e.icon
-                  return (
-                    <motion.button key={recordKey(e)} {...ball} onClick={() => (counted ? setListed(g.items) : openRecord(e))} aria-label={counted ? `${g.items.length} registres a partir de les ${hhmm(e.hour)}. Obre la llista` : `${e.label}, a les ${hhmm(e.hour)}. Obre`} className={`${BALL} ${e.energy === undefined ? 'bg-danger-soft text-danger' : REPORT_TONE[bandOf(e.energy * 100)]}`} style={at(level)}>
-                      <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
-                      {counted && (
-                        <span aria-hidden="true" className="num absolute -right-2 -top-2 rounded-full border-2 border-surface bg-danger px-1 text-micro font-bold text-white">
-                          +{g.items.length - 1}
-                        </span>
-                      )}
-                    </motion.button>
-                  )
-                })}
-                {many && (
-                  <motion.button {...ball} onClick={() => setListed(g.items)} aria-label={`${g.items.length - 1} episodis més a les ${hhmm(first.hour)}. Obre la llista`} className={`${BALL} num bg-danger text-caption font-bold text-white`} style={at(1)}>
-                    +{g.items.length - 1}
-                  </motion.button>
-                )}
-              </Fragment>
-            )
-          })}
+        {slots.map((sl) => {
+          const b = sl.items[0]
+          const Icon = b.icon
+          const more = sl.items.length - 1
+          return (
+            <motion.button
+              key={b.key}
+              {...ball}
+              onClick={() => (more ? setListed(sl.items) : b.open())}
+              aria-label={more ? `${b.label} i ${more} més a les ${hhmm(b.hour)}. Obre la llista` : `${b.label}, ${b.say}, a les ${hhmm(b.hour)}. Obre`}
+              className={`absolute grid size-12 place-items-center border-[3px] shadow-ball after:absolute after:-inset-px after:content-[''] ${b.round ? 'rounded-full' : 'rounded-[14px]'}`}
+              style={{ left: pct(sl.x, W), top: pct(sl.y, H), translate: '-50% -50%', background: b.bg, color: b.fg, borderColor: b.edge }}
+            >
+              <Icon size={22} strokeWidth={2.3} aria-hidden="true" />
+              {more > 0 && (
+                <span aria-hidden="true" className="num absolute -right-2.5 -top-2.5 grid h-6 min-w-6 place-items-center rounded-full border-2 border-surface bg-ink px-1 text-micro font-bold text-surface">
+                  +{more}
+                </span>
+              )}
+            </motion.button>
+          )
+        })}
 
         {ticks.map((t) => (
           <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-caption text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>
@@ -611,6 +550,26 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         ))}
 
       </div>
+
+      {/* Clima: franja blava sota el gràfic, a les mateixes hores (segueix l'ampliació): el cel i els graus. */}
+      <AnimatePresence initial={false}>
+        {layers.temp && hours.length > 0 && (
+          <motion.div {...fade} aria-label="Clima per hores" role="list" className="relative mt-1.5 h-14 overflow-hidden rounded-inner bg-weather-soft">
+            {ticks.map((t) => {
+              const wh = hours.find((x) => Number(x.hour.slice(11, 13)) === t % 24)
+              if (!wh) return null
+              const sky = skyOf(wh)
+              const Sky = sky.icon
+              return (
+                <span key={t} role="listitem" aria-label={`${t % 24} h: ${sky.label}, ${Math.round(wh.temp)} graus`} className="absolute top-1/2 flex flex-col items-center text-weather" style={{ left: pct(clamp(hx(t), 16, W - 16), W), translate: '-50% -50%' }}>
+                  <Sky size={22} strokeWidth={2.2} aria-hidden="true" />
+                  <span className="num text-micro font-bold leading-none">{Math.round(wh.temp)}°</span>
+                </span>
+              )
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Capes: totes en una línia, mateixa amplada (icona a sobre, nom a sota). */}
       {/* Quatre iguals en una fila, amb la mateixa lletra (la que fa cabre «Temperatura»); amb text gran o mòbil estret, 2 × 2. */}
@@ -641,26 +600,32 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         </AnimatePresence>
       </div>
 
-      <Sheet open={!!listed} title={listed?.some(r => r.energy !== undefined) ? 'Registres' : 'Episodis'} onClose={() => setListed(null)}>
-        <div className="grid gap-2">
-          {listed?.map((e) => {
-            const Icon = e.icon
+      <Sheet open={!!listed} title={!listed ? '' : listed.every((b) => b.lane === 'up') ? 'Factors' : listed.every((b) => b.lane === 'down') ? 'Registres' : 'En aquest punt'} onClose={() => setListed(null)}>
+        <ul className="grid gap-2">
+          {listed?.map((b) => {
+            const Icon = b.icon
             return (
-              <button
-                key={recordKey(e)}
-                onClick={() => {
-                  setListed(null)
-                  openRecord(e)
-                }}
-                className="flex min-h-14 items-center gap-3 rounded-card bg-bg px-4 text-left font-bold text-ink"
-              >
-                <Icon size={22} strokeWidth={2.4} className={`shrink-0 ${e.energy === undefined ? 'text-danger' : REPORT_INK[bandOf(e.energy * 100)]}`} aria-hidden="true" />
-                <span className="flex-1">{e.label}</span>
-                <span className="num text-caption text-muted">{hhmm(e.hour)}</span>
-              </button>
+              <li key={b.key}>
+                <button
+                  onClick={() => {
+                    setListed(null)
+                    b.open()
+                  }}
+                  className="flex min-h-16 w-full items-center gap-3 rounded-card bg-bg p-2 pr-4 text-left"
+                >
+                  <span className={`grid size-12 shrink-0 place-items-center border-[3px] ${b.round ? 'rounded-full' : 'rounded-[14px]'}`} style={{ background: b.bg, color: b.fg, borderColor: b.edge }}>
+                    <Icon size={22} strokeWidth={2.3} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-body font-bold text-ink">{b.label}</span>
+                    <span className="block text-caption text-muted">{b.say}</span>
+                  </span>
+                  <span className="num text-caption font-bold text-muted">{hhmm(b.hour)}</span>
+                </button>
+              </li>
             )
           })}
-        </div>
+        </ul>
       </Sheet>
     </>
   )

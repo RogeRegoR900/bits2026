@@ -56,6 +56,8 @@ export interface WeatherHour {
   temp: number
   humidity: number
   pressure: number
+  /** Codi WMO del cel (Open-Meteo `weather_code`); les dades d'abans o sintètiques no en tenen. */
+  code?: number
 }
 
 export interface WearableDay {
