@@ -5,6 +5,7 @@ import {
   LocateFixed,
   LocateOff,
   CircleCheck,
+  CircleHelp,
   CloudAlert,
   CloudSun,
   Contrast,
@@ -20,7 +21,6 @@ import {
   MoonStar,
   Plus,
   QrCode,
-  RotateCcw,
   ShieldCheck,
   Smartphone,
   Snail,
@@ -61,6 +61,7 @@ import { PinPad } from '../../ui/PinPad'
 import { Sheet } from '../../ui/Sheet'
 import { Switch } from '../../ui/Switch'
 import { CityPicker, connectWatch, DemoPicker, NameField, SensitivityPicker, WATCHES } from '../welcome/pickers'
+import { Tutorial } from '../tutorial/Tutorial'
 import { GLIDE } from '../../ui/motion'
 import { MY_AREA, setAutoLocation } from '../../core/sources/location'
 
@@ -548,6 +549,7 @@ function AppTab({ prefs }: { prefs: Prefs }) {
   const navigate = useNavigate()
   const [qr, setQr] = useState(false)
   const [update, setUpdate] = useState(false)
+  const [tutorial, setTutorial] = useState(false)
   return (
     <>
       <Group title="Aquest mòbil">
@@ -558,12 +560,7 @@ function AppTab({ prefs }: { prefs: Prefs }) {
         )}
         <Row icon={RefreshCw} title="Actualitza" sub={`Versió ${APP_BUILD}`} onClick={() => setUpdate(true)} />
         <Row icon={QrCode} title="Comparteix l’app" sub="Amb un codi QR" onClick={() => setQr(true)} />
-        <Row
-          icon={RotateCcw}
-          title="Torna a reproduir el tutorial"
-          sub="Les teves dades no es toquen"
-          onClick={() => location.assign('/?tutorial')}
-        />
+        <Row icon={CircleHelp} title="Tutorial" sub="Com funciona tot, pas a pas" onClick={() => setTutorial(true)} />
       </Group>
 
       <WatchGroup prefs={prefs} />
@@ -575,6 +572,7 @@ function AppTab({ prefs }: { prefs: Prefs }) {
       </Group>
 
       {install.guide}
+      {tutorial && <Tutorial onClose={() => setTutorial(false)} />}
       <UpdateSheet open={update} onClose={() => setUpdate(false)} />
 
       <Sheet open={qr} title="Comparteix l’app" onClose={() => setQr(false)}>

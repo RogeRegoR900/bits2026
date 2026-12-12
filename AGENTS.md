@@ -88,7 +88,7 @@ Desplegament: Cloudflare Workers (static assets) via GitHub Actions
 ```
 src/
   app/            layout i navegació
-  features/       una carpeta per pantalla: today, checkin, prediction, costs, report, share, settings
+  features/       una carpeta per pantalla: today, checkin, prediction, costs, report, share, settings, tutorial
   core/
     db/           esquema Dexie i tipus
     predictor/    contracte Predictor, model logístic, features, pesos poblacionals (JSON)
