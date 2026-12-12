@@ -166,11 +166,11 @@ function Sent({ link, result, onCopy }: { link: SharedLink; result: string; onCo
 
 function LinkRow({ l }: { l: ActiveLink }) {
   return (
-    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -24 }} className="flex min-h-16 items-center gap-3 rounded-card bg-bg py-2 pl-3 pr-2">
+    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -24 }} className="flex min-h-16 min-w-0 flex-wrap items-center gap-3 rounded-card bg-bg py-2 pl-3 pr-2">
       <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-primary">
         <Link2 size={22} strokeWidth={2.4} aria-hidden="true" />
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-24 flex-1">
         <span className="block truncate font-bold text-ink">{l.label || 'Sense nom'}</span>
         <span className="flex items-center gap-1.5 text-caption text-muted">
           {l.k && <Shapes size={16} strokeWidth={2.4} aria-label="amb causes" />}
@@ -180,7 +180,7 @@ function LinkRow({ l }: { l: ActiveLink }) {
       <button
         onClick={() => stopLink(l.id)}
         aria-label={`Atura l’enllaç ${l.label || 'sense nom'}`}
-        className="flex min-h-12 items-center gap-1.5 rounded-full bg-surface px-4 font-bold text-danger shadow-soft"
+        className="ml-auto flex min-h-12 items-center gap-1.5 rounded-full bg-surface px-4 font-bold text-danger shadow-soft"
       >
         <X size={22} strokeWidth={2.8} aria-hidden="true" />
         Atura
@@ -281,12 +281,12 @@ function ShareBody({ onClose, initial }: { onClose: () => void; initial?: Partia
       )}
 
       {links.length > 0 && (
-        <section aria-labelledby="active-links" className="grid gap-2">
+        <section aria-labelledby="active-links" className="grid min-w-0 grid-cols-1 gap-2">
           <h3 id="active-links" className="flex items-center gap-1.5 text-caption font-bold text-muted">
             <Link2 size={16} strokeWidth={2.4} aria-hidden="true" />
             Enllaços actius
           </h3>
-          <ul className="grid gap-2">
+          <ul className="grid grid-cols-1 gap-2">
             <AnimatePresence initial={false}>
               {links.map((l) => (
                 <LinkRow key={l.id} l={l} />
