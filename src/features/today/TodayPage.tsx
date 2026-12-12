@@ -247,13 +247,13 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
   const nav = useNavigate()
   const today = localDay()
   const thisMonday = addDays(today, -((dayOf(today).getDay() + 6) % 7))
-  // Es pot lliscar fins a 8 setmanes enrere i fins on arriba la previsió (la setmana que ve).
+  // Es llisca cap al futur fins on arriba la previsió, i es pot tornar fins a aquesta setmana (el passat és al Diari).
   const lastForecast = week[week.length - 1]?.date ?? today
   const maxOffset = Math.floor((Date.parse(lastForecast) - Date.parse(thisMonday)) / (7 * 86_400_000))
   const [offset, setOffset] = useState(0)
   const [dir, setDir] = useState(0)
   const go = (d: number) => {
-    const next = Math.max(-8, Math.min(maxOffset, offset + d))
+    const next = Math.max(0, Math.min(maxOffset, offset + d))
     if (next === offset) return
     setDir(d)
     setOffset(next)
@@ -285,7 +285,7 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <div className="mb-2 flex h-12 items-center gap-2">
-        <button onClick={() => go(-1)} disabled={offset <= -8} aria-label="Setmana anterior" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft disabled:opacity-30">
+        <button onClick={() => go(-1)} disabled={offset <= 0} aria-label="Setmana anterior" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft disabled:opacity-30">
           <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
         </button>
         <p className="num flex-1 truncate text-center text-body font-bold" aria-live="polite">
@@ -360,7 +360,7 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
       </motion.div>
       </AnimatePresence>
       </div>
-      {monday <= today && <WeekRecap title={offset === 0 ? 'Aquesta setmana' : 'Resum de la setmana'} monday={monday} today={sunday < today ? sunday : today} rows={rows} />}
+      {offset === 0 && <WeekRecap title="Aquesta setmana" monday={monday} today={today} rows={rows} />}
     </motion.div>
   )
 }
@@ -470,6 +470,7 @@ export function TodayPage() {
 
   const today = localDay()
   const opened = day ? p.week.find((w) => w.date === day) : undefined
+  const weekShown = view === 'setmana' && !opened
   const content =
     view === 'setmana' && !opened ? (
       <WeekView key="week" week={p.week} onOpen={setDay} onScore={setScore} />
@@ -485,8 +486,8 @@ export function TodayPage() {
     <>
       {header}
       <LongSymptomAlert />
-      <AnimatePresence>{score !== null && <Gauge score={score} />}</AnimatePresence>
-      <div className="flex h-9 items-center justify-center">
+      {!weekShown && <AnimatePresence>{score !== null && <Gauge score={score} />}</AnimatePresence>}
+      {!weekShown && <div className="flex h-9 items-center justify-center">
         {shown?.reset ? (
           <button onClick={shown.reset} className="flex h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-caption font-bold text-primary">
             <span className="num">{shown.caption}</span>
@@ -495,8 +496,8 @@ export function TodayPage() {
         ) : (
           <span className="text-caption font-semibold text-muted">{shown?.caption}</span>
         )}
-      </div>
-      <div className="mt-3 min-w-0">{content}</div>
+      </div>}
+      <div className={`${weekShown ? '' : 'mt-3'} min-w-0`}>{content}</div>
     </>
   )
 }
