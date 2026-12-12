@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import {
   Eye,
   Bell,
@@ -13,7 +12,6 @@ import {
   Flame,
   FlaskConical,
   Hand,
-  History,
   KeyRound,
   MapPin,
   Minus,
@@ -48,7 +46,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { forgetKeys, hasPin, removePin, setPin } from '../../core/crypto/keys'
-import { clearAll, db, type ConsentPurpose } from '../../core/db'
+import { clearAll, type ConsentPurpose } from '../../core/db'
 import { askPermission, EXAMPLES, forgetSent, permission, show, type NotifyKind } from '../../core/notify/notify'
 import { resetPrefs, setPrefs, usePrefs, type FontKind, type Prefs, type TextSize } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
@@ -64,21 +62,23 @@ import { CityPicker, connectWatch, DemoPicker, NameField, SENSITIVITY, WATCHES }
 import { GLIDE } from '../../ui/motion'
 
 /*
- * Ajustos (12/12): 4 pestanyes (Perfil, Dades, Accessibilitat, App) i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
+ * Ajustos (12/12): 5 pestanyes (Perfil, Pantalla, Avisos, Privadesa, App) i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
  * Cada ajust ocupa una fila de 64 px amb el control sempre al mateix lloc, a la dreta. El que
  * necessita més espai (ciutat, PIN, historial, hores de silenci, QR) s'obre en un full.
  */
 
-type Tab = 'accessibilitat' | 'perfil' | 'dades' | 'app'
-/** `short`: el nom mentre no està triada; triada, creix i surt sencer. */
-const TABS: { key: Tab; label: string; short?: string; icon: LucideIcon }[] = [
+type Tab = 'perfil' | 'pantalla' | 'avisos' | 'privadesa' | 'app'
+const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
   { key: 'perfil', label: 'Perfil', icon: UserRound },
-  { key: 'dades', label: 'Dades', icon: ShieldCheck },
-  { key: 'accessibilitat', label: 'Accessibilitat', short: 'Accés', icon: Eye },
+  { key: 'pantalla', label: 'Pantalla', icon: Eye },
+  { key: 'avisos', label: 'Avisos', icon: Bell },
+  { key: 'privadesa', label: 'Privadesa', icon: ShieldCheck },
   { key: 'app', label: 'App', icon: Smartphone },
 ]
+/** Enllaços antics (?tab=dades, ?tab=accessibilitat) cap a la pestanya d'ara. */
+const OLD_TABS: Record<string, Tab> = { dades: 'privadesa', accessibilitat: 'pantalla' }
 
-/* ---------- Accessibilitat ---------- */
+/* ---------- Pantalla ---------- */
 
 const SIZES: { key: TextSize; label: string; px: number }[] = [
   { key: 'S', label: 'Petita', px: 16 },
@@ -93,10 +93,11 @@ const FONTS: { key: FontKind; label: string; family: string }[] = [
   { key: 'dyslexic', label: 'OpenDyslexic', family: "'OpenDyslexic'" },
 ]
 
-function AccessibilityTab({ prefs }: { prefs: Prefs }) {
+/** Com es veu l'app: text i mode fosc a dalt, i a sota l'apartat d'accessibilitat. */
+function ScreenTab({ prefs }: { prefs: Prefs }) {
   return (
     <>
-      <Group title="Text">
+      <Group title="Text i color">
         <div className="py-4">
           <Segmented
             label="Mida del text"
@@ -106,9 +107,9 @@ function AccessibilityTab({ prefs }: { prefs: Prefs }) {
           />
         </div>
         <Dropdown icon={Type} title="Lletra" value={prefs.font} onChange={(f) => setPrefs({ font: f })} options={FONTS.map((f) => ({ key: f.key, label: f.label, style: { fontFamily: f.family } }))} />
-      </Group>
-      <Group title="Veure i tocar">
         <Row icon={Moon} title="Mode fosc" sub="Fons fosc, menys llum" trailing={<Switch label="Mode fosc" on={prefs.theme === 'dark'} onChange={(v) => setPrefs({ theme: v ? 'dark' : 'light', themeSet: true })} />} />
+      </Group>
+      <Group title="Accessibilitat">
         <Row icon={Contrast} title="Contrast alt" sub="Text i vores més marcats" trailing={<Switch label="Contrast alt" on={prefs.contrast === 'high'} onChange={(v) => setPrefs({ contrast: v ? 'high' : 'normal' })} />} />
         <Row icon={Hand} title="Botons grans" sub="Si et tremola la mà" trailing={<Switch label="Botons grans" on={prefs.largeTargets} onChange={(v) => setPrefs({ largeTargets: v })} />} />
         <Row icon={Snail} title="Menys animacions" sub="Res es mou sol" trailing={<Switch label="Menys animacions" on={prefs.reduceMotion} onChange={(v) => setPrefs({ reduceMotion: v })} />} />
@@ -143,6 +144,7 @@ function VoiceGroup({ prefs }: { prefs: Prefs }) {
 /* ---------- Perfil ---------- */
 
 function ProfileTab({ prefs }: { prefs: Prefs }) {
+  const [city, setCity] = useState(false)
   return (
     <>
       <Group title="El teu nom" footer="Qui rep un enllaç teu només veu el nom. Els cognoms surten a l’informe per al metge.">
@@ -150,18 +152,8 @@ function ProfileTab({ prefs }: { prefs: Prefs }) {
           <NameField flat value={prefs.name} surname={prefs.surname} />
         </div>
       </Group>
-      <Group title="Malaltia">
-        <div className="py-4">
-          <Segmented
-            label="Malaltia"
-            value={prefs.condition}
-            onChange={(c) => setPrefs({ condition: c })}
-            options={[
-              { key: 'EM', label: 'Esclerosi múltiple' },
-              { key: 'ELA', label: 'ELA' },
-            ]}
-          />
-        </div>
+      <Group title="El clima">
+        <Row icon={MapPin} title={prefs.location.name} sub="La meteo és d’aquí" onClick={() => setCity(true)} />
         <Dropdown
           icon={Thermometer}
           title="Què del clima t’afecta?"
@@ -170,23 +162,6 @@ function ProfileTab({ prefs }: { prefs: Prefs }) {
           options={SENSITIVITY.map((s) => ({ key: s.key, label: s.label, icon: s.icon(22) }))}
         />
       </Group>
-      <NotifyGroup prefs={prefs} />
-    </>
-  )
-}
-
-/** On vius i el rellotge: connexions de l'aparell, a App. */
-function ContextGroup({ prefs }: { prefs: Prefs }) {
-  const [city, setCity] = useState(false)
-  const [watch, setWatch] = useState(false)
-  const watchName = WATCHES.find((w) => w.key === prefs.wearable)?.label
-  return (
-    <>
-      <Group title="Connexions">
-        <Row icon={MapPin} title={prefs.location.name} sub="La meteo és d’aquí" onClick={() => setCity(true)} />
-        <Row icon={Watch} title={watchName ?? 'Sense rellotge'} sub={watchName ? 'Pols, son i passos (simulats)' : 'Connecta’n un'} onClick={() => setWatch(true)} />
-      </Group>
-
       <Sheet open={city} title="On vius" onClose={() => setCity(false)}>
         <CityPicker
           value={prefs.location}
@@ -196,6 +171,19 @@ function ContextGroup({ prefs }: { prefs: Prefs }) {
           }}
         />
       </Sheet>
+    </>
+  )
+}
+
+/** El rellotge: una connexió de l'aparell, a App. */
+function WatchGroup({ prefs }: { prefs: Prefs }) {
+  const [watch, setWatch] = useState(false)
+  const watchName = WATCHES.find((w) => w.key === prefs.wearable)?.label
+  return (
+    <>
+      <Group title="Rellotge">
+        <Row icon={Watch} title={watchName ?? 'Sense rellotge'} sub={watchName ? 'Pols, son i passos (simulats)' : 'Connecta’n un'} onClick={() => setWatch(true)} />
+      </Group>
       <Sheet open={watch} title="Rellotge" onClose={() => setWatch(false)}>
         <div className="divide-y divide-line">
           {WATCHES.map((w) => (
@@ -208,7 +196,7 @@ function ContextGroup({ prefs }: { prefs: Prefs }) {
   )
 }
 
-/* ---------- Dades ---------- */
+/* ---------- Privadesa ---------- */
 
 const CONSENTS: { key: ConsentPurpose; label: string; sub: string; icon: LucideIcon }[] = [
   { key: 'weather', label: 'Meteo', sub: 'Només la ciutat, a Open-Meteo', icon: CloudSun },
@@ -216,9 +204,6 @@ const CONSENTS: { key: ConsentPurpose; label: string; sub: string; icon: LucideI
   { key: 'doctor', label: 'Metge', sub: "L’informe complet", icon: Stethoscope },
   { key: 'research', label: 'Recerca', sub: 'Dades anònimes per a estudis', icon: FlaskConical },
 ]
-// «Amics i família» ja no és un interruptor (compartir ja és el permís), però pot sortir a l'historial antic.
-const consentLabel = (k: ConsentPurpose) => CONSENTS.find((c) => c.key === k)?.label ?? (k === 'friends' ? 'Amics i família' : k)
-const when = (iso: string) => new Date(iso).toLocaleString('ca', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 const NOTIFY: { key: NotifyKind; label: string; icon: LucideIcon }[] = [
   { key: 'morning', label: 'Millor moment del dia', icon: Sunrise },
@@ -229,32 +214,16 @@ const NOTIFY: { key: NotifyKind; label: string; icon: LucideIcon }[] = [
   { key: 'aids', label: 'Terminis dels ajuts', icon: FileClock },
 ]
 
-/** Quins avisos vols i quan no: va amb el perfil. El permís del mòbil és a App. */
-function NotifyGroup({ prefs }: { prefs: Prefs }) {
-  const [quiet, setQuiet] = useState(false)
-  const n = prefs.notify
-  const setN = (patch: Partial<Prefs['notify']>) => setPrefs((p) => ({ notify: { ...p.notify, ...patch } }))
-  return (
-    <>
-      <Group title="Avisos">
-        {NOTIFY.map((t) => (
-          <Row key={t.key} icon={t.icon} title={t.label} sub={EXAMPLES[t.key].body} trailing={<Switch label={t.label} on={n[t.key]} onChange={(v) => setN({ [t.key]: v })} />} />
-        ))}
-        <Row icon={Moon} title="Silenci" sub={`De ${n.quiet[0]} h a ${n.quiet[1]} h`} onClick={() => setQuiet(true)} />
-      </Group>
-      <Sheet open={quiet} title="Silenci" onClose={() => setQuiet(false)}>
-        <Hour label="Des de" value={n.quiet[0]} onChange={(h) => setN({ quiet: [h, n.quiet[1]] })} />
-        <Hour label="Fins a" value={n.quiet[1]} onChange={(h) => setN({ quiet: [n.quiet[0], h] })} />
-      </Sheet>
-    </>
-  )
-}
+/* ---------- Avisos ---------- */
 
-/** Permís de notificacions del mòbil i prova: va a App. */
-function NotifyPermissionGroup() {
+/** Tot el que té a veure amb avisos: el permís del mòbil, quins vols i quan no. */
+function NotifyTab({ prefs }: { prefs: Prefs }) {
   const [perm, setPerm] = useState(permission)
   const [tested, setTested] = useState(false)
+  const [quiet, setQuiet] = useState(false)
   const blocked = perm === 'denied' || perm === 'unsupported'
+  const n = prefs.notify
+  const setN = (patch: Partial<Prefs['notify']>) => setPrefs((p) => ({ notify: { ...p.notify, ...patch } }))
   const test = async () => {
     const p = await askPermission()
     setPerm(p)
@@ -264,19 +233,33 @@ function NotifyPermissionGroup() {
     }
   }
   return (
-    <Group title="Notificacions" footer="De moment arriben amb l’app oberta o en segon pla. Quines vols, a Perfil.">
-      {perm === 'granted' ? (
-        <Row icon={BellRing} title="Notificacions activades" sub="El mòbil et pot avisar" />
-      ) : (
-        <Row
-          icon={blocked ? CircleX : BellRing}
-          title={blocked ? 'Notificacions bloquejades' : 'Activa les notificacions'}
-          sub={blocked ? 'Activa-les als permisos del navegador' : 'El mòbil et pregunta un cop'}
-          onClick={blocked ? undefined : async () => setPerm(await askPermission())}
-        />
-      )}
-      {!blocked && <Row icon={tested ? CircleCheck : Bell} title={tested ? 'Enviat' : 'Prova un avís'} sub="Te n’arriba un ara mateix" onClick={test} />}
-    </Group>
+    <>
+      <Group title="Aquest mòbil" footer="De moment arriben amb l’app oberta o en segon pla.">
+        {perm === 'granted' ? (
+          <Row icon={BellRing} title="Notificacions activades" sub="El mòbil et pot avisar" />
+        ) : (
+          <Row
+            icon={blocked ? CircleX : BellRing}
+            title={blocked ? 'Notificacions bloquejades' : 'Activa les notificacions'}
+            sub={blocked ? 'Activa-les als permisos del navegador' : 'El mòbil et pregunta un cop'}
+            onClick={blocked ? undefined : async () => setPerm(await askPermission())}
+          />
+        )}
+        {!blocked && <Row icon={tested ? CircleCheck : Bell} title={tested ? 'Enviat' : 'Prova un avís'} sub="Te n’arriba un ara mateix" onClick={test} />}
+      </Group>
+      <Group title="Quins avisos">
+        {NOTIFY.map((t) => (
+          <Row key={t.key} icon={t.icon} title={t.label} sub={EXAMPLES[t.key].body} trailing={<Switch label={t.label} on={n[t.key]} onChange={(v) => setN({ [t.key]: v })} />} />
+        ))}
+      </Group>
+      <Group title="Quan no">
+        <Row icon={Moon} title="Silenci" sub={`De ${n.quiet[0]} h a ${n.quiet[1]} h`} onClick={() => setQuiet(true)} />
+      </Group>
+      <Sheet open={quiet} title="Silenci" onClose={() => setQuiet(false)}>
+        <Hour label="Des de" value={n.quiet[0]} onChange={(h) => setN({ quiet: [h, n.quiet[1]] })} />
+        <Hour label="Fins a" value={n.quiet[1]} onChange={(h) => setN({ quiet: [n.quiet[0], h] })} />
+      </Sheet>
+    </>
   )
 }
 
@@ -328,15 +311,13 @@ function Hour({ value, onChange, label }: { value: number; onChange: (h: number)
   )
 }
 
-function DataTab({ prefs }: { prefs: Prefs }) {
+function PrivacyTab({ prefs }: { prefs: Prefs }) {
   const [pinOn, setPinOn] = useState(hasPin)
-  const [sheet, setSheet] = useState<null | 'pin' | 'log' | 'wipe'>(null)
-  const log = useLiveQuery(() => db.consentLog.orderBy('at').reverse().limit(30).toArray()) ?? []
-  const close = () => setSheet(null)
+  const [pin, setPinSheet] = useState(false)
 
   return (
     <>
-      <Group title="Privadesa" footer="Tot es guarda xifrat al teu mòbil. Només surt el que actives aquí.">
+      <Group title="Bloqueig">
         <Row
           icon={KeyRound}
           title="Bloqueig amb PIN"
@@ -346,7 +327,7 @@ function DataTab({ prefs }: { prefs: Prefs }) {
               label="Bloqueig amb PIN"
               on={pinOn}
               onChange={(v) => {
-                if (v) setSheet('pin')
+                if (v) setPinSheet(true)
                 else {
                   removePin()
                   setPinOn(false)
@@ -355,17 +336,34 @@ function DataTab({ prefs }: { prefs: Prefs }) {
             />
           }
         />
+      </Group>
+      <Group title="Permisos" footer="Tot es guarda xifrat al teu mòbil. Només surt el que actives aquí.">
         {CONSENTS.map((c) => (
           <Row key={c.key} icon={c.icon} title={c.label} sub={c.sub} trailing={<Switch label={c.label} on={prefs.consents[c.key]} onChange={(v) => setConsent(c.key, v)} />} />
         ))}
-        <Row icon={History} title="Historial de permisos" sub={`${log.length} canvis`} onClick={() => setSheet('log')} />
       </Group>
 
+      <PinSheet
+        open={pin}
+        onClose={() => {
+          setPinSheet(false)
+          setPinOn(hasPin())
+        }}
+      />
+    </>
+  )
+}
+
+/** Exportar i esborrar: el que fas amb les dades, a App. */
+function YourDataGroup({ prefs }: { prefs: Prefs }) {
+  const [wipe, setWipe] = useState(false)
+  return (
+    <>
       <Group title="Les teves dades">
         <Row
           icon={FlaskConical}
           title="Exporta per a recerca"
-          sub={prefs.consents.research ? 'Sense nom, lloc ni notes' : 'Activa abans el permís de Recerca'}
+          sub={prefs.consents.research ? 'Sense nom, lloc ni notes' : 'Activa abans el permís de Recerca, a Privadesa'}
           trailing={
             <button
               disabled={!prefs.consents.research}
@@ -377,29 +375,9 @@ function DataTab({ prefs }: { prefs: Prefs }) {
             </button>
           }
         />
-        <Row icon={Trash2} tone="danger" title="Esborra-ho tot" sub="Registres, despeses, ajuts i ajustos" onClick={() => setSheet('wipe')} />
+        <Row icon={Trash2} tone="danger" title="Esborra-ho tot" sub="Registres, despeses, ajuts i ajustos" onClick={() => setWipe(true)} />
       </Group>
-
-      <PinSheet
-        open={sheet === 'pin'}
-        onClose={() => {
-          close()
-          setPinOn(hasPin())
-        }}
-      />
-      <Sheet open={sheet === 'log'} title="Historial" onClose={close}>
-        {log.length === 0 && <p className="py-3 text-center text-caption text-muted">Encara cap canvi.</p>}
-        <ul className="divide-y divide-line">
-          {log.map((e) => (
-            <li key={e.id} className="flex min-h-12 items-center gap-3">
-              {e.granted ? <CircleCheck size={22} strokeWidth={2.4} className="shrink-0 text-good" aria-label="Activat" /> : <CircleX size={22} strokeWidth={2.4} className="shrink-0 text-danger" aria-label="Desactivat" />}
-              <span className="flex-1 text-body font-bold">{consentLabel(e.purpose)}</span>
-              <span className="num text-caption text-muted">{when(e.at)}</span>
-            </li>
-          ))}
-        </ul>
-      </Sheet>
-      <Sheet open={sheet === 'wipe'} title="Esborrar-ho tot?" onClose={close}>
+      <Sheet open={wipe} title="Esborrar-ho tot?" onClose={() => setWipe(false)}>
         <p className="mb-5 text-body">Registres, despeses, ajuts i ajustos. No es pot desfer.</p>
         <Button
           kind="danger"
@@ -447,8 +425,8 @@ function AppTab({ prefs }: { prefs: Prefs }) {
         />
       </Group>
 
-      <ContextGroup prefs={prefs} />
-      <NotifyPermissionGroup />
+      <WatchGroup prefs={prefs} />
+      <YourDataGroup prefs={prefs} />
 
       <Group title="Perfils demo" footer="Persones inventades, amb un any de dades i la meteo real de la seva ciutat.">
         <div className="py-4">
@@ -472,7 +450,8 @@ function AppTab({ prefs }: { prefs: Prefs }) {
 export function SettingsPage() {
   const prefs = usePrefs()
   const [params, setParams] = useSearchParams()
-  const asked = params.get('tab') === 'avisos' ? 'perfil' : params.get('tab')
+  const raw = params.get('tab') ?? ''
+  const asked = OLD_TABS[raw] ?? raw
   const tab = (TABS.find((t) => t.key === asked)?.key ?? 'perfil') as Tab
   // Totes amb la mateixa lletra; si el nom triat no hi cap, s'encongeixen igual.
   const tabsRef = useFitGroup<HTMLDivElement>()
@@ -481,9 +460,9 @@ export function SettingsPage() {
       <HeaderCenter>
         <h1 className="text-title">Ajustos</h1>
       </HeaderCenter>
-      {/* Quatre iguals en línia; la d'Accessibilitat, triada, s'eixampla per dir el nom sencer. Amb text gran o mòbil estret, dues files. */}
+      {/* Cinc iguals en línia, amb la mateixa lletra (s'encongeix si cal). Si no hi caben (text gran), files de tres i la segona centrada, sempre de la mateixa amplada. */}
       <div className="@container">
-        <div ref={tabsRef} role="tablist" aria-label="Seccions" className="grid grid-cols-2 gap-1 rounded-card bg-track p-1 @min-[19rem]:flex">
+        <div ref={tabsRef} role="tablist" aria-label="Seccions" className="flex flex-wrap justify-center gap-1 rounded-card bg-track p-1 @min-[19rem]:flex-nowrap">
           {TABS.map((t) => {
             const on = t.key === tab
             return (
@@ -491,14 +470,12 @@ export function SettingsPage() {
                 key={t.key}
                 role="tab"
                 aria-selected={on}
-                aria-label={t.label}
                 onClick={() => setParams({ tab: t.key }, { replace: true })}
-                style={{ flexGrow: on && t.short ? 1.7 : 1 }}
-                className={`relative flex min-h-16 min-w-0 basis-0 flex-col transition-[flex-grow] duration-300 ease-out items-center justify-center gap-1 rounded-seg text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
+                className={`relative flex min-h-16 min-w-0 basis-[calc((100%-0.5rem)/3)] flex-col items-center @min-[19rem]:flex-1 @min-[19rem]:basis-0 justify-center gap-1 rounded-seg text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
               >
                 {on && <motion.span layoutId="settings-tab" className="absolute inset-0 rounded-seg bg-surface shadow-soft" transition={GLIDE} />}
                 <t.icon size={22} strokeWidth={2.2} className="relative" aria-hidden="true" />
-                <span data-fit className="relative block w-full truncate px-1 text-center">{on || !t.short ? t.label : t.short}</span>
+                <span data-fit className="relative block w-full truncate px-1 text-center">{t.label}</span>
               </button>
             )
           })}
@@ -506,9 +483,10 @@ export function SettingsPage() {
       </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={tab} role="tabpanel" aria-label={TABS.find((t) => t.key === tab)!.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }} className="space-y-6">
-          {tab === 'accessibilitat' && <AccessibilityTab prefs={prefs} />}
           {tab === 'perfil' && <ProfileTab prefs={prefs} />}
-          {tab === 'dades' && <DataTab prefs={prefs} />}
+          {tab === 'pantalla' && <ScreenTab prefs={prefs} />}
+          {tab === 'avisos' && <NotifyTab prefs={prefs} />}
+          {tab === 'privadesa' && <PrivacyTab prefs={prefs} />}
           {tab === 'app' && <AppTab prefs={prefs} />}
         </motion.div>
       </AnimatePresence>

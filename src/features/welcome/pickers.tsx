@@ -1,7 +1,7 @@
-import { Activity, Apple, ArrowDownUp, Check, CircleOff, Droplets, Footprints, LoaderCircle, LocateFixed, MapPin, Search, Snowflake, Sun, Thermometer, UserRound, Watch, type LucideIcon } from 'lucide-react'
+import { Activity, Apple, ArrowDownUp, Check, CircleOff, Droplets, Footprints, LoaderCircle, LocateFixed, MapPin, Search, Snowflake, Sun, Thermometer, UserRound, UsersRound, Watch, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { getPrefs, setPrefs, usePrefs, type Condition, type Prefs, type Sensitivity, type WearableKind } from '../../core/prefs/prefs'
+import { getPrefs, setPrefs, usePrefs, type Prefs, type Sensitivity, type WearableKind } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { SimulatedWearable } from '../../core/sources/simulatedWearable'
 import { loadDemo } from '../../core/synthetic/loadDemo'
@@ -18,14 +18,14 @@ const tileOff = 'border-transparent bg-surface text-ink shadow-soft'
 /** Nom i cognoms (opcionals): el nom el veu qui rep un enllaç teu; els cognoms, només el metge. */
 export function NameField({ value, surname, flat = false }: { value: string; surname: string; flat?: boolean }) {
   const fields = [
-    { key: 'name', value, max: 24, auto: 'given-name', label: 'El teu nom (opcional)' },
-    { key: 'surname', value: surname, max: 48, auto: 'family-name', label: 'Cognoms (opcional)' },
+    { key: 'name', value, max: 24, auto: 'given-name', label: 'El teu nom (opcional)', icon: UserRound },
+    { key: 'surname', value: surname, max: 48, auto: 'family-name', label: 'Cognoms (opcional)', icon: UsersRound },
   ] as const
   return (
     <div className="space-y-3">
       {fields.map((f) => (
         <label key={f.key} className={`flex min-h-14 items-center gap-3 rounded-card px-4 focus-within:ring-2 focus-within:ring-primary ${flat ? 'bg-bg' : 'bg-surface shadow-soft'}`}>
-          <UserRound size={22} strokeWidth={2.2} className={`shrink-0 text-primary ${f.key === 'surname' ? 'invisible' : ''}`} aria-hidden="true" />
+          <f.icon size={22} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
           <input
             value={f.value}
             maxLength={f.max}
@@ -65,34 +65,6 @@ export function SensitivityPicker({ value, onChange }: { value: Sensitivity; onC
   return (
     <div className="rounded-card bg-surface px-4 shadow-soft">
       <Dropdown icon={Thermometer} title="Què del clima t’afecta?" value={value} onChange={onChange} options={SENSITIVITY.map((s) => ({ key: s.key, label: s.label, icon: s.icon(22) }))} />
-    </div>
-  )
-}
-
-export function ConditionPicker({ value, onChange }: { value: Condition; onChange: (c: Condition) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Malaltia" className="flex justify-center gap-2">
-      {(
-        [
-          ['EM', 'Esclerosi múltiple'],
-          ['ELA', 'ELA'],
-        ] as const
-      ).map(([k, title]) => {
-        const on = value === k
-        return (
-          <button
-            key={k}
-            role="radio"
-            aria-checked={on}
-            title={title}
-            onClick={() => onChange(k)}
-            className={`flex min-h-12 min-w-24 items-center justify-center gap-1.5 rounded-full border-2 px-5 text-body font-bold transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
-          >
-            {on && <Check size={22} strokeWidth={3} aria-hidden="true" />}
-            {k}
-          </button>
-        )
-      })}
     </div>
   )
 }

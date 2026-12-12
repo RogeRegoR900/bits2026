@@ -138,10 +138,11 @@ scripts/          utilitats (check-model)
 | 12 | Model: base d'evidència a [docs/model.md](docs/model.md) | En curs |
 | 13 | Res d'emojis a la UI, al codi ni als documents | Decidit |
 | 14 | Fatiga de l'**1 al 10** (sense 0), en dues files de 5 | Decidit |
-| 15 | Botons d'opcions d'un mateix grup **de la mateixa amplada i mida de lletra** (p. ex. capes Previsió · Registres · Factors · Temperatura); si no hi caben, 2 × 2. Pestanyes d'Ajustos: iguals, i «Accés» s'eixampla a «Accessibilitat» quan està triada | Decidit |
+| 15 | Botons d'opcions d'un mateix grup **de la mateixa amplada i mida de lletra** (p. ex. capes Previsió · Registres · Factors · Temperatura); si no hi caben, 2 × 2. Pestanyes d'Ajustos: iguals; si no hi caben, files de tres amb la darrera centrada | Decidit |
 | 16 | Aspecte **clar per defecte**, sense opció «Sistema»; el mode fosc és un interruptor a Accessibilitat | Decidit |
 | 17 | «Què del clima t'afecta?» és un **desplegable** (benvinguda i Ajustos); per defecte «No m'afecta» | Decidit |
 | 18 | Abans de canviar una pantalla que Roger ha validat, preguntar-li: no desfer decisions d'aquesta taula | Decidit |
+| 19 | Ajustos en 5 pestanyes: **Perfil** (nom, cognoms, ciutat, clima) · **Pantalla** (text, lletra, mode fosc i l'apartat Accessibilitat) · **Avisos** (permís, quins, silenci) · **Privadesa** (PIN i permisos) · **App** (instal·lar, rellotge, exportar i esborrar, demo). L'app és només per a EM: sense selector de malaltia | Decidit |
 
 ## Normes de treball
 

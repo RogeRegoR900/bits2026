@@ -6,7 +6,7 @@ import { getPrefs, setPrefs, usePrefs } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { useInstallAction } from '../install/InstallGuide'
 import { Switch } from '../../ui/Switch'
-import { CityPicker, ConditionPicker, DemoPicker, NameField, SensitivityPicker, WatchPicker } from './pickers'
+import { CityPicker, DemoPicker, NameField, SensitivityPicker, WatchPicker } from './pickers'
 
 /** Rutes que obren persones que no són l'usuari (l'amic amb l'enllaç, el panell públic). */
 const isGuestRoute = () => (location.pathname.startsWith('/compartit') && location.hash.length > 1) || location.pathname.startsWith('/panell')
@@ -101,9 +101,6 @@ function Welcome({ onDone }: { onDone: () => void }) {
                   <NameField value={prefs.name} surname={prefs.surname} />
                   <div className="mt-8">
                     <SensitivityPicker value={prefs.sensitivity} onChange={(s) => setPrefs({ sensitivity: s })} />
-                  </div>
-                  <div className="mt-8 border-t border-line pt-6">
-                    <ConditionPicker value={prefs.condition} onChange={(c) => setPrefs({ condition: c })} />
                   </div>
                 </div>
                 <button onClick={() => go(2)} className={`${primaryBtn} mt-8`}>

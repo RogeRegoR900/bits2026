@@ -175,7 +175,9 @@ export function useFitGroup<T extends HTMLElement>() {
     const fit = () => {
       const els = [...box.querySelectorAll<HTMLElement>('[data-fit]')]
       els.forEach((el) => (el.style.fontSize = ''))
-      const k = Math.min(1, ...els.map((el) => el.clientWidth / Math.max(1, el.scrollWidth)))
+      // Només el contingut: el padding no s'encongeix amb la lletra.
+      const pad = (el: HTMLElement) => parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight)
+      const k = Math.min(1, ...els.map((el) => (el.clientWidth - pad(el)) / Math.max(1, el.scrollWidth - pad(el))))
       if (k >= 1 || !els.length) return
       const px = Math.max(0.7, k * 0.98) * parseFloat(getComputedStyle(els[0]).fontSize)
       els.forEach((el) => (el.style.fontSize = `${px}px`))
