@@ -2,6 +2,7 @@
 
 Aquests fitxers són el prototip dissenyat al llenç de disseny. **L'app ha de quedar igual.**
 
+- `vistes.html`: **referència principal** de totes les pantalles i de l'estil comú (Pronòstic que es compacta en baixar, detall de factor, Setmana, menú +, Diari en calendari, fitxa del dia amb despeses, Compartir, vista de l'amic i Ajustos). Obre-la al navegador; té prioritat sobre `Pronostic.dc.html` quan no coincideixin.
 - `Pronostic.dc.html`: pantalla principal (Avui, Demà, Setmana, botó + obert). Format `.dc.html`: HTML amb estils en línia i una classe `Component` amb la lògica (`renderVals()` calcula tot el que es pinta).
 - `IconaClariana.dc.html`: primeres variants de la icona (descartades). La icona final és `public/favicon.svg`.
 

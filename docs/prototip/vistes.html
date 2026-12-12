@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clariana · totes les vistes</title>
+<meta name="claude:search" content="Guia d'estil i maquetes interactives de totes les pantalles d'una app mòbil de previsió d'energia: pronòstic per hores que es compacta en baixar, detall d'un factor, setmana amb barres, menú radial, calendari de colors, fitxa del dia amb despeses, compartir, vista per a un amic i ajustos.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F3F7F2;--sf:#FFFFFF;--ink:#14301F;--mu:#4F6B5A;--ln:#E1ECE3;--tk:#C9D6CD;--pr:#2F7A4F;--ps:#D5EEDC;--ok:#1F7A45;--okb:#D5EEDC;--wn:#8A6100;--wnb:#FCEFC4;--wr:#D9A21B;--rk:#B3261E;--rkb:#FADBD8;--night:#E3E9F6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#E4EDE6;color:var(--ink);font:16px/1.5 'Atkinson Hyperlegible Next',system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 16px 56px}
+h1{font:600 clamp(34px,5vw,50px)/1.05 Fredoka,sans-serif;margin:0 0 8px}
+h2{font:600 28px/1.1 Fredoka,sans-serif;margin:40px 0 4px}
+h3{font:600 20px/1.2 Fredoka,sans-serif;margin:0}
+p{margin:0}
+.lead{color:var(--mu);max-width:72ch}
+.nav-l{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.nav-l a{background:var(--sf);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;border-radius:999px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center}
+.nav-l a:hover{background:var(--ps)}
+/* guia */
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:16px}
+.gc{background:var(--sf);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.gc h3{font-size:17px}
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sw span{height:46px;border-radius:12px;display:flex;align-items:flex-end;padding:4px 6px;font-size:11px;font-weight:700}
+.rule{font-size:14px;color:var(--mu)}
+.rule b{color:var(--ink)}
+/* telèfons */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:28px;margin-top:20px;justify-items:center}
+.col{display:flex;flex-direction:column;gap:8px;width:100%;max-width:370px}
+.num{align-self:flex-start;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--ps);color:var(--pr)}
+.d{color:var(--mu);font-size:15px}
+.ph{position:relative;width:360px;max-width:100%;height:740px;background:var(--bg);border-radius:44px;border:10px solid var(--ink);overflow:hidden;box-shadow:0 10px 30px rgba(20,48,31,.18)}
+.scr{position:absolute;inset:58px 0 70px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}
+.scr.full{top:0}
+.top{position:absolute;top:0;left:0;right:0;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--bg);z-index:4}
+.rb{width:40px;height:40px;border-radius:20px;background:var(--sf);display:flex;align-items:center;justify-content:center;border:0;color:var(--ink);padding:0}
+.rb svg{width:18px;height:18px}
+.seg{display:flex;background:var(--ps);border-radius:22px;padding:3px}
+.seg span{padding:6px 12px;border-radius:18px;font-size:14px;font-weight:700;color:var(--mu)}.seg span.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgba(20,48,31,.12)}
+.ttl{font:600 18px Fredoka,sans-serif}
+.navb{position:absolute;left:0;right:0;bottom:0;height:70px;background:var(--sf);display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--ln);z-index:6;font-size:13px;font-weight:700;color:var(--mu)}
+.navb span{display:flex;flex-direction:column;align-items:center;gap:2px}.navb span.on{color:var(--pr)}
+.navb svg{width:22px;height:22px}
+.plus{width:58px;height:58px;border-radius:29px;background:var(--pr);color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-28px;box-shadow:0 4px 12px rgba(47,122,79,.35);border:5px solid var(--bg)}
+.plus svg{width:26px;height:26px}
+/* comuns */
+.h1{font:600 22px/1.15 Fredoka,sans-serif;padding:2px 16px 0}
+.card{margin:10px 16px 0;background:var(--sf);border-radius:24px;padding:12px 14px}
+.divl{margin:18px 16px 6px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--mu)}
+.divl::before,.divl::after{content:"";flex:1;height:2px;background:var(--ln)}
+.ic{width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;flex:none}
+.ic svg{width:17px;height:17px}
+.pill{font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px;display:inline-flex;align-items:center;gap:5px}
+.chart{position:relative;margin:8px 16px 0;background:var(--sf);border-radius:24px;overflow:hidden}
+.chart svg{display:block;width:100%;height:auto}
+.layb{position:absolute;right:8px;bottom:30px;width:36px;height:36px;border-radius:18px;background:var(--sf);border:2px solid var(--ln);display:flex;align-items:center;justify-content:center;color:var(--ink);padding:0}
+.layb svg{width:18px;height:18px}
+.circles{display:flex;justify-content:space-around;padding:12px 16px 0}
+.cir{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700;border:0;background:transparent;padding:0;font-family:inherit;color:inherit}
+.cir i{width:56px;height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;border:2px solid}
+.cir svg{width:25px;height:25px}
+.tip{margin:12px 16px 0;padding:10px 14px;border-radius:18px;background:var(--ps);font-size:15px;font-weight:600;display:flex;gap:10px;align-items:center}
+.tip svg{width:20px;height:20px;flex:none;color:var(--pr)}
+.fr{display:grid;grid-template-columns:62px minmax(0,1fr) 30px minmax(0,1fr) 62px;line-height:1.15;gap:5px;align-items:center;min-height:34px;font-size:13px;font-weight:700}
+.fr .h{display:flex;align-items:center;height:22px}
+.fr .h span{height:22px;border-radius:11px;color:#fff;font:600 13px Fredoka,sans-serif;display:flex;align-items:center;padding:0 7px;min-width:40px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ln);padding-top:6px;margin-top:4px;font-weight:700;font-size:14px}
+.tot big{font:600 24px Fredoka,sans-serif}
+.sc{display:grid;grid-template-columns:78px minmax(0,1fr) 78px;align-items:center;gap:8px;height:34px;font-size:13px;font-weight:700}
+.sc .t{position:relative;height:8px;border-radius:4px;background:var(--ln)}
+.sc .t i{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:10px;background:var(--pr);border:3px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sc span{display:flex;align-items:center;gap:4px}.sc svg{width:15px;height:15px}
+/* capçalera compacta */
+.stk{position:sticky;top:0;z-index:3;background:var(--bg);padding:2px 0 6px;transition:box-shadow .25s}
+.stk .row1{display:flex;align-items:center;justify-content:space-between;padding:0 16px;gap:8px}
+.mini{display:none;align-items:center;gap:8px;padding:4px 16px 0;font-size:13px;font-weight:700;color:var(--mu)}
+.mini svg{width:110px;height:24px;flex:none}
+.c .stk{box-shadow:0 6px 12px -8px rgba(20,48,31,.3)}
+.c .stk .h1{font-size:17px;padding:0}
+.c .mini{display:flex}
+.layers{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:8px 16px 0}
+.ph.lay .layers{display:grid}
+.chip{height:36px;border-radius:18px;border:2px solid var(--ln);background:var(--sf);color:var(--mu);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip svg{width:15px;height:15px}
+.hint{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);background:rgba(20,48,31,.85);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;z-index:4;pointer-events:none;transition:opacity .3s}
+.c .hint{opacity:0}
+/* full inferior */
+.dim{position:absolute;inset:0;background:rgba(20,48,31,.4);z-index:7}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sf);border-radius:28px 28px 0 0;z-index:8;padding:10px 18px 24px;display:flex;flex-direction:column;gap:12px}
+.sheet::before{content:"";align-self:center;width:44px;height:5px;border-radius:3px;background:var(--tk)}
+.big{display:flex;align-items:center;gap:12px}
+.big .ic{width:52px;height:52px;border-radius:26px}.big .ic svg{width:26px;height:26px}
+.qa{font-size:15px}.qa b{display:block;font-size:13px;margin-bottom:2px}
+.btn{min-height:48px;border-radius:24px;border:0;background:var(--pr);color:#fff;font:700 16px 'Atkinson Hyperlegible Next',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 18px}
+.btn.sec{background:var(--ps);color:var(--pr)}
+.btn svg{width:18px;height:18px}
+/* setmana */
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;padding:6px 0 0}
+.wd{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13px;font-weight:600}
+.wd .ico{width:28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center}.wd .ico svg{width:15px;height:15px}
+.bar{position:relative;width:32px;height:170px;border-radius:16px;background:var(--ln)}
+.bar .clip{position:absolute;inset:0;border-radius:16px;overflow:hidden}
+.bar .f{position:absolute;left:0;right:0;bottom:0}
+.past .f{background:repeating-linear-gradient(135deg,#9DB3A5 0 4px,transparent 4px 9px)}
+.wh{position:absolute;left:50%;width:4px;margin-left:-2px;background:var(--ink);border-radius:2px}
+.wh::before,.wh::after{content:"";position:absolute;left:-6px;width:16px;height:4px;background:inherit;border-radius:2px}.wh::before{top:-2px}.wh::after{bottom:-2px}
+.wd.today b{font-weight:800;border-bottom:3px solid var(--ink)}
+.li{display:flex;align-items:center;gap:12px;min-height:52px;font-size:15px;font-weight:600}
+.li + .li{border-top:1px solid var(--ln)}
+.li .grow{flex:1}.li small{display:block;color:var(--mu);font-weight:400;font-size:13px}
+/* radial */
+.rad{position:absolute;left:50%;bottom:58px;z-index:8}
+.rad a{position:absolute;width:64px;display:flex;flex-direction:column;align-items:center;gap:4px;margin-left:-32px;color:#fff;font-size:13px;font-weight:700;text-decoration:none}
+.rad a i{width:54px;height:54px;border-radius:27px;background:var(--sf);color:var(--pr);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.rad a i svg{width:24px;height:24px}
+/* calendari */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .wdn{font-size:12px;font-weight:700;color:var(--mu)}
+.cal .dy{position:relative;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.cal .dy.ep::after{content:"";position:absolute;bottom:2px;width:6px;height:6px;border-radius:3px;background:var(--ink)}
+.cal .dy.td{outline:3px solid var(--ink);outline-offset:1px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 16px 0}
+.stats div{background:var(--sf);border-radius:20px;padding:10px;display:flex;flex-direction:column}
+.stats small{font-size:12px;font-weight:700;color:var(--mu)}.stats big{font:600 22px Fredoka,sans-serif}
+/* dia */
+.tl{position:relative;padding:12px 12px 12px 74px;display:flex;flex-direction:column;gap:12px}
+.tl::before{content:"";position:absolute;left:59px;top:18px;bottom:18px;width:3px;border-radius:2px;background:var(--ln)}
+.ev{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;min-height:30px}
+.ev time{position:absolute;left:-66px;width:36px;text-align:right;font-weight:700;font-size:13px;color:var(--mu)}
+.ev .ic{position:absolute;left:-29px}
+.ev span.t{margin-left:14px}
+.ev b{font:600 15px Fredoka,sans-serif;white-space:nowrap}
+.aid{font-size:11px;font-weight:700;color:var(--wn);background:var(--wnb);border-radius:999px;padding:1px 7px;margin-left:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two div{display:flex;flex-direction:column}.two small{font-size:12px;font-weight:700;color:var(--mu)}.two big{font:600 24px Fredoka,sans-serif}
+/* opcions */
+.opt{border:2px solid var(--ln);border-radius:20px;padding:12px;display:flex;gap:12px;align-items:flex-start}
+.opt.on{border-color:var(--pr);background:#F1F9F3}
+.opt .ic{width:40px;height:40px;border-radius:20px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{min-height:36px;padding:0 14px;border-radius:18px;border:2px solid var(--ln);display:inline-flex;align-items:center;font-size:14px;font-weight:700;color:var(--mu);background:var(--sf)}
+.chips span.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.lbl{font-size:13px;font-weight:700;color:var(--mu)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ok)}
+.live::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--ok);box-shadow:0 0 0 4px var(--okb)}
+/* ajustos */
+.sw2{width:48px;height:28px;border-radius:14px;background:var(--tk);position:relative;flex:none}
+.sw2::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:left .2s}
+.sw2.on{background:var(--pr)}.sw2.on::after{left:23px}
+.rng{flex:none;width:120px;display:flex;align-items:center;gap:6px;font-weight:700}
+.rng i{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--pr) 40%,var(--ln) 40%)}
+.grp{font-size:13px;font-weight:700;color:var(--mu);padding:16px 18px 4px}
+.chev{color:var(--mu);font:600 20px Fredoka}
+.note{font-size:13px;color:var(--mu);margin-top:20px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Clariana: totes les vistes</h1>
+<p class="lead">Una sola estètica per a tota l'app. A dalt, només el que cal per decidir el dia; la resta apareix en baixar. Els mòbils es poden tocar i desplaçar.</p>
+<div class="nav-l"><a href="#estil">Estil comú</a><a href="#pronostic">Pronòstic</a><a href="#setmana">Setmana</a><a href="#afegir">Botó +</a><a href="#diari">Diari</a><a href="#compartir">Compartir</a><a href="#ajustos">Ajustos</a></div>
+
+<h2 id="estil">Estil comú</h2>
+<div class="guide">
+  <div class="gc"><h3>Colors</h3><div class="sw" id="sw"></div><p class="rule">El <b>verd</b> és la marca. El color d'estat (<b>verd, groc, vermell</b>) només diu si una cosa t'ajuda, cal vigilar-la o et pesa; mai decora.</p></div>
+  <div class="gc"><h3>Lletra</h3><p style="font:600 26px/1.1 Fredoka">Títols en Fredoka</p><p>Text en Atkinson Hyperlegible, pensada per a baixa visió. Mínim 13 px; text normal 15–16 px.</p><p class="rule">Números grans en Fredoka: <b style="font:600 22px Fredoka">−2,4</b></p></div>
+  <div class="gc"><h3>Formes</h3><p class="rule"><b>Targetes</b> blanques amb cantons de 24 px sobre fons verd molt clar. <b>Pastilles</b> i botons del tot arrodonits. <b>Icones</b> dins d'un cercle del color d'estat. Botons de 44 px com a mínim.</p><div style="display:flex;gap:8px;align-items:center"><span class="pill" style="background:var(--pr);color:#fff">Pastilla</span><span class="ic" style="background:var(--rkb);color:var(--rk)" id="g-ic"></span><span class="chip on" style="padding:0 12px">Activa</span><span class="chip" style="padding:0 12px">Inactiva</span></div></div>
+  <div class="gc"><h3>Ordre de cada pantalla</h3><p class="rule"><b>1.</b> Títol o data. <b>2.</b> Una peça principal (gràfic, barres, calendari). <b>3.</b> Com a molt tres coses destacades. <b>4.</b> Una frase de consell. <b>Baixant</b>, separat per una línia amb nom: tot el detall.</p><div class="divl" style="margin:4px 0">Separador amb nom</div></div>
+</div>
+
+<h2 id="pronostic">Pronòstic</h2>
+<p class="lead">La part de dalt queda neta: selector i data. El <b>millor moment</b> és una franja dins el gràfic i les <b>capes</b> s'obren amb un botó a la cantonada. En baixar, la capçalera es compacta i apareix el detall.</p>
+<div class="grid">
+  <div class="col"><span class="num">1 · Avui</span><p class="d">Baixa per veure com es compacta. Toca el botó de capes del gràfic o un cercle.</p><div class="ph" id="p-avui"></div></div>
+  <div class="col"><span class="num">2 · Detall d'un factor</span><p class="d">En tocar un cercle o una icona del gràfic s'obre un full des de baix.</p><div class="ph" id="p-fac"></div></div>
+</div>
+
+<h2 id="setmana">Setmana</h2>
+<div class="grid">
+  <div class="col"><span class="num">3 · Setmana</span><p class="d">Barres amb bigoti i color d'estat. Dies passats apagats. A sota, el millor dia i el més difícil. Tocar una barra obre aquell dia.</p><div class="ph" id="p-set"></div></div>
+</div>
+
+<h2 id="afegir">Botó +</h2>
+<div class="grid">
+  <div class="col"><span class="num">4 · Menú obert</span><p class="d">Cinc accions en arc. Tot es registra en dos tocs.</p><div class="ph" id="p-plus"></div></div>
+</div>
+
+<h2 id="diari">Diari</h2>
+<div class="grid">
+  <div class="col"><span class="num">5 · Mes</span><p class="d">Calendari de colors: cada dia segons com va anar. Un punt marca un episodi. A sota, tres xifres i els ajuts pendents.</p><div class="ph" id="p-diari"></div></div>
+  <div class="col"><span class="num">6 · Un dia</span><p class="d">La línia del dia amb registres i despeses al seu moment. Al peu, el que ha costat i el que espera ajut.</p><div class="ph" id="p-dia"></div></div>
+</div>
+
+<h2 id="compartir">Compartir</h2>
+<div class="grid">
+  <div class="col"><span class="num">7 · Compartir</span><p class="d">El botó de dalt a la dreta. Amb un amic (enllaç en temps real) o amb el metge (informe).</p><div class="ph" id="p-sh"></div></div>
+  <div class="col"><span class="num">8 · El que veu l'amic</span><p class="d">El mateix gràfic del dia compartit, sense factors ni dades de salut. S'actualitza sol.</p><div class="ph" id="p-amic"></div></div>
+</div>
+
+<h2 id="ajustos">Ajustos</h2>
+<div class="grid">
+  <div class="col"><span class="num">9 · Ajustos</span><p class="d">De moment hi són totes les opcions, agrupades. L'ordre es decidirà més endavant.</p><div class="ph" id="p-aj"></div></div>
+</div>
+<p class="note">Totes les dades són d'exemple, d'una persona inventada.</p>
+</main>
+
+<script>
+{
+const IC={
+ heat:'M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z',
+ cold:'M12 2v20M4 7l16 10M20 7L4 17M9 3l3 2 3-2M9 21l3-2 3 2',
+ sleep:'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+ stress:'M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 1 0 6 16.3M13 11l-3 5h4l-3 5',
+ fatigue:'M5 3h14M5 21h14M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9',
+ change:'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4',
+ walk:'M13 4a1 1 0 1 0 0 .01M10 21l2-6 3 3v3M9 12l2-4 3 1 2 3M8 9l3-1',
+ relapse:'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4',
+ heart:'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+ gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M19 12l2-1-1-3-2 .2-1.3-1.3.2-2-3-1-1 2h-1.8l-1-2-3 1 .2 2L6 7.2 4 7 3 10l2 1v2l-2 1 1 3 2-.2 1.2 1.2-.2 2 3 1 1-2h2l1 2 3-1-.2-2 1.2-1.2 2 .2 1-3-2-1z',
+ share:'M4 12v8h16v-8M12 3v13M7 8l5-5 5 5',
+ layers:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',
+ dn:'M12 3a9 9 0 1 0 0 18V3z',
+ band:'M3 12c3-5 6-5 9 0s6 5 9 0M3 17c3-5 6-5 9 0s6 5 9 0',
+ calm:'M2 12c3-3 5-3 8 0s5 3 8 0 3-2 4-2',
+ rest:'M3 18v-6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v6M3 15h18M6 9V6',
+ bulb:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z',
+ plus:'M12 5v14M5 12h14',
+ x:'M6 6l12 12M18 6L6 18',
+ chart:'M4 19h16M7 15l4-5 3 3 5-7',
+ book:'M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM5 16a4 4 0 0 1 4-4h10',
+ face:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9 10h.01M15 10h.01M8.5 14.5c2 2 5 2 7 0',
+ bolt:'M13 2L4 14h7l-1 8 9-12h-7z',
+ cal:'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4',
+ coin:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.3 0-2.4-.5-3-1.5',
+ doc:'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+ user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0',
+ link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
+ qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2v2',
+ back:'M15 5l-7 7 7 7',
+ left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
+ text:'M4 7V5h16v2M12 5v14M9 19h6',
+ eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+ hand:'M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2 7-6 7-3 0-4-2-6-5l-2-3a1.5 1.5 0 0 1 2.5-1.5L8 13',
+ bell:'M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0',
+ lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+ dl:'M12 3v12M7 10l5 5 5-5M4 21h16',
+ trash:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
+ phone:'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
+ watch:'M9 2h6l1 4H8zM8 18h8l-1 4H9zM12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12M12 9v3l2 1'
+};
+const sv=(k,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||2.2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
+const ST={ok:['var(--ok)','var(--okb)'],warn:['var(--wn)','var(--wnb)'],risk:['var(--rk)','var(--rkb)'],mu:['var(--mu)','var(--ln)']};
+const ic=(k,s)=>`<span class="ic" style="color:${ST[s][0]};background:${ST[s][1]}">${sv(k)}</span>`;
+const $=id=>document.getElementById(id);
+// guia
+$('sw').innerHTML=[['#2F7A4F','Marca','#fff'],['#D5EEDC','Marca suau','#14301F'],['#F3F7F2','Fons','#14301F'],['#14301F','Text','#fff'],['#1F7A45','T’ajuda','#fff'],['#D9A21B','Vigila','#14301F'],['#B3261E','Et pesa','#fff'],['#E3E9F6','Nit','#14301F']].map(c=>`<span style="background:${c[0]};color:${c[2]};border:1px solid rgba(20,48,31,.1)">${c[1]}</span>`).join('');
+$('g-ic').innerHTML=sv('heat');
+// peces
+const top=(sel)=>`<div class="top"><button class="rb" aria-label="Ajustos">${sv('gear',2)}</button><span class="seg">${['Avui','Demà','Setmana'].map(t=>`<span class="${t===sel?'on':''}">${t}</span>`).join('')}</span><button class="rb" aria-label="Compartir">${sv('share')}</button></div>`;
+const topT=(t)=>`<div class="top"><button class="rb" aria-label="Enrere">${sv('back')}</button><span class="ttl">${t}</span><span style="width:40px"></span></div>`;
+const nav=(on)=>`<div class="navb"><span class="${on==='p'?'on':''}">${sv('chart')}Pronòstic</span><span class="plus">${sv(on==='x'?'x':'plus',2.6)}</span><span class="${on==='d'?'on':''}">${sv('book')}Diari</span></div>`;
+const E=[.7,.82,.8,.6,.42,.4,.45],KH=[6,9,12,15,18,21,24];
+const it=(a,h)=>{for(let i=0;i<6;i++)if(h<=KH[i+1]){const f=(h-KH[i])/3,s=f*f*(3-2*f);return a[i]*(1-s)+a[i+1]*s}return a[6]};
+const curve=(a,W,T,B)=>{let d='';for(let h=6;h<=24;h+=.25)d+=(d?'L':'M')+((h-6)/18*W).toFixed(1)+' '+(B-it(a,h)*(B-T)).toFixed(1);return d};
+const X=h=>(h-6)/18*328,Y=v=>176-v*130;
+function chart(a,opt={}){
+ const now=opt.now??11.5,mk=opt.markers??true;
+ const band=opt.band!==false?`<rect x="${X(9)}" y="28" width="${X(13)-X(9)}" height="148" fill="#2F7A4F" opacity=".12"/><text x="${(X(9)+X(13))/2}" y="170" text-anchor="middle" font-size="12" font-weight="700" fill="#1F7A45">Millor moment</text>`:'';
+ const m=mk?[[17,'cold','risk'],[7,'sleep','warn'],[12.6,'walk','ok']].map(([h,k,s])=>`<g transform="translate(${X(h)-16} ${Y(it(a,h))-44})"><circle cx="16" cy="16" r="16" fill="${ST[s][1].replace('var(--okb)','#D5EEDC').replace('var(--wnb)','#FCEFC4').replace('var(--rkb)','#FADBD8')}" stroke="#fff" stroke-width="3"/><g transform="translate(7 7) scale(.75)" color="${s==='risk'?'#B3261E':s==='warn'?'#8A6100':'#1F7A45'}"><path d="${IC[k]}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></g>`).join(''):'';
+ const nw=now>0?`<path d="M${X(now)} 22V176" stroke="#14301F" stroke-width="2.5"/><circle cx="${X(now)}" cy="${Y(it(a,now))}" r="7" fill="#fff" stroke="#14301F" stroke-width="4"/><rect x="${X(now)-40}" y="2" width="80" height="22" rx="11" fill="#14301F"/><text x="${X(now)}" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Ara · 11:30</text>`:'';
+ return`<div class="chart"><svg viewBox="0 0 328 204" role="img" aria-label="Energia prevista per hores"><rect x="0" y="0" width="${X(8.2)}" height="176" fill="#E3E9F6"/><rect x="${X(17.4)}" y="0" width="${328-X(17.4)}" height="176" fill="#E3E9F6"/>${[9,12,15,18,21].map(t=>`<path d="M${X(t)} 30V176" stroke="#C9D6CD" stroke-width="1.5" stroke-dasharray="3 5"/><text x="${X(t)}" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#14301F">${t}</text>`).join('')}<path d="${curve(a,328,46,176)}L328 176L0 176Z" fill="#D5EEDC"/><path d="${curve(a,328,46,176)}" fill="none" stroke="#2F7A4F" stroke-width="5" stroke-linecap="round"/>${band}${m}${nw}</svg>${opt.layb!==false?`<button class="layb" aria-label="Capes del gràfic">${sv('layers')}</button>`:''}</div>`;
+}
+const cir=(k,l,s,id)=>`<button class="cir" ${id?`data-f="${id}"`:''} style="color:${ST[s][0]}"><i style="background:${ST[s][1]};border-color:${ST[s][0]}">${sv(k,2)}</i>${l}</button>`;
+const circles=`<div class="circles">${cir('cold','Fred sobtat','risk',0)}${cir('sleep','Son','warn',1)}${cir('walk','Activitat','ok',2)}</div>`;
+const tip=t=>`<p class="tip">${sv('bulb')}${t}</p>`;
+const ROWS=[['change','Temps estable','Canvis bruscos',-1.3],['sleep','Dormir bé','Dormir poc',-.9],['fatigue','Descansat','Cansament',-.5],['stress','Calma','Estrès',-.4],['walk','Moure’s','Inactivitat',.3],['relapse','Lluny del brot','Brot recent',.3],['heat','Fresca','Calor',.2],['heart','Pols normal','Pols alt',-.1]];
+const fmt=x=>(x>0?'+':'−')+Math.abs(x).toFixed(1).replace('.',',');
+const SUM=ROWS.reduce((s,r)=>s+r[3],0);
+const row=r=>{const v=r[3],c=v<0?'var(--rk)':'var(--ok)',b=v<0?'var(--rkb)':'var(--okb)',w=Math.max(34,Math.abs(v)/1.3*100);
+ return`<div class="fr"><span style="color:${c}">${v>0?r[1]:''}</span><span class="h" style="justify-content:flex-end">${v>0?`<span style="width:${w}%;background:${c}">${fmt(v)}</span>`:''}</span><span class="ic" style="color:${c};background:${b}">${sv(r[0])}</span><span class="h">${v<0?`<span style="width:${w}%;background:${c};justify-content:flex-end">${fmt(v)}</span>`:''}</span><span style="color:${c};text-align:right">${v<0?r[2]:''}</span></div>`};
+const scales=[['cold','Fred','heat','Calor',72],['stress','Estrès','calm','Calma',70],['walk','Activitat','rest','Repòs',45]].map(s=>`<div class="sc"><span>${sv(s[0])}${s[1]}</span><span class="t"><i style="left:${s[4]}%"></i></span><span style="justify-content:flex-end">${s[3]}${sv(s[2])}</span></div>`).join('');
+const layers=`<div class="layers"><span class="chip on">${sv('dn')}Dia/nit</span><span class="chip">${sv('heat')}Temp.</span><span class="chip">${sv('change')}Canvis</span><span class="chip">${sv('band')}Marge</span></div>`;
+const spark=`<svg viewBox="0 0 110 24" aria-hidden="true"><path d="${curve(E,110,2,22)}" fill="none" stroke="#2F7A4F" stroke-width="2.5"/><circle cx="${5.5/18*110}" cy="${22-it(E,11.5)*20}" r="3" fill="#14301F"/></svg>`;
+const FAC=[['cold','Fred sobtat','risk','Atenció','A la tarda la temperatura baixarà uns 8 °C en poques hores. Els canvis bruscos poden augmentar el cansament.','Abriga’t bé i, a partir de les 17 h, intenta estar en un lloc càlid.',-1.3],['sleep','Son','warn','Vigila','Has dormit menys hores de les habituals. Quan dormim poc, l’energia baixa abans.','Si pots, descansa una estona curta a primera hora de la tarda.',-.9],['walk','Activitat','ok','T’ajuda','Moure’s una mica cada dia ajuda a mantenir l’energia.','Aprofita les hores del migdia, que són les menys fredes.',.3]];
+const facSheet=i=>{const f=FAC[i];return`<div class="dim" data-close></div><div class="sheet" role="dialog" aria-label="${f[1]}"><div class="big"><span class="ic" style="color:${ST[f[2]][0]};background:${ST[f[2]][1]}">${sv(f[0],2)}</span><div style="flex:1"><h3>${f[1]}</h3><span class="pill" style="background:${ST[f[2]][1]};color:${ST[f[2]][0]};padding:2px 8px">${f[3]}</span></div><big style="font:600 28px Fredoka;color:${ST[f[2]][0]}">${fmt(f[6])}</big></div><p class="qa"><b style="color:${ST[f[2]][0]}">Per què?</b>${f[4]}</p><p class="qa"><b style="color:${ST[f[2]][0]}">Què pots fer</b>${f[5]}</p><button class="btn sec" data-close>D'acord</button></div>`};
+
+// 1 avui
+{
+ const p=$('p-avui');
+ p.innerHTML=top('Avui')+`<div class="scr" id="s1"><div class="stk"><div class="row1"><p class="h1" style="padding:0">Dijous, 11 de desembre</p></div><div class="mini">${spark}<span>Ara: energia alta</span></div></div>${layers}${chart(E)}${circles}${tip('Fes el que costa més esforç abans de les 13 h.')}<div class="divl">Què m'afecta ara</div><div class="card">${ROWS.map(row).join('')}<div class="tot"><span>Ara mateix, en total</span><big style="color:var(--rk)">${fmt(SUM)}</big></div></div><div class="divl">Et convé</div><div class="card">${scales}</div><div style="height:20px"></div></div><span class="hint">Baixa per veure'n més</span>`+nav('p')+`<div id="f1"></div>`;
+ const s=p.querySelector('#s1');s.addEventListener('scroll',()=>p.classList.toggle('c',s.scrollTop>40),{passive:true});
+ p.querySelector('.layb').addEventListener('click',()=>p.classList.toggle('lay'));
+ p.querySelectorAll('.layers .chip').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('on')));
+ const f1=p.querySelector('#f1');
+ p.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{f1.innerHTML=facSheet(+b.dataset.f);f1.querySelectorAll('[data-close]').forEach(x=>x.addEventListener('click',()=>f1.innerHTML=''))}));
+}
+// 2 factor
+$('p-fac').innerHTML=top('Avui')+`<div class="scr"><div class="stk"><p class="h1">Dijous, 11 de desembre</p></div>${chart(E)}${circles}</div>`+nav('p')+facSheet(0);
+// 3 setmana
+{
+ const N=['Dl','Dt','Dc','Dj','Dv','Ds','Dg'],R=[.52,.74,.48],EW=[0,0,0,.62,.66,.34,.5],IK=[0,0,0,'sleep','cold','cold','change'],T=3;
+ const stc=e=>e<.42?['#C2453D','risk']:e<.56?['#D9A21B','warn']:['#2F7A4F','ok'];
+ const bars=N.map((n,i)=>{const pc=v=>(v*100).toFixed(1)+'%';
+  if(i<T)return`<div class="wd past"><span class="ico"></span><div class="bar"><div class="clip"><div class="f" style="height:${pc(R[i])}"></div></div></div><span style="color:var(--mu)">${n}</span></div>`;
+  const u=.06+(i-T)*.05,e=EW[i],lo=Math.max(.04,e-u),hi=Math.min(1,e+u),[c,s]=stc(e);
+  return`<button class="wd${i===T?' today':''}" style="border:0;background:transparent;padding:0;font:inherit;color:inherit" aria-label="${n}: obre el dia"><span class="ico" style="color:${ST[s][0]};background:${ST[s][1]}">${sv(IK[i])}</span><div class="bar"><div class="clip"><div class="f" style="height:${pc(e)};background:${c}"></div></div><div class="wh" style="bottom:${pc(lo)};height:${pc(hi-lo)}"></div></div>${i===T?`<b>${n}</b>`:`<span>${n}</span>`}</button>`}).join('');
+ $('p-set').innerHTML=top('Setmana')+`<div class="scr"><p class="h1">11 – 17 de desembre</p><div class="card"><div class="wk">${bars}</div></div><div class="card"><div class="li">${ic('walk','ok')}<span class="grow">Millor dia: divendres<small>Matí més suau, sense canvis bruscos</small></span></div><div class="li">${ic('cold','risk')}<span class="grow">Més difícil: dissabte<small>Primer fred de l'hivern</small></span></div></div>${tip('Si pots triar, deixa el que costa més per divendres.')}</div>`+nav('p');
+}
+// 4 plus
+{
+ const A=[['face','Com estic'],['bolt','Episodi'],['cal','Pla'],['coin','Despesa'],['doc','Ajut']];
+ const R=128;
+ $('p-plus').innerHTML=top('Avui')+`<div class="scr"><p class="h1">Dijous, 11 de desembre</p>${chart(E)}${circles}</div>`+`<div class="dim"></div><div class="rad">${A.map((a,i)=>{const ang=Math.PI*(.9-i*.2);return`<a href="#afegir" style="left:${Math.cos(ang)*R}px;bottom:${Math.sin(ang)*R+14}px"><i>${sv(a[0])}</i>${a[1]}</a>`}).join('')}</div>`+nav('x');
+}
+// 5 diari
+{
+ const C={g:'#BFE5CB',y:'#F7E3A1',r:'#F4C1BC'};
+ const pat='ggyggrgygggyyggrggggyyggggg'.split('');
+ const ep=[5,15,16];
+ let cells=['Dl','Dt','Dc','Dj','Dv','Ds','Dg'].map(d=>`<span class="wdn">${d}</span>`).join('');
+ cells+='<span></span>';
+ for(let d=1;d<=31;d++){const past=d<=11;const c=past?C[pat[d-1]]:'transparent';cells+=`<span class="dy${ep.includes(d)?' ep':''}${d===11?' td':''}" style="background:${c};color:${past?'#14301F':'#9DB3A5'}">${d}</span>`}
+ $('p-diari').innerHTML=`<div class="top"><button class="rb" aria-label="Ajustos">${sv('gear',2)}</button><span class="ttl">Diari</span><button class="rb" aria-label="Compartir">${sv('share')}</button></div><div class="scr"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button class="rb" style="background:var(--bg)" aria-label="Mes anterior">${sv('left')}</button><h3>Desembre 2026</h3><button class="rb" style="background:var(--bg)" aria-label="Mes següent">${sv('right')}</button></div><div class="cal">${cells}</div></div><div class="stats"><div><small>Dies seguits</small><big>11</big></div><div><small>Encert</small><big>86 %</big></div><div><small>Despeses</small><big>214 €</big></div></div><div class="divl">Ajuts</div><div class="card"><div class="li">${ic('doc','warn')}<span class="grow">Ajut per a teràpies<small>Demanat fa 47 dies</small></span><span class="pill" style="background:var(--wnb);color:var(--wn)">Esperant</span></div><div class="li">${ic('doc','ok')}<span class="grow">Grau de discapacitat<small>Resolt al novembre</small></span><span class="pill" style="background:var(--okb);color:var(--ok)">Resolt</span></div></div><div class="card" style="display:flex;justify-content:space-between;align-items:center"><span><b>Avançat abans de l'ajut</b><br><small style="color:var(--mu)">Cost que has pagat tu mentre esperes</small></span><big style="font:600 24px Fredoka;color:var(--wn)">1.120 €</big></div><div style="height:16px"></div></div>`+nav('d');
+}
+// 6 dia
+{
+ const G='ok',R='risk',M='mu';
+ const EV=[['07:40','sleep','Has dormit 6 h 10','',G],['09:30','coin','Taxi a l’hospital','18 €',M,1],['10:15','walk','Passeig suau, 35 min','',G],['12:00','coin','Fisioteràpia','35 €',M,1],['15:30','stress','Estrès 6 de 10','',R],['17:00','fatigue','Cansament 7 de 10','',R],['17:10','change','Formigueig a les mans','',R],['19:00','coin','Ventilador','24 €',M,0]];
+ $('p-dia').innerHTML=topT('Dimarts, 9 de des.')+`<div class="scr"><div style="padding:2px 16px 0;display:flex;gap:6px"><span class="pill" style="background:var(--wnb);color:var(--wn)">Dia amb calma</span><span class="pill" style="background:var(--ln);color:var(--mu)">Previst: dia estable</span></div><div class="card" style="padding:0"><div class="tl">${EV.map(e=>`<div class="ev"><time>${e[0]}</time><span class="ic" style="color:${ST[e[4]][0]};background:${ST[e[4]][1]}">${sv(e[1])}</span><span class="t">${e[2]}${e[5]?'<span class="aid">Ajut</span>':''}</span><b>${e[3]}</b></div>`).join('')}</div></div><div class="card two"><div><small>Ha costat avui</small><big>77 €</big></div><div><small>Pendent d'ajut</small><big style="color:var(--wn)">53 €</big></div></div><div style="height:16px"></div></div>`+nav('d');
+}
+// 7 compartir
+$('p-sh').innerHTML=top('Avui')+`<div class="scr"><p class="h1">Dijous, 11 de desembre</p>${chart(E)}</div>`+nav('p')+`<div class="dim"></div><div class="sheet"><h3>Compartir</h3><div class="opt on"><span class="ic" style="background:var(--ps);color:var(--pr)">${sv('user')}</span><div style="flex:1;display:flex;flex-direction:column;gap:8px"><b>Amb un amic</b><span class="d" style="font-size:14px">Veurà com estaràs, en directe. Sense dades de salut.</span><span class="lbl">Quin dia</span><div class="chips"><span class="on">Avui</span><span>Demà</span><span>Tots dos</span></div></div></div><div class="opt"><span class="ic" style="background:var(--ps);color:var(--pr)">${sv('doc')}</span><div style="flex:1"><b>Amb el metge</b><br><span class="d" style="font-size:14px">Informe del darrer mes, amb el que més t'afecta. En PDF o amb un codi QR a la consulta.</span></div></div><button class="btn">${sv('link')}Copia l'enllaç</button><p class="d" style="font-size:13px;text-align:center">Pots aturar-lo quan vulguis.</p></div>`;
+// 8 amic
+$('p-amic').innerHTML=`<div class="scr full"><div style="padding:22px 16px 0;display:flex;justify-content:space-between;align-items:center"><span style="font:600 18px Fredoka;color:var(--pr)">Clariana</span><span class="live">En directe</span></div><p class="h1" style="padding-top:10px;font-size:26px">Com està la Laia avui</p><p style="padding:2px 16px 0;color:var(--mu);font-size:15px">Dijous, 11 de desembre · actualitzat fa 2 min</p>${chart(E,{markers:false,layb:false})}<div class="card" style="display:flex;gap:12px;align-items:center">${ic('walk','ok')}<span><b>Millor moment per veure's</b><br><span style="color:var(--mu)">De 9 a 13 h</span></span></div><div class="card" style="display:flex;gap:12px;align-items:center">${ic('rest','warn')}<span><b>Al vespre, millor amb calma</b><br><span style="color:var(--mu)">Tindrà menys energia a partir de les 17 h</span></span></div><p style="padding:16px;color:var(--mu);font-size:13px;text-align:center">La Laia comparteix això fins avui a les 23:59.</p></div>`;
+// 9 ajustos
+{
+ const li=(k,t,sub,right)=>`<div class="li">${ic(k,'mu')}<span class="grow">${t}${sub?`<small>${sub}</small>`:''}</span>${right}</div>`;
+ const tg=on=>`<span class="sw2${on?' on':''}" role="switch" aria-checked="${on}"></span>`,ch=`<span class="chev">›</span>`;
+ $('p-aj').innerHTML=topT('Ajustos')+`<div class="scr">
+ <p class="grp">Accessibilitat</p><div class="card" style="margin-top:0">${li('text','Mida del text','',`<span class="rng">A<i></i><span style="font-size:20px">A</span></span>`)}${li('eye','Contrast alt','',tg(false))}${li('hand','Botons grans','Per si et tremola la mà',tg(true))}${li('bolt','Menys animacions','',tg(false))}</div>
+ <p class="grp">El teu perfil</p><div class="card" style="margin-top:0">${li('heat','Què et va pitjor?','Calor',ch)}${li('watch','Rellotge','Simulat',ch)}</div>
+ <p class="grp">Avisos</p><div class="card" style="margin-top:0">${li('bell','Avís al vespre','Si demà ve un dia difícil',tg(false))}</div>
+ <p class="grp">Dades i privadesa</p><div class="card" style="margin-top:0">${li('lock','Permisos','Temps, rellotge, recerca',ch)}${li('dl','Exporta per a recerca','Anònim, amb el teu permís',ch)}${li('trash','Esborra-ho tot','',ch)}</div>
+ <p class="grp">L'app</p><div class="card" style="margin-top:0">${li('phone','Instal·la Clariana','',ch)}${li('user','Carrega un pacient de prova','Per provar-la amb dades',ch)}</div><div style="height:16px"></div></div>`;
+}
+}
+</script>
+</body>
+</html>

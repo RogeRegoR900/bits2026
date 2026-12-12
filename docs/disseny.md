@@ -55,6 +55,18 @@ Accessibilitat (molta gent no distingeix el vermell del verd):
 - En prémer el +, s'obre un **menú en semicercle** amb aquestes opcions: **Com estic** (check-in), **Episodi**, **Pla**, **Despesa** i **Ajut**. El + gira i es converteix en ×.
 - **A dalt a l'esquerra**: configuració. **A dalt a la dreta**: compartir / exportar.
 
+## Totes les vistes (versió vigent)
+
+Referència: [prototip/vistes.html](prototip/vistes.html). Quan contradigui seccions anteriors, mana aquesta.
+
+- **Pronòstic, part de dalt neta**: selector Avui · Demà · Setmana i la data. El **millor moment** és una franja verda dins el gràfic (ja no és una pastilla) i les **capes** s'obren amb un botó a la cantonada del gràfic.
+- **En baixar** (variant M2): la capçalera queda fixa i compacta, amb la data petita i una minicorba amb «Ara: energia alta». A sota apareixen, separats per una línia amb nom: **Què m'afecta ara** (tots els factors, números dins la barra, N2) i **Et convé**.
+- **Detall d'un factor**: full que puja des de baix, amb el número, «Per què?» i «Què pots fer».
+- **Setmana**: barres amb bigoti i color, dies passats ratllats, i a sota el millor dia i el més difícil.
+- **Diari**: calendari de colors amb punt per als episodis; tres xifres (dies seguits, encert, despeses), ajuts i cost avançat. **Un dia**: línia del dia amb registres i despeses (D2 + costos).
+- **Compartir**: full amb «Amb un amic» (enllaç en directe del dia triat) i «Amb el metge» (informe PDF o QR).
+- **Estil comú**: cada pantalla segueix l'ordre títol → peça principal → com a molt tres destacats → una frase de consell → detall en baixar.
+
 ## Pantalla principal: Pronòstic
 
 És el que surt només obrir l'app. Referència exacta: [prototip/Pronostic.dc.html](prototip/Pronostic.dc.html).
