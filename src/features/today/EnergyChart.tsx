@@ -1,8 +1,8 @@
-import { ChevronLeft, ChevronRight, CircleCheck, Frown, Maximize2, Meh, Smile, X, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, Clock, Frown, Maximize2, Meh, Smile, X, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { factorByKey, WEATHER_FACTORS } from '../../core/catalog'
+import { factorByKey, WEATHER_FACTORS, type FactorKey } from '../../core/catalog'
 import type { WeatherHour } from '../../core/db'
 import { usePrefs, useTargetScale } from '../../core/prefs/prefs'
 import { useWidth } from '../../ui/useWidth'
@@ -225,7 +225,7 @@ interface ChartProps {
   scrub?: number | null
   onScrub?: (hour: number | null) => void
   /** Resultat del model per a un dia sencer (sobre 100): surt a la pantalla completa. */
-  result?: { label: string; score: number }
+  result?: DayResultData
 }
 
 /**
@@ -233,11 +233,13 @@ interface ChartProps {
  * El petit ensenya 12 h d'entrada i s'amplia amb dos dits; a pantalla completa, el dia sencer en horitzontal.
  * Un dit mira l'hora (toc o arrossegar); a la fila d'hores de sota, mou el dia.
  */
-export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mida del gràfic. */ full?: Landscape }) {
+export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mida del gràfic i quant creix el text. */ full?: Landscape & { k?: number } }) {
   const { curve, hours, factors, now, confidence, margin, label, layers, measured, reports = [], onReport, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub, full } = props
   const W = full?.w ?? SMALL.w
   const H = full?.h ?? SMALL.h
-  const BOT = H - 26
+  // Les hores de sota creixen amb la pantalla (pantalla completa), com la capçalera.
+  const tk = full?.k ?? 1
+  const BOT = H - 26 * tk
   const [scrubOwn, setScrubOwn] = useState<number | null>(null)
   const scrub = scrubProp !== undefined ? scrubProp : scrubOwn
   const setScrub = (h: number | null) => {
@@ -672,7 +674,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         {minis.map((m) => <MiniClimate key={m.items[0].key} m={m} at={{ left: pct(m.x, W), top: pct(m.y, H) }} hhmm={hhmm} onList={setListed} />)}
 
         {ticks.filter((t) => !(moreBefore && hx(t) < 28) && !(moreAfter && hx(t) > W - 28)).map((t) => (
-          <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-caption text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>
+          <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-caption text-ink" style={{ left: pct(clamp(hx(t), 12 * tk, W - 12 * tk), W), top: pct(BOT + 3 * tk, H), fontSize: tk === 1 ? undefined : `calc(var(--text-caption) * ${tk})` }}>
             {t % 24}
           </span>
         ))}
@@ -767,8 +769,17 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
 }
 
 const PAD = 24
-const HEAD = 100
+const HEAD = 112
 const time = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
+
+export interface DayResultData {
+  label: string
+  score: number
+  /** Millor moment del dia («9 – 13 h»). */
+  best: string
+  /** El factor que més pesa: en contra o, si no n'hi ha cap, a favor. */
+  factor?: { key: FactorKey; label: string; against: boolean }
+}
 
 const VERDICT = {
   good: { icon: Smile, say: 'Bon dia' },
@@ -776,19 +787,31 @@ const VERDICT = {
   bad: { icon: Frown, say: 'Dia difícil' },
 } as const
 
-/** El resultat del model per a un dia: quin dia, com anirà i el número. */
-function DayResult({ label, score }: { label: string; score: number }) {
+/** El resultat del model per a un dia: com anirà, el número, el millor moment i el que més hi pesa. */
+function DayResult({ label, score, best, factor }: DayResultData) {
   const band = bandOf(score)
   const { icon: Icon, say } = VERDICT[band]
   const t = TONE_VAR[band]
+  const FIcon = factor && factorByKey[factor.key].icon
   return (
-    <div role="img" aria-label={`Previsió, ${label}: ${say}, ${score} de 100`} className="flex w-full max-w-60 items-center gap-3 rounded-card px-4 py-3" style={{ background: t.bg, color: t.fg }}>
-      <Icon size={36} strokeWidth={2} aria-hidden="true" className="shrink-0" />
-      <span className="min-w-0 flex-1 leading-tight">
-        <span className="block truncate text-caption font-semibold text-ink first-letter:uppercase">{label}</span>
-        <span className="block whitespace-nowrap text-caption font-bold">{say}</span>
-      </span>
-      <span className="num text-headline font-bold leading-none">{score}</span>
+    <div role="img" aria-label={`Previsió, ${label}: ${say}, ${score} de 100. Millor moment, ${best}.${factor ? ` ${factor.against ? 'Vigila' : 'T’ajuda'}: ${factor.label}.` : ''}`} className="grid w-full gap-1 rounded-card px-3.5 py-2" style={{ background: t.bg, color: t.fg }}>
+      <div className="flex items-center gap-2.5">
+        <Icon size={30} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-micro font-semibold text-ink first-letter:uppercase">{label}</span>
+          <span className="block whitespace-nowrap text-caption font-bold">{say}</span>
+        </span>
+        <span className="num text-headline font-bold leading-none">{score}</span>
+      </div>
+      <div className="grid gap-1 text-micro font-semibold text-ink">
+        <span className="flex items-center gap-1.5"><Clock size={15} strokeWidth={2.4} aria-hidden="true" style={{ color: t.fg }} /><span>Millor: <span className="num">{best}</span></span></span>
+        {factor && FIcon && (
+          <span className="flex min-w-0 items-center gap-1.5">
+            <FIcon size={15} strokeWidth={2.4} aria-hidden="true" className="shrink-0" style={{ color: factor.against ? 'var(--color-danger)' : 'var(--color-good)' }} />
+            <span className="truncate">{factor.against ? 'Vigila' : 'T’ajuda'}: {factor.label}</span>
+          </span>
+        )}
+      </div>
     </div>
   )
 }
@@ -801,50 +824,51 @@ function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) 
   const { now, curve, scrub = null, layers, onToggle, chips, result } = chart
   const wrap = useRef<HTMLDivElement>(null)
   const close = useRef<HTMLButtonElement>(null)
+  const fit = useFitGroup<HTMLDivElement>()
   useModal(true, wrap, close, onClose)
   return createPortal(
     <div ref={wrap} role="dialog" aria-modal="true" aria-label="El dia sencer" className="fixed inset-0 z-40 touch-none overflow-hidden bg-bg">
       <div style={{ ...landscapeFrame(view), padding: `0 ${PAD}px` }}>
-        {/* Com a la pantalla principal: l'arc amb el número al mig. L'hora, amb un toc, torna a ara. A l'esquerra, com anirà demà; a la dreta, les capes i, a sota, l'hora. */}
+        {/* L'arc amb el número al mig i, al seu costat dret, l'hora (un toc torna a ara). A l'esquerra, tancar i com anirà demà;
+            a la dreta, les capes com a la vista normal (icona i nom). Tot creix o s'encongeix amb la pantalla. */}
         <div style={{ height: HEAD * k }}>
         <div className="relative flex origin-top-left items-center justify-center" style={{ height: HEAD, width: (view.w - 2 * PAD) / k, transform: `scale(${k})` }}>
+          <div className="absolute inset-y-0 left-0 right-[calc(50%+96px)] flex items-center gap-3">
+            <button ref={close} onClick={onClose} aria-label="Tanca la pantalla completa" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft">
+              <X size={24} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+            {result && <div className="flex min-w-0 flex-1 justify-center"><div className="w-full max-w-64"><DayResult {...result} /></div></div>}
+          </div>
           <div className="shrink-0"><Gauge score={wellbeing(curve, scrub ?? now?.hour)} /></div>
-          {result && (
-            <div className="absolute left-0 right-[calc(50%+92px)] flex justify-center">
-              <DayResult {...result} />
-            </div>
-          )}
-          <div className="absolute inset-y-0 left-[calc(50%+92px)] right-14 flex flex-col items-center justify-center gap-1">
-            {onToggle && (
-              <div role="group" aria-label="Capes del gràfic" className="flex w-full justify-center gap-2">
-                {LAYERS.filter((l) => !chips || chips.includes(l.key)).map((l) => {
-                  const on = layers[l.key]
-                  const Icon = l.icon
-                  return (
-                    <button key={l.key} aria-label={l.label} aria-pressed={on} onClick={() => onToggle(l.key)} className={`grid h-12 min-w-0 max-w-12 flex-1 place-items-center rounded-full border-2 transition-colors ${on ? 'border-primary bg-primary-soft text-primary' : 'border-line bg-surface text-muted'}`}>
-                      <Icon size={22} strokeWidth={2.4} aria-hidden="true" className={on ? '' : 'opacity-50'} />
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-            <div className="flex h-9 items-center">
+          <div className="absolute inset-y-0 left-[calc(50%+88px)] right-0 flex items-center gap-1.5">
+            <div className="flex w-[4.75rem] shrink-0 items-end self-stretch pb-2">
               {scrub !== null ? (
-                <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num relative flex h-9 items-center justify-center gap-1.5 rounded-full px-3.5 bg-primary-soft text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
-                  a les {time(scrub)}
+                <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num relative flex h-9 items-center justify-center gap-1 rounded-full bg-primary-soft px-2.5 text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
+                  {time(scrub)}
                   <X size={15} strokeWidth={2.6} aria-hidden="true" />
                 </button>
               ) : (
                 <span className="text-caption font-semibold text-muted">{now ? 'ara' : 'de mitjana'}</span>
               )}
             </div>
+            {onToggle && (
+              <div ref={fit} role="group" aria-label="Capes del gràfic" className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
+                {LAYERS.filter((l) => !chips || chips.includes(l.key)).map((l) => {
+                  const on = layers[l.key]
+                  const Icon = l.icon
+                  return (
+                    <button key={l.key} aria-pressed={on} onClick={() => onToggle(l.key)} className={`flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-card border-2 px-1.5 text-micro font-bold tracking-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}>
+                      <Icon size={20} strokeWidth={2.4} aria-hidden="true" className={`shrink-0 transition-opacity ${on ? 'text-primary' : 'opacity-50'}`} />
+                      <span data-fit className="min-w-0 truncate">{l.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </div>
-          <button ref={close} onClick={onClose} aria-label="Tanca la pantalla completa" className="absolute right-0 grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
-            <X size={24} strokeWidth={2.4} aria-hidden="true" />
-          </button>
         </div>
         </div>
-        <EnergyChart {...chart} onToggle={undefined} full={{ ...view, w: view.w - 2 * PAD, h: view.h - HEAD * k - 8 }} />
+        <EnergyChart {...chart} onToggle={undefined} full={{ ...view, w: view.w - 2 * PAD, h: view.h - HEAD * k - 8, k }} />
       </div>
     </div>,
     document.body,
