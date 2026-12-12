@@ -48,7 +48,7 @@ import { HeaderCenter } from '../../app/HeaderSlot'
 import { forgetKeys, hasPin, removePin, setPin } from '../../core/crypto/keys'
 import { clearAll, db, type ConsentPurpose } from '../../core/db'
 import { askPermission, EXAMPLES, forgetSent, permission, show, type NotifyKind } from '../../core/notify/notify'
-import { resetPrefs, setPrefs, usePrefs, type Prefs, type TextSize } from '../../core/prefs/prefs'
+import { resetPrefs, setPrefs, usePrefs, type FontKind, type Prefs, type TextSize } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { useInstallAction } from '../install/InstallGuide'
 import { APP_BUILD, checkForUpdate, forceReload, type UpdateResult } from '../../core/pwa/update'
@@ -81,10 +81,28 @@ const SIZES: { key: TextSize; label: string; px: number }[] = [
   { key: 'L', label: 'Gran', px: 25 },
 ]
 
+const FONTS: { key: FontKind; label: string; family: string }[] = [
+  { key: 'atkinson', label: 'Atkinson', family: "'Atkinson Hyperlegible Next'" },
+  { key: 'lexend', label: 'Lexend', family: "'Lexend'" },
+  { key: 'dyslexic', label: 'Dislèxia', family: "'OpenDyslexic'" },
+  { key: 'system', label: 'Sistema', family: 'system-ui' },
+]
+
 function AccessibilityTab({ prefs }: { prefs: Prefs }) {
   return (
     <>
-      <Group title="Mida del text" footer="Lletra Atkinson Hyperlegible, pensada per a persones amb baixa visió.">
+      <Group title="Lletra" footer="Atkinson: baixa visió. Lexend: lectura àgil. Dislèxia: OpenDyslexic.">
+        <div className="py-4">
+          <Segmented
+            label="Tipus de lletra"
+            cols={2}
+            value={prefs.font}
+            onChange={(f) => setPrefs({ font: f })}
+            options={FONTS.map((f) => ({ key: f.key, label: f.label, font: f.family, icon: <span className="block text-[22px] font-bold leading-none" style={{ fontFamily: f.family }} aria-hidden="true">Aa</span> }))}
+          />
+        </div>
+      </Group>
+      <Group title="Mida del text">
         <div className="py-4">
           <Segmented
             label="Mida del text"

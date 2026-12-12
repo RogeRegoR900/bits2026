@@ -88,9 +88,9 @@ export function Row({
 }
 
 /** Control segmentat: columnes iguals, cadascuna amb icona i nom. Una sola manera de triar entre poques opcions. */
-export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { key: T; label: string; icon?: ReactNode }[]; onChange: (v: T) => void; label: string }) {
+export function Segmented<T extends string>({ value, options, onChange, label, cols }: { value: T; options: { key: T; label: string; icon?: ReactNode; font?: string }[]; onChange: (v: T) => void; label: string; cols?: number }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid gap-1 rounded-card bg-track p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role="radiogroup" aria-label={label} className="grid gap-1 rounded-card bg-track p-1" style={{ gridTemplateColumns: `repeat(${cols ?? options.length}, minmax(0, 1fr))` }}>
       {options.map((o) => {
         const on = o.key === value
         return (
@@ -104,7 +104,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           >
             {on && <motion.span layoutId={`seg-${label}`} className="absolute inset-0 rounded-[20px] bg-surface shadow-soft" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
             {o.icon && <span className="relative grid h-7 place-items-center">{o.icon}</span>}
-            <span className="relative truncate leading-tight">{o.label}</span>
+            <span className="relative max-w-full truncate leading-tight" style={o.font ? { fontFamily: o.font } : undefined}>{o.label}</span>
           </button>
         )
       })}

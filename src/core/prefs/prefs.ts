@@ -7,6 +7,9 @@ import { useSyncExternalStore } from 'react'
 export type TextSize = 'S' | 'M' | 'L'
 export const TEXT_SCALE: Record<TextSize, number> = { S: 0.9, M: 1, L: 1.2 }
 
+/** Tipus de lletra (vegeu `:root[data-font]` a src/index.css). */
+export type FontKind = 'atkinson' | 'lexend' | 'dyslexic' | 'system'
+
 export type Condition = 'EM' | 'ELA'
 export type Sensitivity = 'heat' | 'cold' | 'both' | 'unknown'
 export type WearableKind = 'apple' | 'health-connect' | 'garmin' | 'fitbit'
@@ -30,6 +33,7 @@ export interface NotifyPrefs {
 
 export interface Prefs {
   textSize: TextSize
+  font: FontKind
   contrast: 'normal' | 'high'
   theme: 'system' | 'light' | 'dark'
   reduceMotion: boolean
@@ -57,6 +61,7 @@ export interface Prefs {
 const KEY = 'dema-millor:prefs'
 export const DEFAULT_PREFS: Prefs = {
   textSize: 'M',
+  font: 'atkinson',
   contrast: 'normal',
   theme: 'system',
   reduceMotion: false,
@@ -93,6 +98,7 @@ function load(): Prefs {
 export function applyPrefs(p: Prefs = state) {
   const r = document.documentElement
   r.style.fontSize = `${TEXT_SCALE[p.textSize] * 100}%`
+  r.dataset.font = p.font
   r.dataset.contrast = p.contrast
   // Mode fosc desactivat de moment (12/12): els tokens foscos es mantenen a index.css per tornar-lo a activar.
   r.dataset.theme = 'light'
