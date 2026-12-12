@@ -8,7 +8,6 @@ import { db } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { addDays, energyAt, energyCurve, fatigueScore, nowcast, wellbeing, type HourEnergy } from '../../core/predictor'
 import { usePrefs, useTargetScale } from '../../core/prefs/prefs'
-import { setConsent } from '../../core/privacy/consent'
 import { renameLink, useActiveLinks, type ActiveLink } from '../../core/share/activeLinks'
 import { DURATION_STEPS, durationText, HOUR_FROM, HOUR_TO, linkUrl, type Duration, type SharedLink, type ShareOptions, type ShareSpan } from '../../core/share/link'
 import { Button, Segmented } from '../../ui/kit'
@@ -158,7 +157,6 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
       reset('active')
       return
     }
-    if (!prefs.consents.friends) await setConsent('friends', true)
     const out = editing ? { ...link, id: editing.id } : link
     setSent({ link: out, result: await sendLink(out, opts) })
   }

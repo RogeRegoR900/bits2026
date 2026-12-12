@@ -134,7 +134,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
                 </div>
                 <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-caption text-muted">
                   <SlidersHorizontal size={16} strokeWidth={2.4} aria-hidden="true" />
-                  Recerca i amics: quan vulguis, a Ajustos.
+                  Recerca: quan vulguis, a Ajustos.
                 </p>
                 <div className="min-h-6 flex-1" />
                 <div className="sticky bottom-0 -mx-5 mt-4 bg-bg px-5 pb-[calc(env(safe-area-inset-bottom)+4px)] pt-3">
