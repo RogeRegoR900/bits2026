@@ -18,7 +18,7 @@ const PRESETS = [
  * Abans de fer el PDF cal dir de quin dia a quin dia: el metge només veu aquell període.
  * No hi ha cap període triat per defecte, a posta.
  */
-export function RangePicker({ open, consented, onClose, onConfirm }: { open: boolean; consented: boolean; onClose: () => void; onConfirm: (r: ReportRange) => void }) {
+export function RangePicker({ open, onClose, onConfirm }: { open: boolean; onClose: () => void; onConfirm: (r: ReportRange) => void }) {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const today = localDay()
@@ -77,10 +77,9 @@ export function RangePicker({ open, consented, onClose, onConfirm }: { open: boo
       <p className="mt-3 min-h-6 text-caption text-muted" aria-live="polite">
         {hint}
       </p>
-      {!consented && <p className="mt-2 text-caption leading-snug text-muted">L’informe no s’envia sol: tu decideixes si el comparteixes. Pots retirar aquest permís a Ajustos.</p>}
       <div className="mt-4">
         <Button onClick={() => onConfirm({ from, to })} disabled={!valid || !count} icon={FileText}>
-          {consented ? 'Genera el PDF' : 'Accepto i genero el PDF'}
+          Genera el PDF
         </Button>
       </div>
     </Sheet>

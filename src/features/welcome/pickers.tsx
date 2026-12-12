@@ -43,12 +43,12 @@ export function NameField({ value, surname, flat = false }: { value: string; sur
 }
 
 export const SENSITIVITY: { key: Sensitivity; label: string; icon: (size: number) => React.ReactNode }[] = [
+  { key: 'none', label: 'No m’afecta', icon: (s) => <CircleOff size={s} strokeWidth={2.2} className="text-muted" aria-hidden="true" /> },
+  { key: 'unknown', label: 'No ho sé', icon: (s) => <CircleHelp size={s} strokeWidth={2.2} className="text-muted" aria-hidden="true" /> },
   { key: 'heat', label: 'La calor', icon: (s) => <Sun size={s} strokeWidth={2.2} className="text-warn" aria-hidden="true" /> },
   { key: 'cold', label: 'El fred', icon: (s) => <Snowflake size={s} strokeWidth={2.2} className="text-weather" aria-hidden="true" /> },
   { key: 'swings', label: 'Canvis bruscos', icon: (s) => <ArrowDownUp size={s} strokeWidth={2.2} className="text-change" aria-hidden="true" /> },
   { key: 'humid', label: 'La humitat', icon: (s) => <Droplets size={s} strokeWidth={2.2} className="text-weather" aria-hidden="true" /> },
-  { key: 'none', label: 'No m’afecta', icon: (s) => <CircleOff size={s} strokeWidth={2.2} className="text-muted" aria-hidden="true" /> },
-  { key: 'unknown', label: 'No ho sé', icon: (s) => <CircleHelp size={s} strokeWidth={2.2} className="text-muted" aria-hidden="true" /> },
 ]
 
 /** Toc a una opció: les combinables (quadrats) s'afegeixen o es treuen; «No m'afecta» i «No ho sé» (rodones) van soles. */
@@ -61,13 +61,21 @@ export function toggleSensitivity(list: Sensitivity[], k: Sensitivity): Sensitiv
 
 /**
  * «Quin clima t'afecta?»: desplegable de resposta múltiple. Tancat, mostra el que has triat;
- * obert, quadrats per a les combinables i rodones per a les que van soles.
+ * obert, primer les que van soles (rodones) i després les combinables (quadrats).
+ * Amb `expanded` (Ajustos) la llista hi és sempre i la capçalera no es plega.
  */
-export function SensitivityPicker({ value, onChange, card = false }: { value: Sensitivity[]; onChange: (s: Sensitivity[]) => void; card?: boolean }) {
-  const [open, setOpen] = useState(false)
+export function SensitivityPicker({ value, onChange, card = false, expanded = false }: { value: Sensitivity[]; onChange: (s: Sensitivity[]) => void; card?: boolean; expanded?: boolean }) {
+  const [openState, setOpen] = useState(false)
+  const open = expanded || openState
   const chosen = SENSITIVITY.filter((o) => value.includes(o.key))
   return (
     <div className={card ? 'rounded-card bg-surface px-4 shadow-soft' : ''}>
+      {expanded ? (
+        <div className="flex min-h-16 w-full items-center gap-3 py-2">
+          <IconBubble icon={Thermometer} />
+          <span className="text-body font-bold text-ink">Quin clima t’afecta?</span>
+        </div>
+      ) : (
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-16 w-full items-center gap-3 py-2 text-left">
         <IconBubble icon={Thermometer} />
         <span className="min-w-0 flex-1">
@@ -85,6 +93,7 @@ export function SensitivityPicker({ value, onChange, card = false }: { value: Se
           <ChevronDown size={22} strokeWidth={2.4} aria-hidden="true" />
         </motion.span>
       </button>
+      )}
       <AnimatePresence initial={false}>
         {open && (
           <motion.ul aria-label="Quin clima t’afecta?" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
@@ -99,9 +108,9 @@ export function SensitivityPicker({ value, onChange, card = false }: { value: Se
                     aria-checked={on}
                     onClick={() => {
                       onChange(toggleSensitivity(value, o.key))
-                      if (solo) setOpen(false)
+                      if (solo && !expanded) setOpen(false)
                     }}
-                    className={`mb-2 flex min-h-14 w-full items-center gap-3 rounded-inner px-4 text-left text-title font-bold text-ink ${on ? 'bg-primary-soft' : 'bg-bg'} ${o.key === 'none' ? 'mt-4' : ''}`}
+                    className={`mb-2 flex min-h-14 w-full items-center gap-3 rounded-inner px-4 text-left text-title font-bold text-ink ${on ? 'bg-primary-soft' : 'bg-bg'} ${o.key === 'heat' ? 'mt-4' : ''}`}
                   >
                     {o.icon(22)}
                     <span className="flex-1">{o.label}</span>

@@ -52,10 +52,13 @@ export function Row({
   onClick,
   to,
   tone,
+  oneLine,
 }: {
   icon: LucideIcon
   title: string
   sub?: string
+  /** El detall en una sola línia (es retalla si no hi cap). */
+  oneLine?: boolean
   trailing?: ReactNode
   onClick?: () => void
   to?: string
@@ -66,7 +69,7 @@ export function Row({
       <IconBubble icon={icon} tone={tone === 'danger' ? 'danger' : 'primary'} />
       <span className="min-w-0 flex-1 text-left">
         <span className={`block text-body leading-snug font-bold [overflow-wrap:anywhere] ${tone === 'danger' ? 'text-danger' : 'text-ink'}`}>{title}</span>
-        {sub && <span className="block text-caption text-muted">{sub}</span>}
+        {sub && <span className={`block text-caption text-muted ${oneLine ? 'truncate' : ''}`}>{sub}</span>}
       </span>
       {trailing}
       {(onClick || to) && !trailing && <ChevronRight size={22} strokeWidth={2.4} className="shrink-0 text-muted" aria-hidden="true" />}

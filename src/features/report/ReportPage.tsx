@@ -8,7 +8,6 @@ import { eur } from '../../core/costs/categories'
 import { episodeLabel } from '../../core/diary/options'
 import { FEATURES, type FeatureKey } from '../../core/predictor'
 import { usePrefs } from '../../core/prefs/prefs'
-import { setConsent } from '../../core/privacy/consent'
 import { FEATURE_FACTOR, featureLabel, loadReport, episodeHours, shownWeight, type ReportData, type ReportRange } from './reportData'
 import { Button, Fit } from '../../ui/kit'
 import { Sheet } from '../../ui/Sheet'
@@ -300,7 +299,6 @@ export function ReportPage() {
   const ready = pdf && pdf.job === job ? pdf : null
   const generate = async (range: ReportRange) => {
     setPicking(false)
-    if (!prefs.consents.doctor) await setConsent('doctor', true)
     setFailed(false)
     setJob(range)
   }
@@ -335,23 +333,13 @@ export function ReportPage() {
     if (!el) return
     setAt(Math.round(el.scrollLeft / el.clientWidth))
   }
-  // Compartir l'informe amb el metge és un consentiment explícit: només es registra si la persona l'accepta.
-  const [pending, setPending] = useState(false)
+  // Compartir és decisió de la persona en cada toc: no cal cap permís previ a Ajustos.
   const doShare = async () => {
     const node = slides.current[at]
     if (!node) return
     setBusy(true)
     await shareNode(node, `clariana-${cards[at].key}`).catch(() => {})
     setBusy(false)
-  }
-  const askShare = () => {
-    if (prefs.consents.doctor) return doShare()
-    setPending(true)
-  }
-  const confirmDoctor = async () => {
-    setPending(false)
-    await setConsent('doctor', true)
-    await doShare()
   }
 
   return (
@@ -362,7 +350,7 @@ export function ReportPage() {
           <PrintReport r={doc.data} name={fullName} condition={prefs.condition} />
         </div>
       )}
-      <RangePicker open={picking} consented={!!prefs.consents.doctor} onClose={() => setPicking(false)} onConfirm={generate} />
+      <RangePicker open={picking} onClose={() => setPicking(false)} onConfirm={generate} />
       <div>
         <Sheet open={!!job} title="Informe detallat" onClose={() => setJob(null)}>
           {ready ? (
@@ -381,16 +369,6 @@ export function ReportPage() {
               {failed ? 'No s’ha pogut crear el PDF. Tanca i torna-ho a provar.' : 'Preparant el PDF…'}
             </p>
           )}
-        </Sheet>
-        <Sheet open={pending} title="Compartir amb el metge?" onClose={() => setPending(false)}>
-          <p className="text-body leading-snug">
-            L’informe té els teus dies, episodis i despeses. No s’envia sol: tu decideixes si el comparteixes. Pots retirar aquest permís a Ajustos.
-          </p>
-          <div className="mt-5">
-            <Button onClick={confirmDoctor} icon={Share}>
-              Sí, ho accepto
-            </Button>
-          </div>
         </Sheet>
         <div className="flex h-[calc(88px+env(safe-area-inset-top))] items-center justify-between gap-2 px-5 pt-[calc(env(safe-area-inset-top)+20px)]">
           <button onClick={() => (history.length > 1 ? nav(-1) : nav('/'))} aria-label="Enrere" className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
@@ -429,7 +407,7 @@ export function ReportPage() {
 
             <div className="mt-4 flex items-center gap-3 px-5">
               <RoundButton icon={ChevronLeft} label="Anterior" disabled={at === 0} onClick={() => goTo(at - 1)} />
-              <button onClick={askShare} disabled={busy} aria-label="Comparteix aquesta targeta" className="flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-3 text-title font-bold text-surface disabled:bg-track disabled:text-muted">
+              <button onClick={doShare} disabled={busy} aria-label="Comparteix aquesta targeta" className="flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-3 text-title font-bold text-surface disabled:bg-track disabled:text-muted">
                 <Share size={22} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
                 <Fit>{busy ? 'Preparant…' : 'Comparteix'}</Fit>
               </button>

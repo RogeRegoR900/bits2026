@@ -16,7 +16,14 @@ const isGuestRoute = () => (location.pathname.startsWith('/compartit') && locati
  * Qui ja té registres (d'abans que hi hagués Benvinguda) no l'ha de passar.
  */
 export function WelcomeGate({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<'check' | 'welcome' | 'app'>(() => (getPrefs().onboarded || isGuestRoute() ? 'app' : 'check'))
+  // «Torna a reproduir el tutorial» (Ajustos → App) obre /?tutorial: es mostra encara que ja hi hagi dades.
+  const [state, setState] = useState<'check' | 'welcome' | 'app'>(() => {
+    if (new URLSearchParams(location.search).has('tutorial')) {
+      history.replaceState(null, '', '/')
+      return 'welcome'
+    }
+    return getPrefs().onboarded || isGuestRoute() ? 'app' : 'check'
+  })
   useEffect(() => {
     if (state !== 'check') return
     Promise.all([db.checkins.count(), db.entries.count()])

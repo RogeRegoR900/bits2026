@@ -23,7 +23,7 @@ import {
   ShieldCheck,
   Smartphone,
   Snail,
-  Stethoscope,
+  CloudUpload,
   Sunrise,
   Trash2,
   Mic,
@@ -46,20 +46,20 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { forgetKeys, hasPin, removePin, setPin } from '../../core/crypto/keys'
 import { clearAll, type ConsentPurpose } from '../../core/db'
-import { askPermission, EXAMPLES, forgetSent, permission, type NotifyKind } from '../../core/notify/notify'
+import { askPermission, forgetSent, permission, type NotifyKind } from '../../core/notify/notify'
 import { resetPrefs, setPrefs, usePrefs, type FontKind, type Prefs, type TextSize } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { canListen, hasVoices, listensLocally } from '../../core/speech/speech'
 import { useInstallAction } from '../install/InstallGuide'
 import { APP_BUILD, checkForUpdate, forceReload, type UpdateResult } from '../../core/pwa/update'
 import { downloadJson, researchExport } from '../../core/research/export'
-import { Button, Dropdown, Group, Row, Segmented, useFitGroup } from '../../ui/kit'
+import { Button, Dropdown, Group, IconBubble, Row, Segmented, useFitGroup } from '../../ui/kit'
 import { PinPad } from '../../ui/PinPad'
 import { Sheet } from '../../ui/Sheet'
 import { Switch } from '../../ui/Switch'
 import { CityPicker, connectWatch, DemoPicker, NameField, SensitivityPicker, WATCHES } from '../welcome/pickers'
 import { GLIDE } from '../../ui/motion'
-import { setAutoLocation } from '../../core/sources/location'
+import { MY_AREA, setAutoLocation } from '../../core/sources/location'
 
 /*
  * Ajustos (12/12): 5 pestanyes (Perfil, Pantalla, Avisos, Privadesa, App) i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
@@ -123,20 +123,67 @@ function ScreenTab({ prefs }: { prefs: Prefs }) {
 function VoiceGroup({ prefs }: { prefs: Prefs }) {
   const [local, setLocal] = useState<boolean | null>(null)
   const [voice, setVoice] = useState(false)
+  const [ask, setAsk] = useState(false)
+  const [denied, setDenied] = useState(false)
   useEffect(() => {
     if (canListen) listensLocally().then(setLocal)
     hasVoices().then(setVoice)
   }, [])
   if (!voice && !canListen) return null
-  const footer = !canListen
-    ? null
-    : local
-      ? 'Per respondre amb la veu, el mòbil et demanarà permís per fer servir el micròfon. El que dius s’entén dins del mòbil.'
-      : 'Per respondre amb la veu, el mòbil et demanarà permís per fer servir el micròfon. Per entendre el que dius, el navegador envia l’àudio al seu servei de veu (Google, a Chrome), només mentre el micro és obert.'
+  // En activar-la, un full explica el micròfon i demana el permís en aquell moment.
+  const allowMic = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream.getTracks().forEach((t) => t.stop())
+      setPrefs({ voiceInput: true })
+      setAsk(false)
+    } catch {
+      setDenied(true)
+    }
+  }
   return (
-    <Group title="Veu" footer={footer}>
+    <Group title="Veu">
       {voice && <Row icon={Volume2} title="Llegeix en veu alta" sub="Amb la veu del teu mòbil" trailing={<Switch label="Llegeix en veu alta" on={prefs.readAloud} onChange={(v) => setPrefs({ readAloud: v })} />} />}
-      {canListen && <Row icon={Mic} title="Respon amb la veu" sub="Al «Com estàs?», digues els números" trailing={<Switch label="Respon amb la veu" on={prefs.voiceInput} onChange={(v) => setPrefs({ voiceInput: v })} />} />}
+      {canListen && (
+        <Row
+          icon={Mic}
+          title="Respon amb la veu"
+          sub="Al «Com estàs?», digues els números"
+          trailing={
+            <Switch
+              label="Respon amb la veu"
+              on={prefs.voiceInput}
+              onChange={(v) => {
+                if (!v) return setPrefs({ voiceInput: false })
+                setDenied(false)
+                setAsk(true)
+              }}
+            />
+          }
+        />
+      )}
+      <Sheet open={ask} title="Respondre amb la veu" onClose={() => setAsk(false)}>
+        <div className="flex items-start gap-3">
+          <IconBubble icon={Mic} />
+          <p className="text-body leading-snug">El mòbil et demanarà permís per fer servir el micròfon.</p>
+        </div>
+        <div className="mt-3 flex items-start gap-3">
+          <IconBubble icon={local ? Smartphone : CloudUpload} />
+          <p className="text-body leading-snug">
+            {local ? 'El que dius s’entén dins del mòbil.' : 'Per entendre’t, el navegador envia l’àudio al seu servei de veu (Google, a Chrome), només mentre el micro és obert.'}
+          </p>
+        </div>
+        {denied && (
+          <p role="alert" className="mt-4 text-body font-bold text-danger">
+            El mòbil no ha donat permís. Permet el micròfon als permisos del navegador.
+          </p>
+        )}
+        <div className="mt-5">
+          <Button icon={Mic} onClick={allowMic}>
+            Activa el micròfon
+          </Button>
+        </div>
+      </Sheet>
     </Group>
   )
 }
@@ -146,13 +193,13 @@ function VoiceGroup({ prefs }: { prefs: Prefs }) {
 function ProfileTab({ prefs }: { prefs: Prefs }) {
   return (
     <>
-      <Group title="El teu nom" footer="Qui rep un enllaç teu només veu el nom. Els cognoms surten a l’informe per al metge.">
+      <Group title="El teu nom">
         <div className="py-4">
           <NameField flat value={prefs.name} surname={prefs.surname} />
         </div>
       </Group>
-      <Group title="El clima" footer="Pots triar-ne més d’un.">
-        <SensitivityPicker value={prefs.sensitivity} onChange={(s) => setPrefs({ sensitivity: s })} />
+      <Group title="El clima">
+        <SensitivityPicker expanded value={prefs.sensitivity} onChange={(s) => setPrefs({ sensitivity: s })} />
       </Group>
     </>
   )
@@ -182,19 +229,17 @@ function WatchGroup({ prefs }: { prefs: Prefs }) {
 /* ---------- Privadesa ---------- */
 
 const CONSENTS: { key: ConsentPurpose; label: string; sub: string; icon: LucideIcon }[] = [
-  { key: 'weather', label: 'Meteo', sub: 'Només la ciutat, a Open-Meteo', icon: CloudSun },
+  { key: 'weather', label: 'Meteo', sub: 'Només el lloc, a Open-Meteo', icon: CloudSun },
   { key: 'wearable', label: 'Rellotge', sub: 'Pols, son i passos', icon: Watch },
-  { key: 'doctor', label: 'Metge', sub: "L’informe complet", icon: Stethoscope },
-  { key: 'research', label: 'Recerca', sub: 'Dades anònimes per a estudis', icon: FlaskConical },
 ]
 
-const NOTIFY: { key: NotifyKind; label: string; icon: LucideIcon }[] = [
-  { key: 'morning', label: 'Millor moment del dia', icon: Sunrise },
-  { key: 'ahead', label: 'Calor o canvi brusc', icon: CloudAlert },
-  { key: 'hardTomorrow', label: 'Dia difícil demà', icon: Tired },
-  { key: 'evening', label: 'Com ha anat el dia?', icon: MoonStar },
-  { key: 'streak', label: 'Ratxa', icon: Flame },
-  { key: 'aids', label: 'Terminis dels ajuts', icon: FileClock },
+const NOTIFY: { key: NotifyKind; label: string; sub: string; icon: LucideIcon }[] = [
+  { key: 'morning', label: 'Millor moment del dia', sub: 'Cada matí', icon: Sunrise },
+  { key: 'ahead', label: 'Calor o canvi brusc', sub: '2 h abans', icon: CloudAlert },
+  { key: 'hardTomorrow', label: 'Dia difícil demà', sub: 'El vespre abans', icon: Tired },
+  { key: 'evening', label: 'Com ha anat el dia?', sub: 'Per anotar-lo al vespre', icon: MoonStar },
+  { key: 'streak', label: 'Ratxa', sub: 'Abans de perdre-la', icon: Flame },
+  { key: 'aids', label: 'Terminis dels ajuts', sub: 'Quan pots reclamar', icon: FileClock },
 ]
 
 /* ---------- Avisos ---------- */
@@ -212,6 +257,13 @@ function NotifyTab({ prefs }: { prefs: Prefs }) {
     const p = await askPermission()
     setPerm(p)
     setN({ enabled: p === 'granted' })
+    return p === 'granted'
+  }
+  // Els avisos es veuen sempre. Encendre'n un amb les notificacions apagades les encén: només aquell queda actiu.
+  const toggleKind = async (k: NotifyKind, v: boolean) => {
+    if (on || !v) return setN({ [k]: v })
+    if (!(await toggle(true))) return
+    setN(Object.fromEntries(NOTIFY.map((t) => [t.key, t.key === k])) as Partial<Prefs['notify']>)
   }
   return (
     <>
@@ -223,18 +275,14 @@ function NotifyTab({ prefs }: { prefs: Prefs }) {
           trailing={<Switch label="Notificacions" on={on} disabled={blocked} onChange={toggle} />}
         />
       </Group>
-      {on && (
-        <>
-          <Group title="Quins avisos">
-            {NOTIFY.map((t) => (
-              <Row key={t.key} icon={t.icon} title={t.label} sub={EXAMPLES[t.key].body} trailing={<Switch label={t.label} on={n[t.key]} onChange={(v) => setN({ [t.key]: v })} />} />
-            ))}
-          </Group>
-          <Group title="Quan no">
-            <Row icon={Moon} title="Silenci" sub={`De ${n.quiet[0]} h a ${n.quiet[1]} h`} onClick={() => setQuiet(true)} />
-          </Group>
-        </>
-      )}
+      <Group title="Quins avisos">
+        {NOTIFY.map((t) => (
+          <Row key={t.key} oneLine icon={t.icon} title={t.label} sub={t.sub} trailing={<Switch label={t.label} on={on && n[t.key]} disabled={blocked} onChange={(v) => toggleKind(t.key, v)} />} />
+        ))}
+      </Group>
+      <Group title="Quan no">
+        <Row icon={Moon} title="Silenci" sub={`De ${n.quiet[0]} h a ${n.quiet[1]} h`} onClick={() => setQuiet(true)} />
+      </Group>
       <Sheet open={quiet} title="Silenci" onClose={() => setQuiet(false)}>
         <Hour label="Des de" value={n.quiet[0]} onChange={(h) => setN({ quiet: [h, n.quiet[1]] })} />
         <Hour label="Fins a" value={n.quiet[1]} onChange={(h) => setN({ quiet: [n.quiet[0], h] })} />
@@ -299,24 +347,37 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
 
   return (
     <>
-      <Group title="Ubicació" footer="Només per a la meteo. Arrodonida a uns 1 km i mai surt del mòbil.">
-        <Row
-          icon={geo === 'busy' ? LoaderCircle : LocateFixed}
-          title="Ubicació del mòbil"
-          sub={geo === 'denied' ? 'El mòbil no ha donat permís: tria la ciutat' : prefs.locationAuto ? 'La meteo és d’on ets' : 'Apagada: la meteo és de la ciutat'}
-          trailing={
-            <Switch
-              label="Ubicació del mòbil"
-              on={prefs.locationAuto}
-              disabled={geo === 'busy'}
-              onChange={async (v) => {
-                setGeo('busy')
-                setGeo((await setAutoLocation(v)) ? 'idle' : 'denied')
-              }}
-            />
-          }
-        />
-        {!prefs.locationAuto && <Row icon={MapPin} title={prefs.location.name} sub="La teva ciutat" onClick={() => setCity(true)} />}
+      <Group title="D’on és la meteo" footer="Una cosa o l’altra: la ubicació del mòbil (arrodonida a uns 1 km) o una ciutat que triïs tu. Només serveix per a la meteo.">
+        <div className="py-4">
+          <Segmented
+            label="D’on és la meteo"
+            value={prefs.locationAuto || geo === 'busy' ? 'auto' : 'city'}
+            onChange={async (k) => {
+              if (k === 'city') {
+                await setAutoLocation(false)
+                setGeo('idle')
+                if (prefs.location.name === MY_AREA) setCity(true)
+                return
+              }
+              setGeo('busy')
+              setGeo((await setAutoLocation(true)) ? 'idle' : 'denied')
+            }}
+            options={[
+              { key: 'auto', label: 'Ubicació del mòbil', icon: <LocateFixed size={22} strokeWidth={2.2} aria-hidden="true" /> },
+              { key: 'city', label: 'Una ciutat', icon: <MapPin size={22} strokeWidth={2.2} aria-hidden="true" /> },
+            ]}
+          />
+        </div>
+        {prefs.locationAuto || geo === 'busy' ? (
+          <Row icon={geo === 'busy' ? LoaderCircle : LocateFixed} title={geo === 'busy' ? 'Buscant on ets…' : 'On ets ara'} sub="Es torna a mirar cada cop que obres l’app" />
+        ) : (
+          <Row
+            icon={MapPin}
+            title={prefs.location.name === MY_AREA ? 'Tria la ciutat' : prefs.location.name}
+            sub={geo === 'denied' ? 'El mòbil no ha donat permís: tria la ciutat' : 'La teva ciutat'}
+            onClick={() => setCity(true)}
+          />
+        )}
       </Group>
 
       <Group title="Bloqueig">
@@ -373,21 +434,23 @@ function YourDataGroup({ prefs }: { prefs: Prefs }) {
   return (
     <>
       <Group title="Les teves dades">
+        <Row icon={FlaskConical} title="Recerca" sub="Dades anònimes per a estudis" trailing={<Switch label="Recerca" on={prefs.consents.research} onChange={(v) => setConsent('research', v)} />} />
+        {prefs.consents.research && (
         <Row
-          icon={FlaskConical}
+          icon={Download}
           title="Exporta per a recerca"
-          sub={prefs.consents.research ? 'Sense nom, lloc ni notes' : 'Activa abans el permís de Recerca'}
+          sub="Sense nom, lloc ni notes"
           trailing={
             <button
-              disabled={!prefs.consents.research}
               onClick={async () => downloadJson(await researchExport(), 'clariana-recerca.json')}
               aria-label="Descarrega l’exportació anònima"
-              className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-surface disabled:bg-track disabled:text-muted"
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-surface"
             >
               <Download size={22} strokeWidth={2.4} aria-hidden="true" />
             </button>
           }
         />
+        )}
         <Row icon={Trash2} tone="danger" title="Esborra-ho tot" sub="Registres, despeses, ajuts i ajustos" onClick={() => setWipe(true)} />
       </Group>
       <Sheet open={wipe} title="Esborrar-ho tot?" onClose={() => setWipe(false)}>
@@ -429,12 +492,9 @@ function AppTab({ prefs }: { prefs: Prefs }) {
         <Row icon={QrCode} title="Comparteix l’app" sub="Amb un codi QR" onClick={() => setQr(true)} />
         <Row
           icon={RotateCcw}
-          title="Torna a veure el tutorial"
+          title="Torna a reproduir el tutorial"
           sub="Les teves dades no es toquen"
-          onClick={() => {
-            setPrefs({ onboarded: false })
-            location.assign('/')
-          }}
+          onClick={() => location.assign('/?tutorial')}
         />
       </Group>
 
