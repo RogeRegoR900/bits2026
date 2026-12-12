@@ -99,6 +99,9 @@ El model és un sistema basat en coneixement que aprèn: els pesos inicials són
 - **Més de 24 h**: `LongSymptomAlert` avisa que pot ser un brot i deriva a l'equip clínic (ja existia).
 - **Papers EM1-EM3 (Neurology)**: EM1 parla del diagnòstic diferencial i no ens serveix. EM3 (comorbiditats → +0,18 EDSS per malaltia, en anys) és progressió a llarg termini, no el dia a dia. Tots comparen persones entre si, no dies de la mateixa persona: donen el signe i l'ordre, no pesos diaris.
 - **Datasets**: BRAINTEASER (723 persones amb EM) és per visita i amb contaminació, i Floodlight ja no és accessible. No n'hi ha cap de diari; seguim amb el sintètic.
+- **Hores de llum**: pes inicial 0. Cap estudi en quantifica l'efecte i a l'hivern es confon amb el fred; només surt si la persona l'aprèn.
+- **Text de l'estat** (`stateText` a `forecast.ts`): «Bon dia · Amb calma · Dia difícil» (o «Ara …») amb la frase del factor que més pesa i, curt, el de l'altre costat.
+- **Avís d'episodi** (`alert.ts`): si la probabilitat d'episodi del dia (`episodeChance`) arriba al 20 %, es marquen les 3 hores seguides de menys energia (9-21 h, avui només les que queden). Hi compta el temps de cada hora respecte del dia, perquè la corba només porta la calor: a qui li afecta el fred, l'avís li cau al matí. Franja groga al gràfic i targeta «Compte de 8 a 11 h» amb el factor i el consell.
 - **Límit honest**: el pacient sintètic es genera amb la mateixa forma de model, així que `check-model` prova que el model *aprèn*, no que l'estructura sigui la real.
 
 ## Adaptar-se al que acaba de passar (12/12, tarda)

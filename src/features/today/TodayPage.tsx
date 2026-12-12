@@ -459,6 +459,7 @@ function DayView({ date, prediction, tomorrow, weights, pattern, horizon, isToda
         onPick={(i) => setPicked({ f: factors[i], points: pts.find((x) => factorKeyOf(x.key) === factors[i].key)?.points })}
         scrub={scrub}
         onScrub={setScrub}
+        alert={alert}
       />
       <StateNote text={stateNote} onPick={(f) => setPicked({ f, points: pts.find((x) => factorKeyOf(x.key) === f.key)?.points })} />
       {alert && <AttackNote alert={alert} lead={stateNote.lead} />}

@@ -226,6 +226,8 @@ interface ChartProps {
   onScrub?: (hour: number | null) => void
   /** Resultat del model per a un dia sencer (sobre 100): surt a la pantalla completa. */
   result?: DayResultData
+  /** Hores on és més fàcil que vingui un episodi: fons suau groc, darrere de la corba. */
+  alert?: { from: number; to: number }
 }
 
 /**
@@ -585,6 +587,9 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
               <motion.rect x="0" y="0" height={H} initial={instant ? false : { width: 0 }} animate={{ width: W }} transition={WIPE} />
             </clipPath>
           </defs>
+          {props.alert && layers.forecast && (
+            <rect x={hx(props.alert.from)} y={TOP - 10} width={Math.max(0, hx(props.alert.to) - hx(props.alert.from))} height={BOT - TOP + 10} fill="var(--color-warn-soft)" opacity={0.8} />
+          )}
           {ticks.map((t) => (
             <path key={t} d={`M${hx(t).toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-tick)" strokeWidth="1.5" strokeDasharray="3 5" />
           ))}

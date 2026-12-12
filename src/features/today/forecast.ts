@@ -19,7 +19,8 @@ export const STATUS: Record<Status, { bg: string; fg: string; ring: string; card
 
 export const statusOf = (impact: number): Status => (impact >= 0.35 ? 'risk' : impact >= 0.1 ? 'warn' : 'ok')
 
-const fmt = (n: number, d = 0) => n.toFixed(d).replace('.', ',')
+// «-0» no existeix: un -0,3 arrodonit és 0.
+const fmt = (n: number, d = 0) => (Number(n.toFixed(d)) || 0).toFixed(d).replace('.', ',')
 
 export interface ShownFactor {
   key: FactorKey
