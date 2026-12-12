@@ -21,6 +21,7 @@ export const EXAMPLES: Record<NotifyKind, NotifyMessage> = {
   ahead: { title: "D’aquí a 2 h, calor", body: 'Arribarà a 29 °C cap a les 16 h. Busca un lloc fresc.', url: '/' },
   hardTomorrow: { title: 'Demà pot ser un dia difícil', body: 'Benestar previst: 38. Deixa per a un altre dia el que pugui esperar.', url: '/' },
   evening: { title: 'Com ha anat el dia?', body: 'Tres tocs i ja està.', url: '/diari' },
+  checkin: { title: 'Com estàs?', body: 'Fa més de 2 h que no ho dius. Com més ho anotes, millor t’entén la previsió.', url: '/' },
   streak: { title: '6 dies seguits', body: 'Anota avui i no perdis la ratxa.', url: '/diari' },
   aids: { title: 'Ajut: termini superat', body: "Fa més de 180 dies que vas demanar l’ajut. Ja pots reclamar.", url: '/costos' },
 }

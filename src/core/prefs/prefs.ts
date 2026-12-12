@@ -30,6 +30,8 @@ export interface NotifyPrefs {
   hardTomorrow: boolean
   /** Vespre: «Com ha anat el dia?». */
   evening: boolean
+  /** De dia, amb l'app tancada: «Com estàs?» si fa estona que no ho dius. */
+  checkin: boolean
   /** Ratxa a punt de perdre's. */
   streak: boolean
   /** Ajuts: terminis legals i cobraments previstos. */
@@ -100,7 +102,7 @@ export const DEFAULT_PREFS: Prefs = {
   locationAuto: false,
   wearable: null,
   consents: { weather: true, wearable: false, friends: false, doctor: false, research: false },
-  notify: { enabled: false, morning: true, ahead: true, hardTomorrow: true, evening: true, streak: false, aids: true, quiet: [22, 8] },
+  notify: { enabled: false, morning: true, ahead: true, hardTomorrow: true, evening: true, checkin: true, streak: false, aids: true, quiet: [22, 8] },
   careRate: 15,
   onboarded: false,
   demo: null,
