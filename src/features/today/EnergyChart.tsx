@@ -1,20 +1,18 @@
-import { Moon, Sun } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import { factorByKey } from '../../core/catalog'
 import type { WeatherHour } from '../../core/db'
 import { usePrefs } from '../../core/prefs/prefs'
 import { energyAt, marginAt, type HourEnergy } from '../../core/predictor'
-import { sunTimes } from '../../core/sun'
 import { STATUS, type ShownFactor } from './forecast'
 import { LAYERS, type LayerKey, type Layers } from './layers'
 
 /* Geometria del gràfic. */
 const W = 350
-const H = 230
+const H = 212
 const TOP = 34
 const BOT = 186
-const AXIS = 208
 type Range = [number, number]
 const FULL: Range = [6, 24]
 const FULL_SPAN = FULL[1] - FULL[0]
@@ -79,6 +77,13 @@ export interface Point {
   energy: number
 }
 
+/** Episodi registrat aquell dia (símptoma o brot), a la seva hora. */
+export interface Mark {
+  hour: number
+  icon: LucideIcon
+  label: string
+}
+
 interface ChartProps {
   curve: HourEnergy[]
   hours: WeatherHour[]
@@ -86,13 +91,14 @@ interface ChartProps {
   /** Hora actual (només avui). */
   now?: { hour: number; text: string }
   confidence: number
-  date: string
   label: string
   layers: Layers
   /** Dades mesurades pel rellotge fins ara. */
   measured: Point[]
   /** «Com estic» de la persona. */
   checks: Point[]
+  /** Episodis registrats aquell dia. */
+  episodes?: Mark[]
   onPick: (i: number) => void
   onToggle: (k: LayerKey) => void
   /** Capes que es poden tocar (per defecte, totes). L'enllaç per a amics n'amaga algunes. */
@@ -108,7 +114,7 @@ interface ChartProps {
  * gràfic tria una hora (i es pot arrossegar); dos dits amplien i desplacen (o Ctrl + roda), i un
  * doble toc amplia o torna al dia sencer.
  */
-export function EnergyChart({ curve, hours, factors, now, confidence, date, label, layers, measured, checks, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
+export function EnergyChart({ curve, hours, factors, now, confidence, label, layers, measured, checks, episodes = [], onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
   const [scrubOwn, setScrubOwn] = useState<number | null>(null)
   const scrub = scrubProp !== undefined ? scrubProp : scrubOwn
   const setScrub = (h: number | null) => {
@@ -116,7 +122,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
     onScrub?.(h)
   }
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const { location, reduceMotion } = usePrefs()
+  const { reduceMotion } = usePrefs()
   const osReduce = useReducedMotion()
   const [range, setRange] = useState<Range>(FULL)
   const [gesture, setGesture] = useState(false)
@@ -257,11 +263,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
   const hMax = ints.reduce((a, b) => (interp(temps, b) > interp(temps, a) ? b : a), ints[0])
   const hMin = ints.reduce((a, b) => (interp(temps, b) <= interp(temps, a) ? b : a), ints[0])
 
-  // Dia i nit: franja fina sota l'eix, amb sol i lluna.
-  const sun = sunTimes(date, location.lat, location.lon)
-  const seg = (a: number, b: number) => ({ x: hx(Math.max(H0, a)), w: Math.max(0, hx(Math.min(H1, b)) - hx(Math.max(H0, a))) })
-  const nights = [seg(FULL[0], sun.sunrise), seg(sun.sunset, FULL[1])].filter((s) => s.w > 0)
-
   const showNow = !!now && inRange(now.hour)
   const nowX = showNow ? hx(now!.hour) : -40
   const showScrub = scrub !== null && inRange(scrub)
@@ -301,7 +302,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
           swallowClick.current = false
           ev.stopPropagation()
         }}
-        className="relative aspect-[350/230] touch-pan-y select-none overflow-hidden rounded-card bg-surface"
+        className="relative aspect-[350/212] touch-pan-y select-none overflow-hidden rounded-card bg-surface"
       >
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden="true">
           <defs>
@@ -314,25 +315,25 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
           ))}
           <path d={`M0 ${BOT}H${W}`} stroke="var(--color-line)" strokeWidth="2" />
 
-          <AnimatePresence>
-            {layers.temp && tempLine && (
-              <motion.g key="temp" {...fade}>
-                <path d={tempLine} fill="none" stroke="var(--color-weather)" strokeWidth="2.5" strokeLinecap="round" opacity={0.8} />
-              </motion.g>
-            )}
-          </AnimatePresence>
-
           <g clipPath={`url(#${uid}reveal)`}>
-            <path d={area} fill="var(--color-primary-soft)" opacity={0.75} />
             <AnimatePresence>
-              {layers.forecast && forecast && (
+              {layers.forecast && (
                 <motion.g key="fc" {...fade}>
-                  <path d={band} fill="var(--color-curve)" opacity={0.28} />
+                  <path d={area} fill="var(--color-primary-soft)" opacity={0.75} />
+                  {forecast && <path d={band} fill="var(--color-curve)" opacity={0.28} />}
                 </motion.g>
               )}
             </AnimatePresence>
             {layers.records && pastLine && <path d={pastLine} fill="none" stroke="var(--color-curve)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 8" />}
           </g>
+
+          <AnimatePresence>
+            {layers.temp && tempLine && (
+              <motion.g key="temp" {...fade}>
+                <path d={tempLine} fill="none" stroke="var(--color-weather)" strokeWidth="3" strokeLinecap="round" />
+              </motion.g>
+            )}
+          </AnimatePresence>
 
           {showNow && <path d={`M${nowX.toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
           {layers.records &&
@@ -351,24 +352,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
             </g>
           )}
 
-          {/* Dia i nit: franja fina sota l'eix (fosca de nit), sol a la sortida i lluna a la posta. */}
-          {layers.daynight && (
-            <g>
-              <rect x={0} y={AXIS + 12} width={W} height={4} rx={2} fill="var(--color-track)" />
-              {nights.map((n, i) => (
-                <rect key={i} x={n.x} y={AXIS + 12} width={n.w} height={4} rx={2} fill="var(--color-ink)" opacity={0.75} />
-              ))}
-            </g>
-          )}
         </svg>
         <div role="img" aria-label={label} className="absolute inset-0" />
-
-        {layers.daynight && inRange(sun.sunrise) && (
-          <Sun size={16} strokeWidth={2.6} className="pointer-events-none absolute -ml-[9.5px] rounded-full bg-surface p-[2px] text-[#C98A00]" style={{ left: pct(hx(sun.sunrise), W), top: pct(AXIS + 4.5, H) }} aria-hidden="true" />
-        )}
-        {layers.daynight && inRange(sun.sunset) && (
-          <Moon size={16} strokeWidth={2.6} className="pointer-events-none absolute -ml-[9.5px] rounded-full bg-surface p-[2px] text-ink" style={{ left: pct(hx(sun.sunset), W), top: pct(AXIS + 4.5, H) }} aria-hidden="true" />
-        )}
 
         <AnimatePresence>
           {layers.temp &&
@@ -401,7 +386,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
         )}
 
         {layers.icons &&
-          markers.map(({ f, i, x }, k) => {
+          markers.map(({ f, i, x }) => {
             const c = STATUS[f.status]
             const Icon = factorByKey[f.key].icon
             const cy = ey(xToHour(x))
@@ -413,7 +398,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
                 onClick={() => onPick(i)}
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.25 + k * 0.05 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.25 }}
                 whileTap={{ scale: 0.9 }}
                 className="absolute -ml-[24px] -mt-[24px] grid size-12 place-items-center rounded-full border-[3px] border-surface shadow-[0_2px_6px_rgb(20_48_31/0.15)]"
                 style={{ background: c.bg, color: c.fg, left: pct(x, W), top: pct(y, H) }}
@@ -422,6 +407,27 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
               </motion.button>
             )
           })}
+
+        {layers.records &&
+          episodes
+            .filter((e) => inRange(e.hour))
+            .map((e, k) => {
+              const Icon = e.icon
+              return (
+                <motion.span
+                  key={`e${k}`}
+                  role="img"
+                  aria-label={`${e.label}, a les ${hhmm(e.hour)}`}
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.25 }}
+                  className="pointer-events-none absolute -ml-[18px] -mt-[18px] grid size-9 place-items-center rounded-full border-[3px] border-surface bg-danger-soft text-danger shadow-[0_2px_6px_rgb(20_48_31/0.15)]"
+                  style={{ left: pct(clamp(hx(e.hour), 18, W - 18), W), top: pct(BOT - 20, H) }}
+                >
+                  <Icon size={18} strokeWidth={2.4} aria-hidden="true" />
+                </motion.span>
+              )
+            })}
 
         {ticks.map((t) => (
           <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-caption text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>

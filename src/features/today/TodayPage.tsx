@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, ChevronLeft, ChevronRight, Coins, Lightbulb, Moon, Trophy, X, Zap } from 'lucide-react'
+import { CalendarCheck, ChevronLeft, ChevronRight, Coins, Lightbulb, Moon, TriangleAlert, Trophy, X, Zap } from 'lucide-react'
 import { Tired } from '../../core/icons'
 import { SECTION_TITLE, StatTile } from '../../ui/kit'
 import { eur } from '../../core/costs/categories'
@@ -8,19 +8,19 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useMemo, useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
-import { factorByKey } from '../../core/catalog'
+import { factorByKey, symptomByKey, type SymptomKey } from '../../core/catalog'
 import { db, type WeatherHour } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { usePrefs } from '../../core/prefs/prefs'
-import { addDays, bandOf, contributions, energyCurve, marginAt, wellbeing, type HourEnergy, type Prediction } from '../../core/predictor'
+import { addDays, bandOf, contributionsAt, energyCurve, marginAt, wellbeing, type HourEnergy, type Prediction } from '../../core/predictor'
+import type { OpenWeights } from '../../core/predictor/types'
 import { BAND_COLOR, Gauge } from '../../ui/Gauge'
 import { Sheet } from '../../ui/Sheet'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
 import { usePrediction } from '../prediction/usePrediction'
-import { EnergyChart, type Point } from './EnergyChart'
-import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, dayOf, explainFactor, longDate, suitability, topFactors, type ShownFactor } from './forecast'
+import { EnergyChart, type Mark, type Point } from './EnergyChart'
+import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, dayOf, explainFactor, longDate, topFactors, type ShownFactor } from './forecast'
 import { useLayers } from './layers'
-import { Calm, Cold, Heat, Rest, StressIcon, Walk } from './scaleIcons'
 
 type View = 'avui' | 'dema' | 'setmana'
 const TABS: { key: View; label: string }[] = [
@@ -36,44 +36,6 @@ function useNow() {
     return () => clearInterval(t)
   }, [])
   return now
-}
-
-const SCALE_ICONS = [
-  [Cold, Heat],
-  [StressIcon, Calm],
-  [Walk, Rest],
-]
-const SCALE_SAY = ['fred o calor', 'estrès o calma', 'activitat o repòs']
-
-/** «Et convé»: només icones als extrems; la punta cap on convé anar és fosca. */
-function Suits({ p }: { p: Prediction }) {
-  return (
-    <section aria-label="Et convé" className="grid gap-2.5 rounded-card bg-surface px-3 py-3">
-      {suitability(p).map((s, i) => {
-        const [L, R] = SCALE_ICONS[i]
-        const toRight = s.pos > 0.5
-        const end = (on: boolean) => `grid size-12 shrink-0 place-items-center rounded-full ${on ? 'bg-ink text-surface' : 'bg-bg text-muted'}`
-        return (
-          <div key={s.left} role="img" aria-label={`Et convé (${SCALE_SAY[i]}): ${s.say}`} className="flex items-center gap-3">
-            <span className={end(!toRight)}>
-              <L />
-            </span>
-            <span className="relative block h-2 flex-1 rounded bg-track">
-              <motion.span
-                className="absolute top-1/2 -ml-[12px] -mt-[12px] size-6 rounded-full border-[3px] border-surface bg-primary shadow-[0_1px_4px_rgb(20_48_31/0.3)]"
-                initial={{ left: '50%' }}
-                animate={{ left: `${Math.round(s.pos * 100)}%` }}
-                transition={{ type: 'spring', stiffness: 120, damping: 16, delay: 0.2 + i * 0.08 }}
-              />
-            </span>
-            <span className={end(toRight)}>
-              <R />
-            </span>
-          </div>
-        )
-      })}
-    </section>
-  )
 }
 
 /** Detall d'un factor: número, «Per què?» i «Què pots fer». */
@@ -112,24 +74,28 @@ function FactorSheet({ f, points, onClose }: { f?: ShownFactor; points?: number;
   )
 }
 
-/** «Què m'afecta ara»: cada factor, el que t'ajuda a l'esquerra (verd) i el que et pesa a la dreta (vermell). */
-function Affects({ p, hours, best, onPick }: { p: Prediction; hours: WeatherHour[]; best: string; onPick: (f: ShownFactor, points: number) => void }) {
-  const rows = contributions(p)
+/**
+ * «Què m'afecta»: cada factor, el que t'ajuda a l'esquerra (verd) i el que et pesa a la dreta (vermell).
+ * Segueix l'hora que es mira al gràfic: la calor, el fred i la humitat canvien amb l'hora.
+ */
+function Affects({ p, w, hour, when, hours, best, onPick }: { p: Prediction; w: OpenWeights; hour?: number; when: string; hours: WeatherHour[]; best: string; onPick: (f: ShownFactor, points: number) => void }) {
+  const at = hour !== undefined ? hours.find((h) => Number(h.hour.slice(11, 13)) === Math.round(hour) % 24) : undefined
+  const rows = contributionsAt(p, w, at)
     .filter((c) => Math.abs(c.points) >= 1)
     .sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
     .slice(0, 6)
   const max = Math.max(4, ...rows.map((r) => Math.abs(r.points)))
   return (
-    <section aria-labelledby="affects" className="mt-6">
+    <section aria-labelledby="affects" className="mt-2">
       <h2 id="affects" className={SECTION_TITLE}>
-        Què m’afecta ara
+        Què m’afecta {when}
       </h2>
       <ul className="grid gap-2">
-        {rows.map((r, i) => {
+        {rows.map((r) => {
           const f = explainFactor(p.factors.find((x) => x.key === r.key)!, hours, best)
           const Icon = factorByKey[f.key].icon
           const helps = r.points > 0
-          const w = `${(Math.abs(r.points) / max) * 100}%`
+          const bw = `${(Math.abs(r.points) / max) * 100}%`
           const n = `${helps ? '+' : '−'}${Math.abs(Math.round(r.points))}`
           return (
             <li key={r.key}>
@@ -137,7 +103,7 @@ function Affects({ p, hours, best, onPick }: { p: Prediction; hours: WeatherHour
                 <span className="flex items-center justify-end gap-2">
                   {!helps && <span className="truncate text-caption font-semibold text-muted">{f.label}</span>}
                   {helps && (
-                    <motion.span initial={{ width: 0 }} animate={{ width: w }} transition={{ delay: i * 0.04 }} className="num flex h-8 min-w-11 items-center justify-start rounded-full bg-good-soft px-2.5 text-caption text-good">
+                    <motion.span initial={{ width: 0 }} animate={{ width: bw }} className="num flex h-8 min-w-11 items-center justify-start rounded-full bg-good-soft px-2.5 text-caption text-good">
                       {n}
                     </motion.span>
                   )}
@@ -148,7 +114,7 @@ function Affects({ p, hours, best, onPick }: { p: Prediction; hours: WeatherHour
                 <span className="flex items-center gap-2">
                   {helps && <span className="truncate text-caption font-semibold text-muted">{f.label}</span>}
                   {!helps && (
-                    <motion.span initial={{ width: 0 }} animate={{ width: w }} transition={{ delay: i * 0.04 }} className="num flex h-8 min-w-11 items-center justify-end rounded-full bg-danger-soft px-2.5 text-caption text-danger">
+                    <motion.span initial={{ width: 0 }} animate={{ width: bw }} className="num flex h-8 min-w-11 items-center justify-end rounded-full bg-danger-soft px-2.5 text-caption text-danger">
                       {n}
                     </motion.span>
                   )}
@@ -182,6 +148,7 @@ function useDay(date: string, prediction: Prediction) {
 function usePast(date: string, curve: HourEnergy[], nowHour?: number) {
   const { wearable } = usePrefs()
   const entries = useLiveQuery(() => db.entries.where('date').equals(date).toArray(), [date]) ?? []
+  const eps = useLiveQuery(() => db.episodes.where('start').startsWith(date).toArray(), [date]) ?? []
   const measured: Point[] = []
   if (wearable && nowHour !== undefined) {
     for (let h = 7; h <= nowHour; h += 0.5) {
@@ -192,22 +159,28 @@ function usePast(date: string, curve: HourEnergy[], nowHour?: number) {
   const checks: Point[] = entries
     .filter((e) => e.kind === 'fatigue' && !e.retro)
     .map((e) => ({ hour: Number(e.at.slice(11, 13)) + Number(e.at.slice(14, 16)) / 60, energy: 1 - e.value / 10 }))
-  return { measured, checks }
+  const episodes: Mark[] = eps.map((e) => ({
+    hour: Number(e.start.slice(11, 13)) + Number(e.start.slice(14, 16)) / 60,
+    icon: e.type === 'brot' ? TriangleAlert : (symptomByKey[e.type as SymptomKey]?.icon ?? TriangleAlert),
+    label: e.type === 'brot' ? 'Brot' : (symptomByKey[e.type as SymptomKey]?.label ?? e.type),
+  }))
+  return { measured, checks, episodes }
 }
 
-function DayView({ date, prediction, isToday, showDate, onScore }: { date: string; prediction: Prediction; isToday: boolean; showDate: boolean; onScore: Score }) {
+function DayView({ date, prediction, weights, isToday, showDate, onScore }: { date: string; prediction: Prediction; weights: OpenWeights; isToday: boolean; showDate: boolean; onScore: Score }) {
   const { hours, curve, win, factors } = useDay(date, prediction)
   const [layers, toggle] = useLayers()
   const [picked, setPicked] = useState<{ f: ShownFactor; points?: number } | null>(null)
   const now = useNow()
   const h = now.getHours() + now.getMinutes() / 60
   const nowHour = isToday && h >= 6 ? h : undefined
-  const { measured, checks } = usePast(date, curve, nowHour)
+  const { measured, checks, episodes } = usePast(date, curve, nowHour)
   const [scrub, setScrub] = useState<number | null>(null)
   const score = wellbeing(curve, scrub ?? nowHour)
   const caption = scrub !== null ? `a les ${Math.floor(scrub)}:${String(Math.round((scrub % 1) * 60)).padStart(2, '0')}` : nowHour !== undefined ? 'ara' : 'de mitjana'
   useEffect(() => onScore(score, caption, scrub !== null ? () => setScrub(null) : undefined), [score, caption, scrub, onScore])
-  const pts = contributions(prediction)
+  const lookAt = scrub ?? nowHour
+  const pts = contributionsAt(prediction, weights, lookAt !== undefined ? hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(lookAt) % 24) : undefined)
   return (
     <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
       {showDate && <h1 className="mb-2 text-center text-title">{longDate(date)}</h1>}
@@ -217,18 +190,17 @@ function DayView({ date, prediction, isToday, showDate, onScore }: { date: strin
         factors={factors}
         now={nowHour !== undefined ? { hour: nowHour, text: `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}` } : undefined}
         confidence={prediction.confidence}
-        date={date}
         layers={layers}
         measured={measured}
         checks={checks}
+        episodes={episodes}
         label={`Energia per hores, ${longDate(date)}. Millor moment ${win.label}`}
         onPick={(i) => setPicked({ f: factors[i], points: pts.find((x) => factorKeyOf(x.key) === factors[i].key)?.points })}
         onToggle={toggle}
         scrub={scrub}
         onScrub={setScrub}
       />
-      <Suits p={prediction} />
-      <Affects p={prediction} hours={hours} best={win.label} onPick={(f, points) => setPicked({ f, points })} />
+      <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} onPick={(f, points) => setPicked({ f, points })} />
       <FactorSheet f={picked?.f} points={picked?.points} onClose={() => setPicked(null)} />
     </motion.div>
   )
@@ -470,17 +442,18 @@ export function TodayPage() {
     )
 
   const today = localDay()
+  const weights = p.model.getWeights()
   const opened = day ? p.week.find((w) => w.date === day) : undefined
   const weekShown = view === 'setmana' && !opened
   const content =
     view === 'setmana' && !opened ? (
       <WeekView key="week" week={p.week} onOpen={setDay} onScore={setScore} />
     ) : opened ? (
-      <DayView key={opened.date} date={opened.date} prediction={opened.prediction} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} />
+      <DayView key={opened.date} date={opened.date} prediction={opened.prediction} weights={weights} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} />
     ) : view === 'dema' ? (
-      <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} isToday={false} showDate={false} onScore={setScore} />
+      <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} weights={weights} isToday={false} showDate={false} onScore={setScore} />
     ) : (
-      <DayView key="avui" date={today} prediction={p.today} isToday showDate={false} onScore={setScore} />
+      <DayView key="avui" date={today} prediction={p.today} weights={weights} isToday showDate={false} onScore={setScore} />
     )
 
   return (

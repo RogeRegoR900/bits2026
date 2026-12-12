@@ -1,5 +1,5 @@
 import type { WeatherHour } from '../db'
-import type { Prediction } from './types'
+import type { FeatureKey, OpenWeights, Prediction } from './types'
 
 /**
  * De la predicció (risc del dia) a allò que veu la persona: energia per hores i benestar
@@ -62,6 +62,23 @@ export const bandOf = (score: number): Band => (score >= 65 ? 'good' : score >= 
 export function contributions(p: Prediction) {
   const slope = p.risk * (1 - p.risk) * 100
   return p.factors.map((f) => ({ key: f.key, value: f.value, points: -f.impact * slope }))
+}
+
+/**
+ * Els mateixos punts, però amb el temps d'una hora concreta: la calor, el fred i la humitat
+ * es tornen a calcular amb els valors d'aquella hora (mateixos pesos oberts); la resta és del dia.
+ */
+export function contributionsAt(p: Prediction, w: OpenWeights, at?: WeatherHour) {
+  const base = contributions(p)
+  if (!at) return base
+  const slope = p.risk * (1 - p.risk) * 100
+  const hourly: Partial<Record<FeatureKey, number>> = { tempMax: at.temp, coldMin: Math.max(0, 12 - at.temp), humidity: at.humidity }
+  return base.map((c) => {
+    const x = hourly[c.key]
+    if (x === undefined) return c
+    const impact = w.weights[c.key] * ((x - w.mean[c.key]) / (w.std[c.key] || 1))
+    return { ...c, value: x, points: -impact * slope }
+  })
 }
 
 /** Marge d'incertesa (0-1 en energia) a `hoursAhead` hores vista: creix amb el temps i baixa amb la confiança. */

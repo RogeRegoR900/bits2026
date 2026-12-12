@@ -12,7 +12,6 @@ import { PredictionPage } from './features/prediction/PredictionPage'
 import { CostsPage } from './features/costs/CostsPage'
 import { ReportPage } from './features/report/ReportPage'
 import { SettingsPage } from './features/settings/SettingsPage'
-import { PlannerPage } from './features/planner/PlannerPage'
 import { applyPrefs } from './core/prefs/prefs'
 import { SharedStatusPage } from './features/share/SharedStatusPage'
 import { registerSW } from 'virtual:pwa-register'
@@ -26,7 +25,6 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: '/', element: <TodayPage /> },
-      { path: '/planifica', element: <PlannerPage /> },
       { path: '/diari', element: <DiaryPage /> },
       { path: '/registre', element: <Navigate to="/diari" replace /> },
       { path: '/prediccio', element: <PredictionPage /> },

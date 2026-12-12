@@ -1,32 +1,28 @@
-import { CalendarDays, CircleCheck, Coins, FileText, Plus, Zap, type LucideIcon } from 'lucide-react'
+import { CircleCheck, Coins, Plus, Zap, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
 import { useQuick } from './QuickContext'
 
-type Key = 'estic' | 'episodi' | 'pla' | 'despesa' | 'ajut'
+type Key = 'estic' | 'episodi' | 'despesa'
 
 /** Accessos del + (colors i ordre del prototip). */
 const ITEMS: { key: Key; label: string; icon: LucideIcon; bg: string; fg: string }[] = [
   { key: 'estic', label: 'Com estic', icon: CircleCheck, bg: 'var(--color-primary)', fg: '#fff' },
   { key: 'episodi', label: 'Episodi', icon: Zap, bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)' },
-  { key: 'pla', label: 'Pla', icon: CalendarDays, bg: 'var(--color-surface)', fg: 'var(--color-ink)' },
   { key: 'despesa', label: 'Despesa', icon: Coins, bg: 'var(--color-surface)', fg: 'var(--color-ink)' },
-  { key: 'ajut', label: 'Ajut', icon: FileText, bg: 'var(--color-surface)', fg: 'var(--color-ink)' },
 ]
 
 const R = 138
-/** De 160° a 20°, cada 35°, com al prototip. */
+/** Tres accessos en arc: 150°, 90° i 30°. Els ajuts es demanen des de Costos. */
 const pos = (i: number) => {
-  const a = ((160 - i * 35) * Math.PI) / 180
+  const a = ((150 - i * 60) * Math.PI) / 180
   return { x: Math.cos(a) * R, y: -Math.sin(a) * R - 14 }
 }
 
-/** Botó + central dins del seu semicercle. En obrir-lo surten els cinc accessos en arc i el + gira fins a ×. */
+/** Botó + central dins del seu semicercle. En obrir-lo surten els tres accessos en arc i el + gira fins a ×. */
 export function RadialMenu() {
   const [open, setOpen] = useState(false)
   const quick = useQuick()
-  const nav = useNavigate()
 
   useEffect(() => {
     if (!open) return
@@ -39,9 +35,7 @@ export function RadialMenu() {
     setOpen(false)
     if (key === 'estic') quick.open({ kind: 'hub' })
     if (key === 'episodi') quick.open({ kind: 'symptom' })
-    if (key === 'pla') nav('/planifica')
     if (key === 'despesa') quick.open({ kind: 'expense' })
-    if (key === 'ajut') quick.open({ kind: 'aid' })
   }
 
   return (

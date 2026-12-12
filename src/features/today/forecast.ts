@@ -1,6 +1,6 @@
 import type { WeatherHour } from '../../core/db'
 import { factorByKey, type FactorKey } from '../../core/catalog'
-import type { HourEnergy } from '../../core/planner/planner'
+import type { HourEnergy } from '../../core/predictor'
 import type { Factor as ModelFactor, FeatureKey, Prediction } from '../../core/predictor/types'
 
 /**

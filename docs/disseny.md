@@ -22,7 +22,6 @@ Comentaris de l'usuari sobre [prototip/vistes.html](prototip/vistes.html). On aq
 - **Data**: no cal si és Avui o Demà (ja ho diu el selector). Només es mostra quan s'obre un altre dia (per exemple des de la Setmana).
 - **Gràfic molt fàcil de llegir i interpretar**: les variables (temperatura, canvis bruscos, son…) **normalitzades** i dibuixades sobre el gràfic de manera que es vegi **com afecten** la corba d'energia. Cada capa es pot **activar i desactivar**, **també la mateixa predicció**, per poder veure cada cosa neta.
 - **Número de benestar actual**: en algun lloc ben visible, un número amb l'estat d'ara (per exemple «7,2» sobre 10).
-- **Escales «Et convé»**: decidit, vegeu «Decisions del Pronòstic» a sota.
 - En baixar: es manté la capçalera compacta (M2) i la llista «Què m'afecta ara» amb números dins la barra (N2).
 
 ### Decisions del Pronòstic (12 de desembre, ja validades)
@@ -31,14 +30,12 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
 - **Número de benestar**: **sobre 100, enter, sense «/100» ni «%»**, dins d'un **semicercle** que s'omple fins al valor (una C sobre 10 també agradava; es tria 100). Color del número i de l'arc segons l'estat: verd ≥ 65, groc 40–64, vermell < 40.
 - **Corba neutra** (gris verdós fosc, `#3E5C4B`), no verda: el color del gràfic queda per a les icones dels factors, la franja suau del millor moment i l'arc del número.
 - **Punts al gràfic**: fins a l'hora actual, **punts petits amb les dades mesurades** (rellotge) i **anelles verdes amb cada «Com estic»** que ha fet la persona; des d'ara, **previsió en línia discontínua amb la banda de marge**. Dona credibilitat: es veu què és dada, què ha dit la persona i què és previsió.
-- **Escales «Et convé» sota el gràfic, només amb icones** als extrems (floc/sol, núvol amb llamp/ones, persona caminant/llit); la punta cap on convé anar es pinta fosca.
 - **Fora** els 3 cercles grans de factors (ja surten com a icones sobre el gràfic) i la frase de consell.
 - En baixar: llista «Què m'afecta ara» (N2) amb icones als pols.
 
 ### Més decisions (12 de desembre)
 - **Diari, en tocar un dia**: la **línia del dia amb registres i despeses** al seu moment (D2 + costos), i al peu el que ha costat el dia i quant espera un ajut. Referència: pantalla 6 de [prototip/vistes.html](prototip/vistes.html).
 - **Capes del gràfic**: **qualsevol element del gràfic s'ha de poder activar i desactivar**: previsió (línia i marge), els teus registres (punts del rellotge i anelles de «Com estic»), temperatura, dia/nit, millor moment i icones de factors. Totes en un sol full de capes (botó a la cantonada del gràfic), amb icona per a cada una. Per defecte actives: previsió, registres, icones i millor moment; temperatura desactivada.
-- **Dia/nit**: les franges blaves molesten; vegeu «Decisions delegades a Claude».
 - **Compartir** (full del botó de dalt a la dreta), tot amb valors per defecte perquè n'hi hagi prou amb un toc:
   - **Què es veu**: només l'estat (número i corba) *(per defecte)* o també les causes (factors).
   - **Quins dies**: avui *(per defecte)*, també demà, o la setmana.
@@ -49,13 +46,13 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
 
 ### Decisions delegades a Claude (12 de desembre)
 L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure-la feta, es canvia.
-- **Dia/nit**: sense franges blaves. Una **franja fina fosca sota l'eix de les hores** marca la nit, amb una icona petita de **sol** a la sortida i de **lluna** a la posta. Capa activable com les altres.
 - **Setmana, dies passats**: apagats i ratllats; **en tocar-los s'obre la fitxa del Diari** d'aquell dia (línia del dia amb despeses).
 - **Ajustos en pestanyes**, cadascuna amb icona (vegeu «Ajustos, benvinguda i avisos»).
 - **Mode fosc**: desactivat de moment (decisió del 12/12: no aporta res). Els tokens foscos queden a `src/index.css` per si es recupera.
 - **Benvinguda**: vegeu «Ajustos, benvinguda i avisos».
 
-- **Ajust de Roger (12/12, nit)**: fora la franja del **millor moment**; les **capes no van en un full**, sinó com a botons amb icona i nom **sempre visibles** sota el gràfic (Previsió, Registres, Factors, Temperatura, Dia i nit); l'**àrea sota la corba es pinta de verd**; fora l'etiqueta «+4° en 3 h»; a «Què m'afecta ara» cada fila porta el **nom del factor**.
+- **Ajust de Roger (12/12, nit)**: fora la franja del **millor moment**; les **capes no van en un full**, sinó com a botons amb icona i nom **sempre visibles** sota el gràfic (Previsió, Registres, Factors, Temperatura); l'**àrea sota la corba es pinta de verd**; fora l'etiqueta «+4° en 3 h»; a «Què m'afecta ara» cada fila porta el **nom del factor**.
+- **Ajust de Roger (12/12, migdia)**: fora el **dia/nit** i les escales **«Et convé»** (queda només «Què m'afecta»). La **temperatura es dibuixa per sobre** de la corba. Amb **Previsió** apagada desapareix **tot el verd** (àrea i marge). Les icones dels factors surten **totes alhora**. Els **episodis** registrats aquell dia surten a la línia del temps a la seva hora (capa Registres). **«Què m'afecta» segueix l'hora triada** al gràfic: calor, fred i humitat es recalculen amb el temps d'aquella hora. Fora **Planifica demà**; el + només té **Com estic, Episodi i Despesa** (els ajuts es demanen des de Costos).
 - **Setmana**: sota les barres, **resum de la setmana** en targetes: dies registrats, son mitjà (amb la diferència respecte la setmana anterior), episodis, despesa i el millor dia.
 
 ### Setmana
@@ -130,7 +127,7 @@ Accessibilitat (molta gent no distingeix el vermell del verd):
 
 - **Barra inferior amb només dues pestanyes**: **Pronòstic** (esquerra) i **Diari** (dreta).
 - Al centre, un **botó + gran** (verd, 70 px) dins d'un **semicercle** retallat a la barra.
-- En prémer el +, s'obre un **menú en semicercle** amb aquestes opcions: **Com estic** (check-in), **Episodi**, **Pla**, **Despesa** i **Ajut**. El + gira i es converteix en ×.
+- En prémer el +, s'obre un **menú en semicercle** amb aquestes opcions: **Com estic** (check-in), **Episodi** i **Despesa**. Els ajuts es demanen des de Costos. El + gira i es converteix en ×.
 - **A dalt a l'esquerra**: configuració. **A dalt a la dreta**: compartir / exportar.
 
 ## Totes les vistes (versió vigent)

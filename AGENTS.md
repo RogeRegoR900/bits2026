@@ -56,7 +56,6 @@ Es pot desenvolupar amb **dades sintètiques calibrades amb la literatura**, i e
 | Funcionalitat | Requisit del repte |
 |---|---|
 | Registre ràpid d'episodis i check-in diari (3 tocs, icones, ratxes i fites) | 1 |
-| **Planifica demà**: energia prevista per hores i suggeriments per reorganitzar els plans | Salut (autonomia) |
 | Meteo automàtica (actual, previsió i històric) amb detecció de canvis bruscos | 2 |
 | Dades de rellotge intel·ligent (pols, son, passos): **simulades** per a la demo, preparades per connectar-ne un de real | 2, 3 |
 | Predicció de les pròximes hores i de l'endemà, amb els factors que hi contribueixen | 3 |
