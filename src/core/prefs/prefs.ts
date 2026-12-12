@@ -38,6 +38,8 @@ export interface Prefs {
   font: FontKind
   contrast: 'normal' | 'high'
   theme: 'system' | 'light' | 'dark'
+  /** true quan la persona ha triat l'aspecte al selector (si no, mana el valor per defecte). */
+  themeSet: boolean
   reduceMotion: boolean
   largeTargets: boolean
   /** Botó per llegir la pantalla en veu alta. */
@@ -69,7 +71,8 @@ export const DEFAULT_PREFS: Prefs = {
   textSize: 'M',
   font: 'system',
   contrast: 'normal',
-  theme: 'system',
+  theme: 'light',
+  themeSet: false,
   reduceMotion: false,
   largeTargets: false,
   readAloud: false,
@@ -97,6 +100,8 @@ function load(): Prefs {
     // Migració: abans la mida era un número (1, 1.15...).
     if (typeof saved.textScale === 'number') saved.textSize = saved.textScale > 1.05 ? 'L' : 'M'
     delete saved.textScale
+    // Abans el valor per defecte era 'system' i es desava sense haver-lo triat.
+    if (!saved.themeSet) delete saved.theme
     return { ...DEFAULT_PREFS, ...saved, notify: { ...DEFAULT_PREFS.notify, ...saved.notify }, consents: { ...DEFAULT_PREFS.consents, ...saved.consents } }
   } catch {
     return DEFAULT_PREFS

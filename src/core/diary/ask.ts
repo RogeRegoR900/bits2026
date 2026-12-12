@@ -25,4 +25,6 @@ export async function shouldAsk(now = new Date()) {
   return !last || !within(Date.parse(last), now)
 }
 
+/** S'ha esborrat un registre d'avui: la pròxima vegada que s'entri, es torna a poder preguntar. */
+export const clearAsked = () => localStorage.removeItem(KEY)
 export const markAsked = () => localStorage.setItem(KEY, String(Date.now()))

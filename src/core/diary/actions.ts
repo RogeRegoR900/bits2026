@@ -1,4 +1,5 @@
 import { db, type DiaryEntry } from '../db'
+import { clearAsked } from './ask'
 import { localDay, localStamp } from './day'
 import { syncCheckin, syncRange } from './summary'
 
@@ -19,7 +20,17 @@ export async function deleteEntry(id: number) {
   const e = await db.entries.get(id)
   if (!e) return
   await db.entries.delete(id)
+  if (e.kind === 'fatigue' && e.date === localDay()) clearAsked()
   await syncCheckin(e.date)
+}
+
+/** Esborra un «Com estic» sencer: la fatiga i l'estrès que es van dir alhora. El son i l'activitat del dia es queden. */
+export async function deleteState(id: number) {
+  const e = await db.entries.get(id)
+  if (!e) return
+  const twins = (await db.entries.where('date').equals(e.date).toArray()).filter((x) => x.kind === 'stress' && x.extra === 'moment' && Math.abs(Date.parse(x.at) - Date.parse(e.at)) <= 60_000)
+  await db.entries.bulkDelete(twins.map((x) => x.id!))
+  await deleteEntry(id)
 }
 
 /** Dos registres del mateix tipus separats 10 minuts o menys són el mateix episodi. */
@@ -61,5 +72,6 @@ export async function deleteEpisode(id: number) {
   const e = await db.episodes.get(id)
   if (!e) return
   await db.episodes.delete(id)
+  if (e.start.startsWith(localDay())) clearAsked()
   await syncRange(e.start.slice(0, 10), localDay())
 }

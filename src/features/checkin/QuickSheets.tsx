@@ -11,6 +11,7 @@ import {
   ACTIVITY_TYPES,
   EPISODE_INTENSITY,
   episodeLabel,
+  halfHour,
   FATIGUE_LEVELS,
   DEFAULT_SLEEP_HOURS,
   SLEEP_PRESETS,
@@ -39,7 +40,7 @@ const TITLES: Record<SheetKind, string> = {
   aidEdit: 'Ajut',
 }
 
-/** Pastilla seleccionable. La seleccionada porta fons verd i una marca, no només color. */
+/** Pastilla seleccionable, amb el «triat» comú de l'app: contorn fort i fons suau. No canvia de mida en triar-la. */
 function Choice({ on, onClick, children, className = '' }: { on: boolean; onClick: () => void; children: ReactNode; className?: string }) {
   return (
     <motion.button
@@ -48,10 +49,9 @@ function Choice({ on, onClick, children, className = '' }: { on: boolean; onClic
       onClick={onClick}
       whileTap={{ scale: 0.96 }}
       className={`inline-flex min-h-12 items-center gap-2 rounded-full border-2 px-4 py-2 text-left text-body font-bold transition-colors ${
-        on ? 'border-primary bg-primary text-white' : 'border-line bg-surface text-ink'
+        on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-ink'
       } ${className}`}
     >
-      {on && <Check size={22} strokeWidth={3} className="shrink-0" aria-hidden="true" />}
       {children}
     </motion.button>
   )
@@ -71,9 +71,12 @@ function Save({ onClick, children = 'Desa', disabled }: { onClick: () => void | 
     }
   }
   return (
-    <motion.button whileTap={{ scale: 0.97 }} disabled={disabled} onClick={save} className="mt-6 min-h-14 w-full rounded-full bg-primary text-title font-bold text-white disabled:opacity-50">
-      {children}
-    </motion.button>
+    // Sempre a la vista, encara que el full sigui més llarg que la pantalla.
+    <div className="sticky bottom-0 z-10 -mx-5 mt-3 bg-surface px-5 py-3">
+      <motion.button whileTap={{ scale: 0.97 }} disabled={disabled} onClick={save} className="min-h-14 w-full rounded-full bg-primary text-title font-bold text-surface disabled:bg-track disabled:text-muted">
+        {children}
+      </motion.button>
+    </div>
   )
 }
 
@@ -100,9 +103,11 @@ function LevelScale({ levels, onPick }: { levels: Level[]; onPick: (v: number) =
 }
 
 export function QuickSheet({ state, date, onClose, onOpen }: { state: SheetState | null; date: string; onClose: () => void; onOpen: (s: SheetState) => void }) {
+  // Un cop desat, el títol ja no pregunta. Es guarda per a quin full, i el següent torna a començar.
+  const [savedFor, setSavedFor] = useState<SheetState | null>(null)
   return (
-    <Sheet open={!!state} title={state ? (state.asked ? 'Com estàs ara?' : TITLES[state.kind]) : ''} onClose={onClose}>
-      {state?.kind === 'hub' && <CheckinForm date={date} asked={state.asked} onDone={onClose} />}
+    <Sheet open={!!state} title={!state ? '' : savedFor === state ? 'Desat' : state.asked ? 'Com estàs ara?' : TITLES[state.kind]} onClose={onClose}>
+      {state?.kind === 'hub' && <CheckinForm date={date} asked={state.asked} onDone={onClose} onSaved={() => setSavedFor(state)} />}
       {state?.kind === 'sleep' && <SleepForm date={date} onDone={onClose} />}
       {state?.kind === 'activity' && <ActivityForm date={date} onDone={onClose} />}
       {(state?.kind === 'stress' || state?.kind === 'fatigue') && <ScaleForm kind={state.kind} initialScope={state.scope} date={date} onDone={onClose} />}
@@ -128,13 +133,13 @@ function SleepForm({ date, onDone }: FormProps) {
     <>
       <Label>Hores dormides</Label>
       <div className="flex items-center justify-between gap-3 rounded-card bg-bg p-2">
-        <button aria-label="Mitja hora menys" onClick={() => setHours((h) => Math.max(0, h - 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
+        <button aria-label="Mitja hora menys" onClick={() => setHours((h) => Math.max(0, halfHour(h - 0.5)))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
           <Minus size={22} strokeWidth={2.6} aria-hidden="true" />
         </button>
         <motion.output key={hours} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} className="num text-display tabular-nums" aria-live="polite">
           {hours.toString().replace('.', ',')} h
         </motion.output>
-        <button aria-label="Mitja hora més" onClick={() => setHours((h) => Math.min(14, h + 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
+        <button aria-label="Mitja hora més" onClick={() => setHours((h) => Math.min(14, halfHour(h + 0.5)))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
           <Plus size={22} strokeWidth={2.6} aria-hidden="true" />
         </button>
       </div>

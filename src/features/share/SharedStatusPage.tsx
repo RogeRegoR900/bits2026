@@ -1,10 +1,10 @@
-import { Clock, Link2Off, LockKeyhole } from 'lucide-react'
+import { CalendarCheck, Clock, Link2Off, LockKeyhole, Radio } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { factorByKey } from '../../core/catalog'
 import { localDay } from '../../core/diary/day'
 import { addDays, bandOf, marginAt, wellbeing } from '../../core/predictor'
-import { decodeLink, isExpired, type SharedLink } from '../../core/share/link'
+import { decodeLink, isExpired, untilText, type SharedLink } from '../../core/share/link'
 import { BAND_INK, Gauge } from '../../ui/Gauge'
 import { Sheet } from '../../ui/Sheet'
 import { EnergyChart } from '../today/EnergyChart'
@@ -59,14 +59,6 @@ function Empty({ title, text }: { title: string; text: string }) {
   )
 }
 
-/** Fins quan es veu, amb paraules: «fins a mitjanit», «fins dijous». */
-function untilText(x: number | null, now: Date) {
-  if (x === null) return 'fins que s’aturi'
-  const last = localDay(new Date(x - 1))
-  if (last === localDay(now)) return 'fins a mitjanit'
-  return `fins ${WEEKDAY_FULL[dayOf(last).getDay()]} a la nit`
-}
-const WEEKDAY_FULL = ['diumenge', 'dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte']
 
 function FactorInfo({ f, onClose }: { f?: ShownFactor; onClose: () => void }) {
   const c = f ? STATUS[f.status] : undefined
@@ -132,9 +124,8 @@ function Status({ s }: { s: SharedLink }) {
     icons: s.k,
   })
   const [factor, setFactor] = useState<ShownFactor | undefined>()
-  const who = s.n || 'la teva persona'
 
-  if (!days.length) return <Empty title="Encara no hi ha previsió nova" text={`Demana a ${who} un enllaç nou.`} />
+  if (!days.length) return <Empty title="Encara no hi ha previsió nova" text="Demana-li un enllaç nou." />
 
   const i = Math.min(picked, days.length - 1)
   const day = days[i]
@@ -152,7 +143,7 @@ function Status({ s }: { s: SharedLink }) {
 
   return (
     <>
-      <h1 className="text-headline leading-tight">{s.n ? `Com està ${s.n}` : 'Com està avui'}</h1>
+      <h1 className="text-headline leading-tight">{s.n || 'Com està avui'}</h1>
       <p className="mb-4 text-muted">{isToday ? (nowHour !== undefined ? `Ara, ${hhmm(now)}` : 'Avui') : longDate(day.d)}</p>
       {days.length > 1 && <DayTabs days={scores} picked={i} today={today} onPick={setPicked} />}
       <Gauge score={score} />
@@ -200,9 +191,14 @@ function Status({ s }: { s: SharedLink }) {
         </ul>
       )}
 
-      <p className="mt-4 flex items-center justify-center gap-2 text-caption text-muted">
-        <Clock size={16} strokeWidth={2.4} aria-hidden="true" />
-        Previsió de les {hhmm(new Date(s.t))} · {untilText(s.x, now)}
+      <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-caption text-muted">
+        {s.m === 'd' ? <CalendarCheck size={16} strokeWidth={2.4} aria-hidden="true" /> : <Radio size={16} strokeWidth={2.4} aria-hidden="true" />}
+        {s.m === 'd' ? 'Només aquest dia' : 'Cada dia, el seu dia'}
+        <Clock size={16} strokeWidth={2.4} className="ml-1" aria-hidden="true" />
+        {untilText(s.x, now)}
+        <span className="basis-full text-center">
+          Previsió feta {localDay(new Date(s.t)) === today ? 'avui' : longDate(localDay(new Date(s.t))).toLowerCase()} a les {hhmm(new Date(s.t))}
+        </span>
       </p>
 
       <Faq condition={s.cond} />
@@ -221,7 +217,7 @@ export function SharedStatusPage() {
   const s = useLink()
   const now = useNow(60_000)
   useEffect(() => {
-    document.title = s?.n ? `Com està ${s.n} · Clariana` : 'Clariana'
+    document.title = s?.n ? `${s.n} · Clariana` : 'Clariana'
   }, [s])
   return (
     <main className="mx-auto min-h-dvh max-w-xl px-5 pb-12">
@@ -229,7 +225,7 @@ export function SharedStatusPage() {
       {!s ? (
         <Empty title="Aquest enllaç no funciona" text="Potser s’ha copiat a mitges. Demana’n un de nou." />
       ) : isExpired(s, now.getTime()) ? (
-        <Empty title="Aquest enllaç ha caducat" text={`Demana a ${s.n || 'la teva persona'} un enllaç nou.`} />
+        <Empty title="Aquest enllaç ha caducat" text="Demana-li un enllaç nou." />
       ) : (
         <Status s={s} />
       )}

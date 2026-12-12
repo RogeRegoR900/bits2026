@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ChevronRight, CirclePlay, CloudSun, Coins, Download, SlidersHorizontal, Thermometer, TrendingUp, Watch } from 'lucide-react'
+import { ArrowLeft, ChevronRight, CirclePlay, CloudSun, Coins, Download, SlidersHorizontal, Thermometer, TrendingUp, Watch } from 'lucide-react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
@@ -6,7 +6,7 @@ import { getPrefs, setPrefs, usePrefs } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { useInstallAction } from '../install/InstallGuide'
 import { Switch } from '../../ui/Switch'
-import { CityPicker, ConditionPicker, DemoPicker, SensitivityPicker, WatchPicker } from './pickers'
+import { CityPicker, ConditionPicker, DemoPicker, NameField, SensitivityPicker, WatchPicker } from './pickers'
 
 /** Rutes que obren persones que no són l'usuari (l'amic amb l'enllaç, el panell públic). */
 const isGuestRoute = () => (location.pathname.startsWith('/compartit') && location.hash.length > 1) || location.pathname.startsWith('/panell')
@@ -98,7 +98,8 @@ function Welcome({ onDone }: { onDone: () => void }) {
             ) : step === 1 ? (
               <>
                 <div className="flex flex-1 flex-col justify-center pb-10">
-                  <h1 className="text-center text-headline leading-tight">Què et va pitjor?</h1>
+                  <NameField value={prefs.name} />
+                  <h1 className="mt-8 text-center text-headline leading-tight">Què et va pitjor?</h1>
                   <div className="mt-6">
                     <SensitivityPicker value={prefs.sensitivity} onChange={(s) => setPrefs({ sensitivity: s })} />
                   </div>
@@ -108,7 +109,6 @@ function Welcome({ onDone }: { onDone: () => void }) {
                 </div>
                 <button onClick={() => go(2)} className={`${primaryBtn} mt-8`}>
                   Següent
-                  <ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" />
                 </button>
               </>
             ) : (
@@ -140,7 +140,6 @@ function Welcome({ onDone }: { onDone: () => void }) {
                 <div className="sticky bottom-0 -mx-5 mt-4 bg-bg px-5 pb-[calc(env(safe-area-inset-bottom)+4px)] pt-3">
                   <button onClick={finish} className={primaryBtn}>
                     Som-hi
-                    <ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" />
                   </button>
                 </div>
               </>
@@ -211,7 +210,6 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
       <div className="mt-6 space-y-2">
         <button onClick={onStart} className={primaryBtn}>
           Comença
-          <ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" />
         </button>
         <button onClick={onDemo} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full text-body font-bold text-primary">
           <CirclePlay size={22} strokeWidth={2.4} aria-hidden="true" />

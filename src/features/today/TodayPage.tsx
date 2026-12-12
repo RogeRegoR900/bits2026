@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Coins, Dices, History, Lightbulb, Moon, Repeat, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Coins, Dices, History, Lightbulb, Moon, Repeat, Trash2, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
 import { Tired } from '../../core/icons'
 import { SECTION_TITLE, StatTile } from '../../ui/kit'
 import { eur } from '../../core/costs/categories'
@@ -19,7 +19,7 @@ import { BAND_COLOR, Gauge } from '../../ui/Gauge'
 import { Leaves } from '../../ui/Leaves'
 import { Sheet } from '../../ui/Sheet'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
-import { endEpisode } from '../../core/diary/actions'
+import { deleteEpisode, deleteState, endEpisode } from '../../core/diary/actions'
 import { hoursSince } from '../../core/diary/day'
 import { EPISODE_INTENSITY, episodeLabel } from '../../core/diary/options'
 import type { Episode } from '../../core/db'
@@ -159,6 +159,10 @@ function EpisodeSheet({ e, p, w, hours, best, date, onClose }: { e?: Episode; p:
             <CalendarCheck size={22} strokeWidth={2.2} aria-hidden="true" />
             Obre el dia al Diari
           </button>
+          <button onClick={() => { deleteEpisode(e.id!); onClose() }} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-danger-soft font-bold text-danger">
+            <Trash2 size={22} strokeWidth={2.2} aria-hidden="true" />
+            Esborra
+          </button>
         </div>
       )}
     </Sheet>
@@ -247,7 +251,7 @@ function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Predicti
 }
 
 /** Fitxa senzilla per a les files que no són factors del model: punts, per què i (si cal) què pots fer. */
-function InfoSheet({ info, onClose }: { info: { icon: LucideIcon; title: string; points: number; why: string; todo?: string } | null; onClose: () => void }) {
+function InfoSheet({ info, onClose }: { info: { icon: LucideIcon; title: string; points: number; why: string; todo?: string; onDelete?: () => void } | null; onClose: () => void }) {
   const tone = toneOf(info?.points ?? 0)
   const card = { good: 'bg-good-soft', warn: 'bg-warn-card', bad: 'bg-danger-card' }[tone]
   const badge = { good: 'bg-surface text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-danger-soft text-danger' }[tone]
@@ -277,6 +281,12 @@ function InfoSheet({ info, onClose }: { info: { icon: LucideIcon; title: string;
               {info.todo}
             </p>
           )}
+          {info.onDelete && (
+            <button onClick={() => { info.onDelete!(); onClose() }} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-danger-soft font-bold text-danger">
+              <Trash2 size={22} strokeWidth={2.3} aria-hidden="true" />
+              Esborra
+            </button>
+          )}
         </div>
       )}
     </Sheet>
@@ -287,11 +297,22 @@ const clock = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)
 const episodeIcon = (e: Episode) => (e.type === 'brot' ? TriangleAlert : (symptomByKey[e.type as SymptomKey]?.icon ?? TriangleAlert))
 type Info = NonNullable<Parameters<typeof InfoSheet>[0]['info']>
 
+/** Un «Com estic» d'avui: anotació, hora i energia que va dir la persona. */
+type Report = Point & { id: number }
+/** Fitxa d'un «Com estic»: quan es va dir, quant pesa a l'hora que es mira i «Esborra». */
+const checkInfo = (c: Report, points: number): Info => ({
+  icon: CircleCheck,
+  title: `Com estàs (${clock(c.hour)})`,
+  points,
+  why: `A les ${clock(c.hour)} vas anotar una fatiga de ${Math.round((1 - c.energy) * 10)} sobre 10. La previsió parteix d’aquí i, com més hores passen, menys hi pesa.`,
+  onDelete: () => deleteState(c.id),
+})
+
 /**
  * Files de «Què m'afecta» que no són factors del model: dies semblants (qualsevol dia) i, avui,
  * cada episodi, el risc que es repeteixi i cada «Com estic», amb els punts a l'hora que es mira.
  */
-function liveRows({ live, lookAt, prediction, pattern, openEpisode, openInfo }: { live: Nowcast; lookAt?: number; prediction: Prediction; pattern: EpisodePattern; openEpisode: (id: number) => void; openInfo: (i: Info) => void }): Row[] {
+function liveRows({ checks, live, lookAt, prediction, pattern, openEpisode, openInfo }: { checks: Report[]; live: Nowcast; lookAt?: number; prediction: Prediction; pattern: EpisodePattern; openEpisode: (id: number) => void; openInfo: (i: Info) => void }): Row[] {
   const rows: Row[] = []
   const s = prediction.similar
   if (s) {
@@ -355,7 +376,7 @@ function liveRows({ live, lookAt, prediction, pattern, openEpisode, openInfo }: 
         icon: CircleCheck,
         label: `Com estàs (${clock(at)})`,
         points,
-        onPick: () => openInfo({ icon: CircleCheck, title: 'El que has dit', points, why: `A les ${clock(at)} vas dir com estaves. La previsió parteix d’aquí i, com més hores passen, menys hi pesa.` }),
+        onPick: () => openInfo(checkInfo(checks.find((c) => c.hour === at)!, points)),
       })
     }
   }
@@ -382,9 +403,9 @@ function useDay(date: string, prediction: Prediction) {
 function usePast(date: string) {
   const entries = useLiveQuery(() => db.entries.where('date').equals(date).toArray(), [date]) ?? []
   const eps = useLiveQuery(() => db.episodes.where('start').startsWith(date).toArray(), [date]) ?? []
-  const checks: Point[] = entries
+  const checks: Report[] = entries
     .filter((e) => e.kind === 'fatigue' && !e.retro)
-    .map((e) => ({ hour: Number(e.at.slice(11, 13)) + Number(e.at.slice(14, 16)) / 60, energy: 1 - e.value / 10 }))
+    .map((e) => ({ id: e.id!, hour: Number(e.at.slice(11, 13)) + Number(e.at.slice(14, 16)) / 60, energy: 1 - e.value / 10 }))
   const episodes: Mark[] = eps.map((e) => ({
     id: e.id!,
     hour: Number(e.start.slice(11, 13)) + Number(e.start.slice(14, 16)) / 60,
@@ -394,7 +415,7 @@ function usePast(date: string) {
   return { checks, episodes, eps }
 }
 
-function DayView({ date, prediction, weights, pattern, horizon, isToday, showDate, onScore }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; horizon: Horizon; isToday: boolean; showDate: boolean; onScore: Score }) {
+function DayView({ date, prediction, weights, pattern, horizon, isToday, showDate, onScore, enter = 1 }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; horizon: Horizon; isToday: boolean; showDate: boolean; onScore: Score; /** D'on entra: 1 des de la dreta (endavant), -1 des de l'esquerra. */ enter?: number }) {
   const { hours, curve: forecast, win, factors } = useDay(date, prediction)
   const { wearable } = usePrefs()
   const [layers, toggle] = useLayers()
@@ -422,9 +443,9 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   useEffect(() => onScore(score, caption, scrub !== null ? () => setScrub(null) : undefined), [score, caption, scrub, onScore])
   const lookAt = scrub ?? nowHour
   const pts = contributionsAt(prediction, weights, lookAt !== undefined ? hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(lookAt) % 24) : undefined)
-  const extra = liveRows({ live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo })
+  const extra = liveRows({ checks, live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo })
   return (
-    <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
+    <motion.div initial={{ opacity: 0, x: 16 * enter }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
       {showDate && <h1 className="mb-2 text-center text-title">{longDate(date)}</h1>}
       <EnergyChart
         curve={curve}
@@ -443,6 +464,11 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
         onToggle={toggle}
         measured={measured}
         reports={isToday ? checks : undefined}
+        onReport={(id) => {
+          const c = checks.find((x) => x.id === id)
+          const part = c && live.parts.find((x) => x.kind === 'check' && x.at === c.hour)
+          if (c) setInfo(checkInfo(c, (part?.delta(lookAt ?? c.hour) ?? 0) * 100))
+        }}
         episodes={episodes}
         onEpisode={setEpId}
         label={`Energia per hores, ${longDate(date)}. Millor moment ${win.label}`}
@@ -671,7 +697,11 @@ export function TodayPage() {
   const [shown, setShown] = useState<{ n: number; caption: string; reset?: () => void } | null>(null)
   const setScore = useCallback<Score>((n, caption, reset) => setShown({ n, caption, reset }), [])
   const score = shown?.n ?? null
+  // Avui → Demà → Setmana: el contingut entra pel costat cap on vas.
+  const [enter, setEnter] = useState(1)
   const pick = (v: View) => {
+    const i = (x: View) => TABS.findIndex((t) => t.key === x)
+    setEnter(i(v) < i(view) ? -1 : 1)
     setView(v)
     setDay(null)
   }
@@ -703,13 +733,13 @@ export function TodayPage() {
   const weekShown = view === 'setmana' && !opened
   const content =
     view === 'setmana' && !opened ? (
-      <WeekView key="week" week={p.week} pattern={p.pattern} horizon={p.horizon} onOpen={setDay} onScore={setScore} />
+      <WeekView key="week" week={p.week} pattern={p.pattern} horizon={p.horizon} onOpen={(d) => { setEnter(1); setDay(d) }} onScore={setScore} />
     ) : opened ? (
-      <DayView key={opened.date} date={opened.date} prediction={opened.prediction} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} />
+      <DayView key={opened.date} date={opened.date} prediction={opened.prediction} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} enter={enter} />
     ) : view === 'dema' ? (
-      <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday={false} showDate={false} onScore={setScore} />
+      <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday={false} showDate={false} onScore={setScore} enter={enter} />
     ) : (
-      <DayView key="avui" date={today} prediction={p.today} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday showDate={false} onScore={setScore} />
+      <DayView key="avui" date={today} prediction={p.today} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday showDate={false} onScore={setScore} enter={enter} />
     )
 
   // Compartir s'obre amb el que s'està mirant: avui, fins demà o la setmana.

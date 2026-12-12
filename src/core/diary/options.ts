@@ -72,3 +72,6 @@ export function episodeLabel(type: string) {
   if (s) return s.label
   return type.charAt(0).toUpperCase() + type.slice(1)
 }
+
+/** Els passos cauen sempre a hores o mitges hores, encara que el valor de partida sigui 8,1. */
+export const halfHour = (h: number) => Math.round(h * 2) / 2

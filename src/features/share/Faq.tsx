@@ -120,7 +120,7 @@ const FAQ: Record<Condition, Item[]> = {
         <List
           items={[
             '«Doncs fas bona cara»: la fatiga no es veu, però hi és.',
-            '«Jo també estic cansat»: no és el mateix cansament.',
+            '«A mi també em passa»: no és el mateix cansament.',
             '«Hauries d’esforçar-te més»: descansar també és cuidar-se.',
             'Millor: «Com et puc ajudar avui?».',
           ]}

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
 import { addEntry } from '../../core/diary/actions'
-import { DEFAULT_SLEEP_HOURS } from '../../core/diary/options'
+import { DEFAULT_SLEEP_HOURS, halfHour } from '../../core/diary/options'
 import { dayName, localDay } from '../../core/diary/day'
 import { loggedDays } from '../../core/diary/useDiary'
 import { MILESTONES, nextMilestone, reachedMilestone, streak } from '../../core/gamification'
@@ -22,7 +22,8 @@ import { firstParsed, isKeep, parseFatigue, parseMinutes, parseNumber, parseStre
  * Son (del rellotge si n'hi ha), fatiga 0-10, estrès en 3 opcions i minuts d'activitat.
  * Si tot és com proposa l'app, n'hi ha prou amb un toc a «Desa».
  * Quan el demana l'app en entrar (`asked`), la fatiga surt sense triar (perquè la dada sigui d'ara) i
- * es pot ometre; si avui ja s'ha registrat, només pregunta el que canvia: fatiga i estrès.
+ * es pot ometre. El son es pregunta un sol cop al dia i els minuts, al primer registre si no hi són; després,
+ * només el que canvia: fatiga i estrès. (Son i activitat es poden anotar o esborrar al Diari.)
  */
 
 const STRESS: { value: number; label: string; icon: LucideIcon }[] = [
@@ -78,13 +79,13 @@ const Q = ({ icon: Icon, children, aside }: { icon?: LucideIcon; children: React
   </div>
 )
 
-export function CheckinForm({ date, asked = false, onDone }: { date: string; asked?: boolean; onDone: () => void }) {
+export function CheckinForm({ date, asked = false, onDone, onSaved }: { date: string; asked?: boolean; onDone: () => void; onSaved?: () => void }) {
   const defaults = useLiveQuery(() => loadDefaults(date), [date])
   const [done, setDone] = useState<{ before: number; after: number } | null>(null)
   if (done) return <Celebrate {...done} onDone={onDone} />
   if (!defaults) return <div className="h-[460px]" />
   // La celebració només surt si el registre fa pujar la ratxa; les altres vegades es torna a la previsió.
-  return <Form date={date} d={defaults} asked={asked} onSkip={onDone} onSaved={(s) => (asked && s.after === s.before ? onDone() : setDone(s))} />
+  return <Form date={date} d={defaults} asked={asked} onSkip={onDone} onSaved={(s) => (asked && s.after === s.before ? onDone() : (setDone(s), onSaved?.()))} />
 }
 
 type Step = 'sleep' | 'fatigue' | 'stress' | 'minutes' | 'confirm'
@@ -103,7 +104,9 @@ const Part = ({ on, children }: { on: boolean; children: ReactNode }) => (
 function Form({ date, d, asked, onSkip, onSaved }: { date: string; d: Defaults; asked: boolean; onSkip: () => void; onSaved: (s: { before: number; after: number }) => void }) {
   const [sleep, setSleep] = useState(d.sleep)
   const [fatigue, setFatigue] = useState<number | null>(asked ? null : d.fatigue)
-  const [short] = useState(asked && d.logged.state)
+  // Es decideix en obrir: si no, les preguntes desapareixerien mentre es desa.
+  const [askSleep] = useState(d.logged.sleep === undefined)
+  const [askMinutes] = useState(!d.logged.state && !d.logged.minutes)
   const [stress, setStress] = useState(d.stress)
   const [minutes, setMinutes] = useState(d.minutes)
   const [busy, setBusy] = useState(false)
@@ -154,7 +157,7 @@ function Form({ date, d, asked, onSkip, onSaved }: { date: string; d: Defaults; 
       { key: 'minutes', q: 'Quants minuts t’has mogut avui?', parse: (t) => { const m = parseMinutes(t); return m === undefined ? undefined : nearest(MINUTES, m) }, set: (n) => setMinutes((v.minutes = n)) },
     ]
     try {
-      for (const s of short ? steps.filter((x) => x.key === 'fatigue' || x.key === 'stress') : steps) {
+      for (const s of steps.filter((x) => (x.key !== 'sleep' || askSleep) && (x.key !== 'minutes' || askMinutes))) {
         setStep(s.key)
         for (let attempt = 0; attempt < 2; attempt++) {
           const heard = await ask(attempt ? 'No t’he entès. Torna-ho a dir.' : s.q)
@@ -174,7 +177,7 @@ function Form({ date, d, asked, onSkip, onSaved }: { date: string; d: Defaults; 
       }
       setStep('confirm')
       const stressName = STRESS.find((x) => x.value === v.stress)?.label.toLowerCase()
-      const heard = await ask(short ? `Fatiga ${v.fatigue}, estrès ${stressName}. Ho deso?` : `${fmtHours(v.sleep)} hores de son, fatiga ${v.fatigue}, estrès ${stressName}, ${v.minutes} minuts. Ho deso?`)
+      const heard = await ask(`${askSleep ? `${fmtHours(v.sleep)} hores de son, ` : ''}fatiga ${v.fatigue}, estrès ${stressName}${askMinutes ? `, ${v.minutes} minuts` : ''}. Ho deso?`)
       if (!heard) return
       if (firstParsed(heard, parseYesNo)) {
         setStep(null)
@@ -196,11 +199,11 @@ function Form({ date, d, asked, onSkip, onSaved }: { date: string; d: Defaults; 
     if (busy) return
     setBusy(true)
     const before = streak(await loggedDays())
-    if (!short && sleep !== d.logged.sleep) await addEntry({ date, kind: 'sleep', value: sleep, extra: d.fromWatch && sleep === d.sleep ? 'rellotge' : undefined })
+    if (askSleep && sleep !== d.logged.sleep) await addEntry({ date, kind: 'sleep', value: sleep, extra: d.fromWatch && sleep === d.sleep ? 'rellotge' : undefined })
     await addEntry({ date, kind: 'fatigue', value: fatigue, extra: 'moment' })
     await addEntry({ date, kind: 'stress', value: stress, extra: 'moment' })
     // Els minuts són el total del dia: només s'afegeix el que falta respecte al que ja hi ha anotat.
-    if (!short && minutes > d.logged.minutes) await addEntry({ date, kind: 'activity', value: 2, minutes: minutes - d.logged.minutes, extra: 'Activitat' })
+    if (askMinutes && minutes > d.logged.minutes) await addEntry({ date, kind: 'activity', value: 2, minutes: minutes - d.logged.minutes, extra: 'Activitat' })
     const after = streak(await loggedDays())
     markSaved(date)
     navigator.vibrate?.(30)
@@ -232,7 +235,7 @@ function Form({ date, d, asked, onSkip, onSaved }: { date: string; d: Defaults; 
         </div>
       )}
 
-      {!short && <Part on={step === 'sleep'}>
+      {askSleep && <Part on={step === 'sleep'}>
       <Q
         icon={Moon}
         aside={
@@ -248,14 +251,14 @@ function Form({ date, d, asked, onSkip, onSaved }: { date: string; d: Defaults; 
         Quantes hores has dormit?
       </Q>
       <div className="flex items-center justify-between gap-3 rounded-card bg-bg p-2">
-        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora menys" onClick={() => setSleep((h) => Math.max(0, h - 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
+        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora menys" onClick={() => setSleep((h) => Math.max(0, halfHour(h - 0.5)))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
           <Minus size={28} strokeWidth={2.6} aria-hidden="true" />
         </motion.button>
         <motion.output key={sleep} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} className="num text-display text-ink" aria-live="polite">
           {fmtHours(sleep)}
           <span className="ml-1 text-headline text-muted">h</span>
         </motion.output>
-        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora més" onClick={() => setSleep((h) => Math.min(14, h + 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
+        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora més" onClick={() => setSleep((h) => Math.min(14, halfHour(h + 0.5)))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
           <Plus size={28} strokeWidth={2.6} aria-hidden="true" />
         </motion.button>
       </div>
@@ -318,7 +321,7 @@ function Form({ date, d, asked, onSkip, onSaved }: { date: string; d: Defaults; 
 
       </Part>
 
-      {!short && <Part on={step === 'minutes'}>
+      {askMinutes && <Part on={step === 'minutes'}>
       <Q icon={PersonStanding}>Quants minuts t’has mogut?</Q>
       <div role="radiogroup" aria-label="Minuts d'activitat avui" className="grid grid-cols-5 gap-1.5">
         {MINUTES.map((m) => {
@@ -331,7 +334,7 @@ function Form({ date, d, asked, onSkip, onSaved }: { date: string; d: Defaults; 
               aria-label={`${m} minuts`}
               onClick={() => setMinutes(m)}
               whileTap={{ scale: 0.94 }}
-              className={`num min-h-12 rounded-full border-2 text-body transition-colors ${on ? 'border-primary bg-primary text-surface' : 'border-line bg-surface text-ink'}`}
+              className={`num min-h-12 rounded-full border-2 text-body transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-ink'}`}
             >
               {m === 90 ? '90+' : m}
             </motion.button>

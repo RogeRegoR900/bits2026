@@ -9,6 +9,7 @@ import { BAND_COLOR } from '../../ui/Gauge'
 import { bandEdges, bandOf, energyAt, marginAt, type HourEnergy } from '../../core/predictor'
 import { STATUS, type ShownFactor } from './forecast'
 import { LAYERS, type LayerKey, type Layers } from './layers'
+import { Fit } from '../../ui/kit'
 
 /* Geometria del gràfic. */
 const W = 350
@@ -102,7 +103,9 @@ interface ChartProps {
   /** Dades mesurades pel rellotge fins ara. */
   measured: Point[]
   /** Els «Com estic» de la persona, a la seva hora. */
-  reports?: Point[]
+  reports?: (Point & { id: number })[]
+  /** En tocar un «Com estic» s'obre la seva fitxa (amb «Esborra»). */
+  onReport?: (id: number) => void
   /** Episodis registrats aquell dia. */
   episodes?: Mark[]
   /** En tocar un episodi s'obre la seva fitxa. */
@@ -122,7 +125,7 @@ interface ChartProps {
  * gràfic tria una hora (i es pot arrossegar); dos dits amplien i desplacen (o Ctrl + roda); un cop ampliat, arrossegar amb un dit desplaça (l'hora es tria amb un toc), i un
  * doble toc amplia o torna al dia sencer.
  */
-export function EnergyChart({ curve, hours, factors, now, confidence, margin, label, layers, measured, reports = [], episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
+export function EnergyChart({ curve, hours, factors, now, confidence, margin, label, layers, measured, reports = [], onReport, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
   const [scrubOwn, setScrubOwn] = useState<number | null>(null)
   const scrub = scrubProp !== undefined ? scrubProp : scrubOwn
   const setScrub = (h: number | null) => {
@@ -430,6 +433,13 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           </motion.div>
         )}
 
+        {layers.records &&
+          reports
+            .filter((r) => inRange(r.hour))
+            .map((r) => (
+              <button key={`rb${r.id}`} onClick={() => onReport?.(r.id)} aria-label={`Com estaves, a les ${hhmm(r.hour)}. Obre`} className="absolute -ml-6 -mt-6 size-12 rounded-full" style={{ left: pct(hx(r.hour), W), top: pct(yOf(r.energy), H) }} />
+            ))}
+
         {layers.icons &&
           markers.map(({ f, i, x }) => {
             const c = STATUS[f.status]
@@ -499,7 +509,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
               className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-card border-2 px-0 text-micro font-bold tracking-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
             >
               <Icon size={20} strokeWidth={2.4} aria-hidden="true" className={`transition-opacity ${on ? 'text-primary' : 'opacity-50'}`} />
-              <span className="max-w-full truncate">{l.label}</span>
+              <Fit className="w-full text-center">{l.label}</Fit>
             </button>
           )
         })}

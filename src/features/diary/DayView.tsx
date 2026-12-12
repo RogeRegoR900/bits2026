@@ -305,6 +305,7 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
                       )}
                     </span>
                     {it.value && <span className="num shrink-0 pr-1 text-body text-ink">{it.value}</span>}
+                    {it.onDelete && <Trash2 size={22} strokeWidth={2.2} className={`mr-1 shrink-0 ${isOpen ? 'text-danger' : 'text-muted'}`} aria-hidden="true" />}
                   </button>
                   {it.ongoing && (
                     <div className="mb-1 ml-[6.25rem] flex flex-wrap items-center gap-2 text-caption font-bold text-muted">
@@ -331,14 +332,15 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
         </ol>
       )}
 
-      {spent > 0 && (
+      {/* El total ja surt a la fitxa de dalt: el peu només cal si una part espera un ajut. */}
+      {pending > 0 && (
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-card bg-surface p-4 shadow-soft">
             <p className="num text-headline text-ink">{eur(spent)}</p>
             <p className="text-caption font-semibold text-muted">{future ? 'previst' : 'ha costat'}</p>
           </div>
           <div className="rounded-card bg-surface p-4 shadow-soft">
-            <p className={`num text-headline ${pending ? 'text-warn' : 'text-muted'}`}>{eur(pending)}</p>
+            <p className="num text-headline text-warn">{eur(pending)}</p>
             <p className="text-caption font-semibold text-muted">pendent d’ajut</p>
           </div>
         </div>

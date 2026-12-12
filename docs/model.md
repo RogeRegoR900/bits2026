@@ -121,7 +121,7 @@ Ni el temps ni com estaràs són segurs. El que se sap ara serveix per a les pr�
 |---|---|---|---|---|---|---|---|---|
 | Marta (± punts) | 2 | 8 | 12 | 15 | 18 | 21 | 24 | 26 |
 
-**L'app t'ho demana** (`src/core/diary/ask.ts`): en entrar, si fa més de 2 h que no dius com estàs (cap «Com estic» ni episodi), surt «Com estàs ara?». El primer cop del dia és el registre sencer; després, només fatiga i estrès. La fatiga surt sense triar perquè la dada sigui d'ara. Es pot ometre, i llavors no torna a sortir fins al cap de 2 h. De matinada (0-6 h) no pregunta. Així també hi ha dades de quan s'està bé.
+**L'app t'ho demana** (`src/core/diary/ask.ts`): en entrar, si fa més de 2 h que no dius com estàs (cap «Com estic» ni episodi), surt «Com estàs ara?». El primer cop del dia és el registre sencer; després, només fatiga i estrès (el son i l'activitat no es repeteixen si ja hi són, tampoc des del +). Tocant el punt al gràfic es pot esborrar el que s'ha dit, i llavors es torna a preguntar. La fatiga surt sense triar perquè la dada sigui d'ara. Es pot ometre, i llavors no torna a sortir fins al cap de 2 h. De matinada (0-6 h) no pregunta. Així també hi ha dades de quan s'està bé.
 
 **El pacient sintètic** ara té memòria d'un dia a l'altre (son 0,35; estrès 0,65; passos i pols 0,5); abans cada dia era independent i l'estat d'avui no deia res de demà.
 
