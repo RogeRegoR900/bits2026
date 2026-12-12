@@ -1,14 +1,16 @@
 import { Check, Frown, Meh, Minus, Plus, Smile, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
 import { useRef, useState, type ReactNode } from 'react'
 import { SYMPTOMS } from '../../core/catalog'
-import { addEntry, addEpisode } from '../../core/diary/actions'
+import { addEntry, addEpisode, recentEpisodes, SAME_EPISODE_MINUTES } from '../../core/diary/actions'
 import { localDay } from '../../core/diary/day'
 import {
   ACTIVITY_INTENSITY,
   ACTIVITY_MINUTES,
   ACTIVITY_TYPES,
   EPISODE_INTENSITY,
+  episodeLabel,
   FATIGUE_LEVELS,
   SLEEP_PRESETS,
   SLEEP_QUALITY,
@@ -256,6 +258,9 @@ function EpisodeForm({ relapse, date, onDone, onOpen }: FormProps & { relapse: b
   const [note, setNote] = useState('')
   const isToday = date === localDay()
   const canSave = relapse || picked.length > 0
+  const recent = useLiveQuery(() => recentEpisodes(date, ago), [date, ago]) ?? []
+  const types = relapse ? ['brot'] : picked
+  const repeated = types.filter((t) => recent.some((e) => e.type === t))
   return (
     <>
       {relapse ? (
@@ -316,16 +321,20 @@ function EpisodeForm({ relapse, date, onDone, onOpen }: FormProps & { relapse: b
         placeholder="Per exemple: ull esquerre, em passa quan em dutxo"
         className="w-full rounded-card border-2 border-line bg-surface p-3 text-body text-ink placeholder:text-muted"
       />
+      {repeated.length > 0 && (
+        <p role="status" className="mt-4 rounded-card bg-primary-soft p-3 text-caption font-bold text-ink">
+          Ja registrat fa {SAME_EPISODE_MINUTES} minuts o menys: {repeated.map(episodeLabel).join(', ')}. S’actualitzarà, no se’n crearà un altre.
+        </p>
+      )}
       <Save
         disabled={!canSave}
         onClick={async () => {
           if (!canSave) return
-          const types = relapse ? ['brot'] : picked
           for (const [i, type] of types.entries()) await addEpisode({ type, intensity, date, startedMinutesAgo: ago, note: i === 0 ? note : undefined })
           onDone()
         }}
       >
-        {canSave ? 'Desa' : 'Tria almenys un símptoma'}
+        {!canSave ? 'Tria almenys un símptoma' : repeated.length === types.length ? 'Actualitza' : 'Desa'}
       </Save>
       {!relapse && (
         <button onClick={() => onOpen({ kind: 'relapse' })} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-bold text-danger">

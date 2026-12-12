@@ -114,7 +114,7 @@ interface ChartProps {
 /**
  * Gràfic d'energia per hores (decisions del 12/12): corba neutra; fins ara, punts del rellotge;
  * des d'ara, previsió discontínua amb el marge. Un dit sobre el
- * gràfic tria una hora (i es pot arrossegar); dos dits amplien i desplacen (o Ctrl + roda), i un
+ * gràfic tria una hora (i es pot arrossegar); dos dits amplien i desplacen (o Ctrl + roda); un cop ampliat, arrossegar amb un dit desplaça (l'hora es tria amb un toc), i un
  * doble toc amplia o torna al dia sencer.
  */
 export function EnergyChart({ curve, hours, factors, now, confidence, label, layers, measured, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
@@ -140,7 +140,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
   const box = useRef<HTMLDivElement>(null)
   const pts = useRef(new Map<number, number>())
   const pinch = useRef<{ d0: number; r0: Range; mid: number } | null>(null)
-  const pan = useRef<{ x0: number; r0: Range; moved: boolean } | null>(null)
+  const pan = useRef<{ x0: number; r0: Range; moved: boolean; onButton: boolean } | null>(null)
   const hadPinch = useRef(false)
   const lastTap = useRef<{ t: number; x: number } | null>(null)
   const swallowClick = useRef(false)
@@ -173,8 +173,10 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
       hadPinch.current = true
       setGesture(true)
     } else if (pts.current.size === 1) {
-      pan.current = { x0: e.clientX, r0: range, moved: false }
-      if (!(e.target as Element).closest('button')) scrubAt(e.clientX)
+      const onButton = !!(e.target as Element).closest('button')
+      pan.current = { x0: e.clientX, r0: range, moved: false, onButton }
+      // Ampliat, arrossegar desplaça: l'hora només es tria amb un toc (en aixecar el dit).
+      if (!onButton && !zoomed) scrubAt(e.clientX)
     }
   }
   const move = (e: PointerEvent) => {
@@ -191,13 +193,18 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
       return
     }
     const q = pan.current
-    if (!q || (e.target as Element).closest('button')) return
-    if (!q.moved && Math.abs(e.clientX - q.x0) < 4) return
+    if (!q) return
+    const len = q.r0[1] - q.r0[0]
+    const canPan = len < FULL_SPAN - 0.01
+    if (q.onButton && !canPan) return
+    if (!q.moved && Math.abs(e.clientX - q.x0) < (canPan ? 8 : 4)) return
     if (!q.moved) {
       q.moved = true
       setGesture(true)
+      if (canPan) box.current!.setPointerCapture(e.pointerId)
     }
-    scrubAt(e.clientX)
+    if (canPan) setRange(rangeAt(q.r0[0] - ((e.clientX - q.x0) / box.current!.clientWidth) * len, len))
+    else scrubAt(e.clientX)
   }
   const end = (e: PointerEvent, isUp: boolean) => {
     if (!pts.current.has(e.pointerId)) return
@@ -214,6 +221,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
     hadPinch.current = false
     setGesture(false)
     if (!tap) return
+    if (zoomed) scrubAt(e.clientX)
     const last = lastTap.current
     if (last && e.timeStamp - last.t < 320 && Math.abs(e.clientX - last.x) < 30) {
       lastTap.current = null
@@ -225,10 +233,16 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
     const el = box.current
     if (!el) return
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) return // pessigar al trackpad arriba com a Ctrl + roda
-      e.preventDefault()
       const r = rangeRef.current
       const len0 = r[1] - r[0]
+      if (!e.ctrlKey) {
+        // Ampliat, el desplaçament horitzontal del trackpad (o Maj + roda) mou el gràfic.
+        if (len0 > FULL_SPAN - 0.01 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
+        e.preventDefault()
+        setRange(rangeAt(r[0] + (e.deltaX / el.clientWidth) * len0, len0))
+        return
+      }
+      e.preventDefault() // pessigar al trackpad arriba com a Ctrl + roda
       const len = spanOf(len0 * Math.exp(e.deltaY * 0.01))
       const rect = el.getBoundingClientRect()
       const f = clamp((e.clientX - rect.left) / rect.width, 0, 1)
@@ -320,7 +334,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
           swallowClick.current = false
           ev.stopPropagation()
         }}
-        className="relative aspect-[350/212] touch-pan-y select-none overflow-hidden rounded-card bg-surface"
+        className={`relative aspect-[350/212] touch-pan-y select-none overflow-hidden rounded-card bg-surface ${zoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}
       >
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden="true">
           <defs>

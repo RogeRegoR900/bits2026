@@ -22,11 +22,31 @@ export async function deleteEntry(id: number) {
   await syncCheckin(e.date)
 }
 
-/** Símptoma o brot. `type` = 'brot' o el nom del símptoma. Queda "en curs" fins que la persona diu que ha passat. */
+/** Dos registres del mateix tipus separats 10 minuts o menys són el mateix episodi. */
+export const SAME_EPISODE_MINUTES = 10
+
+const episodeStart = (date: string, startedMinutesAgo = 0) => (date === localDay() ? localStamp(new Date(Date.now() - startedMinutesAgo * 60_000)) : `${date}T12:00`)
+
+/** Episodis que ja hi ha al voltant de l'hora d'inici d'un registre nou (del més antic al més nou). */
+export function recentEpisodes(date: string, startedMinutesAgo?: number) {
+  const at = Date.parse(episodeStart(date, startedMinutesAgo))
+  const margin = SAME_EPISODE_MINUTES * 60_000
+  return db.episodes
+    .where('start')
+    .between(localStamp(new Date(at - margin)), localStamp(new Date(at + margin)), true, true)
+    .toArray()
+}
+
+/**
+ * Símptoma o brot. `type` = 'brot' o el nom del símptoma. Queda "en curs" fins que la persona diu que ha passat.
+ * No es repeteix: si ja n'hi ha un del mateix tipus a 10 minuts o menys, s'actualitza (p. ex. ha pujat la intensitat).
+ */
 export async function addEpisode(opts: { type: string; intensity: number; date: string; startedMinutesAgo?: number; note?: string }) {
   const isToday = opts.date === localDay()
-  const start = isToday ? localStamp(new Date(Date.now() - (opts.startedMinutesAgo ?? 0) * 60_000)) : `${opts.date}T12:00`
-  await db.episodes.add({ start, type: opts.type, intensity: opts.intensity, note: opts.note || undefined, ongoing: isToday })
+  const same = (await recentEpisodes(opts.date, opts.startedMinutesAgo)).filter((e) => e.type === opts.type).at(-1)
+  const start = same?.start ?? episodeStart(opts.date, opts.startedMinutesAgo)
+  if (same) await db.episodes.update(same.id!, { intensity: opts.intensity, note: opts.note || same.note, ongoing: isToday, end: undefined })
+  else await db.episodes.add({ start, type: opts.type, intensity: opts.intensity, note: opts.note || undefined, ongoing: isToday })
   await syncRange(start.slice(0, 10), localDay())
 }
 
