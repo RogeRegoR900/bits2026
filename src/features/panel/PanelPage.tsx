@@ -185,7 +185,7 @@ export function PanelPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-5 py-6">
       <header className="flex items-center gap-3">
-        <Link to="/" aria-label="Torna a l'app" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface shadow-soft">
+        <Link to="/" reloadDocument aria-label="Torna a l'app" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface shadow-soft">
           <ArrowLeft size={22} strokeWidth={2.4} aria-hidden="true" />
         </Link>
         <div className="min-w-0 flex-1">
