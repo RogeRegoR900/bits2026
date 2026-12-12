@@ -428,9 +428,9 @@ export function ReportPage() {
 
             <div className="mt-4 flex items-center gap-3 px-5">
               <RoundButton icon={ChevronLeft} label="Anterior" disabled={at === 0} onClick={() => goTo(at - 1)} />
-              <button onClick={askShare} disabled={busy} aria-label="Comparteix aquesta targeta" className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:bg-track disabled:text-muted">
-                <Share size={22} strokeWidth={2.4} aria-hidden="true" />
-                {busy ? 'Preparant…' : 'Comparteix'}
+              <button onClick={askShare} disabled={busy} aria-label="Comparteix aquesta targeta" className="flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-3 text-title font-bold text-surface disabled:bg-track disabled:text-muted">
+                <Share size={22} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
+                <Fit>{busy ? 'Preparant…' : 'Comparteix'}</Fit>
               </button>
               <RoundButton icon={ChevronRight} label="Següent" disabled={at === cards.length - 1} onClick={() => goTo(at + 1)} />
             </div>
@@ -444,7 +444,7 @@ export function ReportPage() {
 
 function RoundButton({ icon: Icon, label, disabled, onClick }: { icon: LucideIcon; label: string; disabled: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} disabled={disabled} aria-label={label} className="grid size-14 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft disabled:opacity-30">
+    <button onClick={onClick} disabled={disabled} aria-label={label} className="grid size-[min(3.5rem,56px)] shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft disabled:opacity-30">
       <Icon size={22} strokeWidth={2.4} aria-hidden="true" />
     </button>
   )

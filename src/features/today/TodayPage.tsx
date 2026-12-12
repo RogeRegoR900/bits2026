@@ -228,11 +228,11 @@ function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Predicti
           const n = `${helps ? '+' : '−'}${Math.abs(Math.round(r.points))}`
           return (
             <li key={r.key}>
-              <button onClick={r.onPick} className="grid min-h-12 w-full grid-cols-[1fr_44px_1fr] items-center gap-2" aria-label={`${r.label}: ${n} punts`}>
-                <span className="flex items-center justify-end gap-2">
+              <button onClick={r.onPick} className="grid min-h-12 w-full grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] items-center gap-2" aria-label={`${r.label}: ${n} punts`}>
+                <span className="flex min-w-0 items-center justify-end gap-2">
                   {!helps && <span className="truncate text-caption font-semibold text-muted">{r.label}</span>}
                   {helps && (
-                    <motion.span initial={{ width: 0 }} animate={{ width: bw }} className={`num flex h-8 min-w-11 items-center justify-start rounded-full px-2.5 text-caption ${tone}`}>
+                    <motion.span initial={{ width: 0 }} animate={{ width: bw }} className={`num flex h-8 min-w-11 shrink-0 items-center justify-start rounded-full px-2.5 text-caption ${tone}`}>
                       {n}
                     </motion.span>
                   )}
@@ -240,10 +240,10 @@ function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Predicti
                 <span className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
                   <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
                 </span>
-                <span className="flex items-center gap-2">
+                <span className="flex min-w-0 items-center gap-2">
                   {helps && <span className="truncate text-caption font-semibold text-muted">{r.label}</span>}
                   {!helps && (
-                    <motion.span initial={{ width: 0 }} animate={{ width: bw }} className={`num flex h-8 min-w-11 items-center justify-end rounded-full px-2.5 text-caption ${tone}`}>
+                    <motion.span initial={{ width: 0 }} animate={{ width: bw }} className={`num flex h-8 min-w-11 shrink-0 items-center justify-end rounded-full px-2.5 text-caption ${tone}`}>
                       {n}
                     </motion.span>
                   )}

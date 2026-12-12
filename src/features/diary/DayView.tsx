@@ -243,7 +243,7 @@ export function DayView({ date, onBack, onDay }: { date: string; onBack: () => v
         <h1 className="truncate text-center text-title leading-tight">{shortDate(date)}</h1>
       </HeaderCenter>
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap gap-1.5">
           {tone !== 'none' && (
             <Pill icon={FACE[tone].icon} cls={FACE[tone].cls}>
@@ -252,14 +252,14 @@ export function DayView({ date, onBack, onDay }: { date: string; onBack: () => v
           )}
           {!past && <ForecastPill date={date} />}
         </div>
-        <nav aria-label="Dies" className="flex shrink-0 items-center rounded-full bg-surface shadow-soft">
-          <button onClick={() => onDay(addDays(date, -1))} aria-label="Dia anterior" className="grid size-12 place-items-center rounded-full text-ink">
+        <nav aria-label="Dies" className="ml-auto flex shrink-0 items-center rounded-full bg-surface shadow-soft">
+          <button onClick={() => onDay(addDays(date, -1))} aria-label="Dia anterior" className="grid size-[min(3rem,56px)] place-items-center rounded-full text-ink">
             <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
           </button>
-          <button onClick={onBack} aria-label="Torna al calendari" className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary">
+          <button onClick={onBack} aria-label="Torna al calendari" className="grid size-[min(3rem,56px)] place-items-center rounded-full bg-primary-soft text-primary">
             <CalendarDays size={22} strokeWidth={2.2} aria-hidden="true" />
           </button>
-          <button onClick={() => onDay(addDays(date, 1))} aria-label="Dia següent" className="grid size-12 place-items-center rounded-full text-ink">
+          <button onClick={() => onDay(addDays(date, 1))} aria-label="Dia següent" className="grid size-[min(3rem,56px)] place-items-center rounded-full text-ink">
             <ChevronRight size={22} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </nav>

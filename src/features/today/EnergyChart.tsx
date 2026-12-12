@@ -23,7 +23,8 @@ const MIN_SPAN = 4
 const SAMPLES = 72
 /** Color de cada «Com estic» segons com estaves (com el número de dalt). */
 const REPORT_TONE = { good: 'bg-good-soft text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-danger-soft text-danger' } as const
-const BALL = "absolute -ml-[22px] -mt-[22px] grid size-11 place-items-center rounded-full border-[3px] border-surface shadow-ball after:absolute after:-inset-px after:content-['']"
+/** Registres teus (episodis i «Com estic»): quadrats, com una nota. Els factors són rodons: així no es confonen. */
+const BALL = "absolute -ml-[22px] -mt-[22px] grid size-11 place-items-center rounded-[14px] border-[3px] border-surface shadow-ball after:absolute after:-inset-px after:content-['']"
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`
 const smooth = (t: number) => t * t * (3 - 2 * t)

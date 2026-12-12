@@ -165,18 +165,18 @@ export function CostsPage() {
           <Piggy total={data.total} recovered={data.recovered} drop={raw.expenses.length} />
         </div>
         <div className="mt-1 grid w-full grid-cols-2 gap-2 text-left">
-          <div className="flex items-center gap-2 rounded-inner bg-good-soft p-3">
+          <div className="flex min-w-0 items-center gap-2 rounded-inner bg-good-soft p-3">
             <CircleCheck size={22} strokeWidth={2.4} className="shrink-0 text-good" aria-hidden="true" />
-            <span>
-              <span className="num block text-title text-ink">{eur(data.recovered)}</span>
-              <span className="text-micro font-semibold text-muted">t’han tornat</span>
+            <span className="min-w-0 flex-1">
+              <Fit className="num block text-title text-ink">{eur(data.recovered)}</Fit>
+              <Fit className="block text-micro font-semibold text-muted">t’han tornat</Fit>
             </span>
           </div>
-          <div className="flex items-center gap-2 rounded-inner bg-danger-soft p-3">
+          <div className="flex min-w-0 items-center gap-2 rounded-inner bg-danger-soft p-3">
             <CircleX size={22} strokeWidth={2.4} className="shrink-0 text-danger" aria-hidden="true" />
-            <span>
-              <span className="num block text-title text-ink">{eur(data.neverBack)}</span>
-              <span className="text-micro font-semibold text-muted">no tornarà</span>
+            <span className="min-w-0 flex-1">
+              <Fit className="num block text-title text-ink">{eur(data.neverBack)}</Fit>
+              <Fit className="block text-micro font-semibold text-muted">no tornarà</Fit>
             </span>
           </div>
         </div>
@@ -223,7 +223,7 @@ export function CostsPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block leading-snug font-bold text-ink">{info?.short ?? a.name}</span>
-                  <span className="text-caption font-semibold text-muted">Per demanar</span>
+                  <span className="block text-caption font-semibold text-muted [overflow-wrap:anywhere]">Per demanar</span>
                 </span>
                 {total > 0 && (
                   <span className="num text-title text-ink">
@@ -253,9 +253,9 @@ export function CostsPage() {
                 <li key={c.category} className="flex items-center gap-3">
                   <Icon size={22} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex justify-between text-caption">
-                      <span className="font-semibold text-ink">{info.label}</span>
-                      <span className="num text-ink">{eur(c.amount)}</span>
+                    <div className="flex flex-wrap justify-between gap-x-2 text-caption">
+                      <span className="min-w-0 font-semibold text-ink [overflow-wrap:anywhere]">{info.label}</span>
+                      <span className="num ml-auto text-ink">{eur(c.amount)}</span>
                     </div>
                     <div className="mt-1 h-2.5 rounded-full bg-track">
                       <motion.div className="h-full rounded-full bg-primary" initial={{ width: 0 }} animate={{ width: `${(c.amount / maxCat) * 100}%` }} transition={{ delay: i * 0.06 }} />

@@ -1,4 +1,4 @@
-import { CircleDot, Shapes, Thermometer, TrendingUp, type LucideIcon } from 'lucide-react'
+import { PencilLine, Shapes, Thermometer, TrendingUp, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 
 /** Capes del gràfic: botons en una línia sota el gràfic. Es recorda la tria en aquest dispositiu. */
@@ -7,7 +7,7 @@ export type Layers = Record<LayerKey, boolean>
 
 export const LAYERS: { key: LayerKey; label: string; icon: LucideIcon }[] = [
   { key: 'forecast', label: 'Previsió', icon: TrendingUp },
-  { key: 'records', label: 'Registres', icon: CircleDot },
+  { key: 'records', label: 'Registres', icon: PencilLine },
   { key: 'icons', label: 'Factors', icon: Shapes },
   { key: 'temp', label: 'Temperatura', icon: Thermometer },
 ]

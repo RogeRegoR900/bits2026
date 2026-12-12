@@ -35,6 +35,7 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
 
 ### Més decisions (12 de desembre)
 - **Diari, en tocar un dia**: la **línia del dia amb registres i despeses** al seu moment (D2 + costos), i al peu el que ha costat el dia i quant espera un ajut. Referència: pantalla 6 de [prototip/vistes.html](prototip/vistes.html).
+- **Registres i factors no es confonen**: al gràfic, el que has anotat (episodis) són **quadrats arrodonits** i els factors, **rodons**. La capa Registres porta el llapis d'«Anota».
 - **Capes del gràfic**: **qualsevol element del gràfic s'ha de poder activar i desactivar**: previsió (línia i marge), els teus registres (punts del rellotge), temperatura, dia/nit, millor moment i icones de factors. Totes en un sol full de capes (botó a la cantonada del gràfic), amb icona per a cada una. Per defecte actives: previsió, registres, icones i millor moment; temperatura desactivada.
 - **Compartir** (full del botó de dalt a la dreta), tot amb valors per defecte perquè n'hi hagi prou amb un toc:
   - **Vista prèvia a dalt**, sempre de la mateixa alçada: nom de l'enllaç com a títol (buit si no n'hi ha), full de calendari amb el mes i els **dies que es veuen** («12», «12–13», «12–18»), número, corba amb les causes a sobre i dues dades, cadascuna en una línia: **Què veu** i **Fins**.

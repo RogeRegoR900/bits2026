@@ -48,7 +48,7 @@ function BottomBar() {
   // Costos és una vista del Diari: la pestanya hi continua activa.
   const inDiary = /^\/(diari|costos)/.test(useLocation().pathname)
   const tab = ({ isActive }: { isActive: boolean }) =>
-    `flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 justify-self-center rounded-inner text-micro ${isActive ? 'font-bold text-primary' : 'font-semibold text-muted'}`
+    `flex min-h-14 min-w-[min(4rem,100%)] max-w-full flex-col items-center justify-center gap-1 justify-self-center rounded-inner text-micro ${isActive ? 'font-bold text-primary' : 'font-semibold text-muted'}`
   return (
     <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-xl">
       <div style={{ height: 84 * k, gridTemplateColumns: `minmax(0, 1fr) clamp(${90 * k}px, 100% - 13.5rem, ${110 * k}px) minmax(0, 1fr)` }} className="grid items-center rounded-t-[28px] bg-surface pb-[env(safe-area-inset-bottom)] shadow-nav box-content">
@@ -97,7 +97,7 @@ export function Layout() {
                   <SlidersHorizontal size={Math.round(22 * k)} strokeWidth={2} aria-hidden="true" />
                 </Link>
               )}
-              <div ref={setCenter} data-read="title" className={`flex min-w-0 justify-center ${stacked ? 'order-last basis-full' : 'flex-1'}`} />
+              <div ref={setCenter} data-read="title" className={`flex min-w-0 justify-center ${stacked ? 'order-last basis-full [&_[role=tablist]]:w-full [&_[role=tablist]]:flex-wrap [&_[role=tab]]:flex-auto' : 'flex-1'}`} />
               {/* Compartir només surt al Pronòstic; el buit manté el selector centrat. */}
               <div ref={setRight} className="flex size-12 shrink-0 justify-end" />
             </header>

@@ -65,14 +65,14 @@ export function Row({
     <>
       <IconBubble icon={icon} tone={tone === 'danger' ? 'danger' : 'primary'} />
       <span className="min-w-0 flex-1 text-left">
-        <span className={`block text-body leading-snug font-bold ${tone === 'danger' ? 'text-danger' : 'text-ink'}`}>{title}</span>
+        <span className={`block text-body leading-snug font-bold [overflow-wrap:anywhere] ${tone === 'danger' ? 'text-danger' : 'text-ink'}`}>{title}</span>
         {sub && <span className="block text-caption text-muted">{sub}</span>}
       </span>
       {trailing}
       {(onClick || to) && !trailing && <ChevronRight size={22} strokeWidth={2.4} className="shrink-0 text-muted" aria-hidden="true" />}
     </>
   )
-  const cls = 'flex min-h-16 w-full items-center gap-3 py-2'
+  const cls = 'flex min-h-16 w-full items-center gap-[min(0.75rem,12px)] py-2'
   if (to)
     return (
       <Link to={to} className={cls}>
@@ -101,7 +101,7 @@ export function Dropdown<T extends string>({ icon, title, value, options, onChan
         <IconBubble icon={icon} />
         {/* Si el títol i el valor no caben de costat (text gran, lletra ampla), el valor baixa a sota. */}
         <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span className="text-body font-bold text-ink">{title}</span>
+          <span className="text-body font-bold text-ink [overflow-wrap:anywhere]">{title}</span>
           <span className="flex min-w-0 max-w-full items-center gap-2 text-body font-bold text-primary" style={current.style}>
             {current.icon}
             <span className="[overflow-wrap:anywhere]">{current.label}</span>
