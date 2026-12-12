@@ -27,6 +27,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['notify-sw.js'], // en tocar un avís, s'obre l'app
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/(api|archive-api)\.open-meteo\.com\//,
