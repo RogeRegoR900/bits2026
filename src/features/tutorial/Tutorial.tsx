@@ -90,7 +90,7 @@ const STEPS: Step[] = [
     scene: ChartScene,
     points: [
       [MousePointerClick, 'Toca una hora i veuràs com estaràs llavors.'],
-      [MoveHorizontal, 'Arrossega per mirar hora a hora, fins a la vora i més enllà.'],
+      [MoveHorizontal, 'Arrossega les hores de sota per moure el dia.'],
       [ZoomOut, 'Pessiga amb dos dits per veure el dia sencer.'],
     ],
   },

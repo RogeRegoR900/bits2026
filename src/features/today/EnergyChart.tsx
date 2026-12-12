@@ -1,4 +1,4 @@
-import { CircleCheck, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { factorByKey, WEATHER_FACTORS } from '../../core/catalog'
@@ -88,8 +88,8 @@ const rangeAt = (start: number, len: number): Range => {
 const HOME_SPAN = 12
 const homeRange = (now?: number): Range => rangeAt(now === undefined ? 7 : Math.floor(now) - 5, HOME_SPAN)
 
-/** Part de l'amplada, a cada costat, on el dit fa avançar el gràfic. */
-const EDGE = 0.12
+/** Des d'aquí cap avall (la fila d'hores i una mica més), arrossegar mou el dia. */
+const AXIS_TOP = BOT - 14
 
 function interp(points: { hour: number; v: number }[], h: number) {
   if (!points.length) return 0
@@ -228,7 +228,7 @@ interface ChartProps {
 
 /**
  * Gràfic d'energia per hores: corba neutra; fins ara, punts del rellotge; des d'ara, previsió amb el marge.
- * D'entrada es veuen 12 h. Un dit sempre mira l'hora (toc o arrossegar); si arriba a la vora, el gràfic avança cap allà.
+ * D'entrada es veuen 12 h. Al gràfic, un dit mira l'hora (toc o arrossegar); a la fila d'hores de sota, mou el dia.
  * Dos dits mouen i amplien (o la roda: horitzontal mou, amb Ctrl amplia).
  */
 export function EnergyChart({ curve, hours, factors, now, confidence, margin, label, layers, measured, reports = [], onReport, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
@@ -248,9 +248,12 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const [gesture, setGesture] = useState(false)
   const [H0, H1] = useTween(range, gesture || instant)
   const span = H1 - H0
+  const zoomed = range[1] - range[0] < FULL_SPAN - 0.01
   // La vista ja no és la de 12 h d'entrada (s'ha mogut, ampliat o reduït): surt la icona per tornar-hi.
   const home = homeRange(now?.hour)
   const away = Math.abs(range[0] - home[0]) > 0.25 || Math.abs(range[1] - home[1]) > 0.25
+  const moreBefore = H0 > FULL[0] + 0.1
+  const moreAfter = H1 < FULL[1] - 0.1
   const hx = (h: number) => ((h - H0) / span) * W
   const inRange = (h: number) => h >= H0 && h <= H1
 
@@ -258,8 +261,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const [box, width] = useWidth<HTMLDivElement>(0)
   const pts = useRef(new Map<number, number>())
   const pinch = useRef<{ d0: number; r0: Range; mid: number } | null>(null)
-  const drag = useRef<{ x0: number; x: number; moved: boolean } | null>(null)
-  const raf = useRef(0)
+  const drag = useRef<{ x0: number; y0: number; r0: Range; moved: boolean; axis: boolean } | null>(null)
+  const scrubBefore = useRef<number | null>(null)
   const hadPinch = useRef(false)
   const swallowClick = useRef(false)
   const rangeRef = useRef(range)
@@ -275,42 +278,22 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     const [a, b] = rangeRef.current
     setScrub(clamp(Math.round((a + fracAt(clientX) * (b - a)) * 4) / 4, FULL[0], FULL[1]))
   }
-  // Amb el dit a la vora, la vista avança cap allà (més de pressa com més a la vora) i l'hora la segueix.
-  const followEdge = () => {
-    let last = performance.now()
-    const step = (t: number) => {
-      const d = drag.current
-      if (!d || !box.current) return
-      const f = fracAt(d.x)
-      const push = f < EDGE ? f / EDGE - 1 : f > 1 - EDGE ? (f - 1) / EDGE + 1 : 0
-      const r = rangeRef.current
-      const len = r[1] - r[0]
-      const next = rangeAt(r[0] + push * len * 0.6 * Math.min(0.05, (t - last) / 1000), len)
-      last = t
-      if (next[0] !== r[0]) {
-        rangeRef.current = next
-        setRange(next)
-        scrubAt(d.x)
-      }
-      raf.current = requestAnimationFrame(step)
-    }
-    cancelAnimationFrame(raf.current)
-    raf.current = requestAnimationFrame(step)
-  }
-  useEffect(() => () => cancelAnimationFrame(raf.current), [])
-
   const down = (e: PointerEvent) => {
     swallowClick.current = false
     pts.current.set(e.pointerId, e.clientX)
     if (pts.current.size === 2) {
       const [a, b] = [...pts.current.values()]
       pinch.current = { d0: Math.max(20, Math.abs(a - b)), r0: range, mid: (fracAt(a) + fracAt(b)) / 2 }
+      if (drag.current) setScrub(scrubBefore.current) // el primer dit del pessic no tria cap hora
       drag.current = null
       hadPinch.current = true
       setGesture(true)
     } else if (pts.current.size === 1) {
-      // L'hora es tria en moure o en aixecar el dit: així ni un pessic ni desplaçar la pàgina en trien cap.
-      drag.current = { x0: e.clientX, x: e.clientX, moved: false }
+      const r = box.current!.getBoundingClientRect()
+      const axis = zoomed && ((e.clientY - r.top) / r.height) * H > AXIS_TOP
+      drag.current = { x0: e.clientX, y0: e.clientY, r0: range, moved: false, axis }
+      scrubBefore.current = scrub
+      if (!axis && !(e.target as Element).closest('button')) scrubAt(e.clientX)
     }
   }
   const move = (e: PointerEvent) => {
@@ -328,15 +311,16 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     }
     const d = drag.current
     if (!d) return
-    d.x = e.clientX
     if (!d.moved) {
-      if (Math.abs(e.clientX - d.x0) < 8) return
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 8) return
       d.moved = true
       setGesture(true)
       box.current!.setPointerCapture(e.pointerId)
-      followEdge()
     }
-    scrubAt(e.clientX)
+    if (d.axis) {
+      const len = d.r0[1] - d.r0[0]
+      setRange(rangeAt(d.r0[0] - ((e.clientX - d.x0) / box.current!.clientWidth) * len, len))
+    } else scrubAt(e.clientX)
   }
   const end = (e: PointerEvent, isUp: boolean) => {
     if (!pts.current.has(e.pointerId)) return
@@ -350,7 +334,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     if (moved) swallowClick.current = true
     const tap = isUp && !moved && !hadPinch.current && !(e.target as Element).closest('button')
     drag.current = null
-    cancelAnimationFrame(raf.current)
     hadPinch.current = false
     setGesture(false)
     if (tap) scrubAt(e.clientX)
@@ -584,7 +567,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           swallowClick.current = false
           ev.stopPropagation()
         }}
-        className="relative aspect-[350/244] touch-pan-y select-none overflow-hidden rounded-card bg-surface"
+        className="relative aspect-[350/244] touch-none select-none overflow-hidden rounded-card bg-surface"
       >
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden="true">
           <defs>
@@ -675,11 +658,14 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
 
         {minis.map((m) => <MiniClimate key={m.items[0].key} m={m} at={{ left: pct(m.x, W), top: pct(m.y, H) }} hhmm={hhmm} onList={setListed} />)}
 
-        {ticks.map((t) => (
+        {ticks.filter((t) => !(moreBefore && hx(t) < 28) && !(moreAfter && hx(t) > W - 28)).map((t) => (
           <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-caption text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>
             {t % 24}
           </span>
         ))}
+        {/* Hi ha més dia cap aquí: la fila d'hores s'arrossega. */}
+        {moreBefore && <ChevronLeft size={18} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute left-1 text-muted" style={{ top: pct(BOT + 5, H) }} />}
+        {moreAfter && <ChevronRight size={18} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute right-1 text-muted" style={{ top: pct(BOT + 5, H) }} />}
 
       </div>
         {/* Les etiquetes d'hora, centrades a la seva línia: fora del retall de la targeta, passen per sobre de tot, vora inclosa. */}
