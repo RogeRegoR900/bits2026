@@ -234,3 +234,9 @@ Decisió de Roger: res de peces fetes a mida per a cada pantalla. Tot surt de `s
 Decisió de Roger: l'informe no és un document professional llarg, sinó **7 targetes visuals en format 4:5** que es llisquen de costat, com un carrusel d'Instagram: portada (dies bons i setmanes en quadrats), mes a mes, què em fa mal (×N de dies durs), jo i la majoria, episodis (avís de més de 24 h), què ve (setmanes previstes) i el cost avançat. Cada targeta es comparteix com a imatge (`html-to-image`, i `navigator.share` amb el fitxer o descàrrega); la impressora les desa totes en PDF, una per pàgina.
 
 Altres ajustos del 12/12: el gràfic mostra el passat com una línia de punts i el futur només com la franja del marge; la Setmana es llisca cap a la setmana que ve (no cap al passat) i no mostra cap número de mitjana; a Compartir, «Avui · Demà · La setmana» i «24 h · 7 dies · Fins que l'aturi · Personalitzat».
+
+### El PDF de l'informe és un document (12/12, tarda)
+
+El carrusel es queda **a la pantalla** (i per compartir targetes com a imatge), però **«Desa en PDF» no imprimeix les targetes**: imprimeix un document A4 seguit (`src/features/report/PrintReport.tsx` i `print.css`). Ordre: resum en frases planes i avís de més de 24 h, gràfic de setmanes viscudes i previstes, mes a mes, com són els dies durs, situacions que hi coincideixen, jo i la majoria, episodis, cost i ajuts, i línies per apuntar dubtes per a la consulta.
+
+Abans de fer el PDF **s'han de triar les dates** (des del / fins al, o 1, 3 o 6 mesos; res triat per defecte). El document només porta dades d'aquell període, també els pesos del model i el cost; la previsió només hi surt si el període arriba fins avui.
