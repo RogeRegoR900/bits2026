@@ -3,6 +3,44 @@
 Decisions de disseny preses amb l'equip. **Qualsevol pantalla nova les ha de seguir.**
 Prototip al llenç de disseny de Claude (privat del Roger; demaneu-li accés si cal).
 
+## Revisió del 12 de desembre (mana sobre tota la resta)
+
+Comentaris de l'usuari sobre [prototip/vistes.html](prototip/vistes.html). On aquesta secció contradigui el document o els prototips, **mana aquesta**.
+
+### Principis
+- **El text és l'enemic.** Si cal text, és que el dibuix no s'entén prou. Fora frases que no aporten res a la persona (exemple de què NO fer: «Millor dia: divendres. Matí més suau, sense canvis bruscos»). Cada element ha de servir per decidir alguna cosa. Res d'aspecte «slop».
+- **Icones a tot arreu** (o gairebé): ajuden molt. Si no n'hi ha cap de clara, se n'inventa una. Dues accions diferents **mai** poden tenir icones semblants.
+- **La frase de consell no és imprescindible.** Pot desaparèixer si l'espai serveix per a una altra cosa.
+- **Colors**: es queden de moment (potser se'n traurà algun).
+- **Formes**: arrodonides, com ara.
+
+### Lletra
+- **Fora Fredoka**: massa amigable, poc professional per a una app de salut. Proposta: **Atkinson Hyperlegible Next a tot arreu** (títols en 700, números amb `font-variant-numeric: tabular-nums`). És professional i està pensada per a baixa visió, cosa que suma davant el jurat.
+- **Mida del text ajustable a Ajustos amb un selector de tres: Petita · Mitjana · Gran** (per exemple 0,9 · 1 · 1,2 de la mida base). Totes les vistes s'han de revisar en les tres mides.
+
+### Pronòstic
+- **Data**: no cal si és Avui o Demà (ja ho diu el selector). Només es mostra quan s'obre un altre dia (per exemple des de la Setmana).
+- **Gràfic molt fàcil de llegir i interpretar**: les variables (temperatura, canvis bruscos, son…) **normalitzades** i dibuixades sobre el gràfic de manera que es vegi **com afecten** la corba d'energia. Cada capa es pot **activar i desactivar**, **també la mateixa predicció**, per poder veure cada cosa neta.
+- **Número de benestar actual**: en algun lloc ben visible, un número amb l'estat d'ara (per exemple «7,2» sobre 10).
+- **Escales «Et convé»** (Fred–Calor, Estrès–Calma, Activitat–Repòs): l'usuari proposa posar-les **a dalt** i després les barres de «Què m'afecta». Proposta de Claude: posar-les just sota el gràfic, **només amb icones** als extrems (sense paraules) i la bola; els 3 cercles de factors passen a ser només les icones sobre el gràfic, i la llista completa queda en baixar. A validar amb l'usuari.
+- En baixar: es manté la capçalera compacta (M2) i la llista «Què m'afecta ara» amb números dins la barra (N2).
+
+### Setmana
+- La vista de barres agrada. **Fora** la targeta de millor/pitjor dia i la frase de consell: no aporten res.
+
+### Compartir
+- No es tria entre «amic» i «metge». **Compartir és compartir una vista**, amb opcions de **privadesa**:
+  - què es comparteix: **només l'estat** del dia o **també les causes** (factors);
+  - **durant quin interval** de temps es comparteix (en directe mentre duri).
+- L'**informe per al metge** és una cosa a part, més tècnica i amb més dades:
+  - els **pesos del model** (què afecta aquest pacient);
+  - la **diferència entre el model estàndard (població) i aquest pacient** (la comparació «tu i la majoria», P2);
+  - un **gràfic dels mesos passats** (com ha anat) i un **pronòstic dels mesos vinents**.
+
+### Ajustos
+- Agraden. Es poden **dividir en diverses pestanyes** (per exemple Accessibilitat · Perfil · Dades · App).
+- Mida del text: **selector de tres** (vegeu Lletra).
+
 ## Nom i to
 
 - L'app es diu **Clariana**: un clar entre els arbres, on entra la llum. Calma, i mirar endavant.
