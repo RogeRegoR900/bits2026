@@ -12,7 +12,6 @@ export type FontKind = 'atkinson' | 'lexend' | 'dyslexic' | 'system'
 /** OpenDyslexic té la «x» més alta i és un 50 % més ampla: al 90 % es llegeix igual de gran que les altres. */
 const FONT_SCALE: Record<FontKind, number> = { system: 1, atkinson: 1, lexend: 1, dyslexic: 0.9 }
 
-export type Condition = 'EM' | 'ELA'
 /**
  * Quin clima t'afecta. Es pot triar més d'un dels combinables (p. ex. fred i humitat);
  * «No m'afecta» i «No ho sé» van sols. 'none' és el valor si no es respon: pesos poblacionals.
@@ -61,7 +60,6 @@ export interface Prefs {
   name: string
   /** Opcional: només surt a l'informe per al metge, mai als enllaços compartits. */
   surname: string
-  condition: Condition
   sensitivity: Sensitivity[]
   location: { lat: number; lon: number; name: string }
   /** La ubicació surt del mòbil (arrodonida) en lloc d'una ciutat triada. */
@@ -97,7 +95,6 @@ export const DEFAULT_PREFS: Prefs = {
   localAI: false,
   name: '',
   surname: '',
-  condition: 'EM',
   sensitivity: ['none'],
   location: { lat: 41.39, lon: 2.17, name: 'Barcelona' },
   locationAuto: false,

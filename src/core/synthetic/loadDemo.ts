@@ -2,13 +2,12 @@ import { setPrefs, getPrefs } from '../prefs/prefs'
 import { generateDemo } from './generate'
 import { profileById } from './profiles'
 
-/** Carrega un perfil demo: preferències (ciutat, malaltia, rellotge) + un any de dades. */
+/** Carrega un perfil demo: preferències (ciutat, rellotge) + un any de dades. */
 export async function loadDemo(id: string) {
   const p = profileById(id)
   if (!p) throw new Error(`Perfil desconegut: ${id}`)
   setPrefs({
     name: p.name,
-    condition: p.condition,
     sensitivity: p.sensitivity,
     location: p.city,
     locationAuto: false,

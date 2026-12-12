@@ -1,6 +1,5 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string'
 import type { FactorKey } from '../catalog'
-import type { Condition } from '../prefs/prefs'
 
 /**
  * Enllaç per a amics i família. Tot l'estat va dins del fragment (#) de l'URL: el navegador
@@ -58,7 +57,6 @@ export interface SharedLink {
   id: string
   /** Nom de qui comparteix (pot ser buit). */
   n: string
-  cond: Condition
   /** Creat i caducitat (ms). `x` null = fins que s'aturi (o s'acabi la previsió). */
   t: number
   x: number | null

@@ -8,7 +8,6 @@
 
 export interface CommunityRecord {
   id: number
-  condition: 'EM' | 'ELA'
   kind: 'dependencia' | 'discapacitat' | 'pua' | 'habitatge'
   waitDays: number
   pending: boolean
@@ -38,15 +37,13 @@ export function community(n = 500): CommunityRecord[] {
   const gauss = () => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r())
   const out: CommunityRecord[] = []
   for (let i = 0; i < n; i++) {
-    const condition = r() < 0.12 ? 'ELA' : 'EM'
     const u = r()
     const kind = u < 0.55 ? 'dependencia' : u < 0.8 ? 'discapacitat' : u < 0.92 ? 'pua' : 'habitatge'
     // log-normal: la cua llarga d'esperes de més d'un any
     const waitDays = Math.round(Math.min(900, Math.max(25, MEDIAN_WAIT[kind] * Math.exp(gauss() * 0.42))))
-    const monthly = Math.round(Math.exp(Math.log(condition === 'ELA' ? 2400 : 850) + gauss() * 0.35))
+    const monthly = Math.round(Math.exp(Math.log(850) + gauss() * 0.35))
     out.push({
       id: i,
-      condition,
       kind,
       waitDays,
       pending: r() < 0.35,
@@ -72,7 +69,6 @@ export const percentile = (xs: number[], x: number) => (xs.length ? Math.round((
 
 /** Què s'aporta a la recerca: res que identifiqui la persona. */
 export interface Contribution {
-  condition: 'EM' | 'ELA'
   kind: string
   waitDays: number
   pending: boolean

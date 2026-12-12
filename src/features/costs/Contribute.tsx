@@ -14,10 +14,9 @@ import { Sheet } from '../../ui/Sheet'
  * import arrodonit a 100 € i el mes (no el dia) de la sol·licitud. Res més.
  */
 export function ContributeSheet({ open, onClose, waits, advanced }: { open: boolean; onClose: () => void; waits: AidWait[]; advanced: number }) {
-  const { condition, consents } = usePrefs()
+  const { consents } = usePrefs()
   const [done, setDone] = useState(!!savedContribution())
   const rows: Contribution[] = waits.map((w) => ({
-    condition,
     kind: w.aid.kind,
     waitDays: w.days,
     pending: w.pending,
@@ -36,10 +35,6 @@ export function ContributeSheet({ open, onClose, waits, advanced }: { open: bool
             </span>
           </li>
         ))}
-        <li className="flex min-h-12 items-center justify-between py-2 text-caption">
-          <span className="font-semibold text-ink">Malaltia</span>
-          <span className="num text-ink">{condition}</span>
-        </li>
       </ul>
       <p className="mt-3 flex items-start gap-2 text-caption leading-snug text-muted">
         <Lock size={16} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />

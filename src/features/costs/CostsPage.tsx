@@ -12,7 +12,6 @@ import { categoryByKey, eur } from '../../core/costs/categories'
 import { community, percentile, savedContribution } from '../../core/costs/community'
 import { hiddenCost, todayIso, type AidWait } from '../../core/costs/hiddenCost'
 import { db } from '../../core/db'
-import { usePrefs } from '../../core/prefs/prefs'
 import { Piggy } from './Piggy'
 import { ContributeSheet } from './Contribute'
 
@@ -134,7 +133,6 @@ function YouAndOthers({ myWait, myAdvanced, onContribute, contributed }: { myWai
 
 export function CostsPage() {
   const quick = useQuick()
-  const { condition } = usePrefs()
   const [contrib, setContrib] = useState(false)
   const [openExp, setOpenExp] = useState<number | null>(null)
   const raw = useLiveQuery(async () => ({ expenses: await db.expenses.toArray(), aids: await db.aids.toArray() }))
@@ -145,7 +143,7 @@ export function CostsPage() {
   const preparing = raw.aids.filter((a) => a.status === 'preparant')
   const longest = data.waits.find((w) => w.pending) ?? data.waits[0]
   const have = new Set(raw.aids.map((a) => a.kind))
-  const suggestions = AID_CATALOG.filter((a) => !have.has(a.kind) && (!a.only || a.only === condition))
+  const suggestions = AID_CATALOG.filter((a) => !have.has(a.kind))
   const recent = [...raw.expenses].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8)
   const topCat = data.byCategory.slice(0, 5)
   const maxCat = topCat[0]?.amount ?? 1

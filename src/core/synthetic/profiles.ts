@@ -1,5 +1,5 @@
 import type { Aid, CostCategory, Expense } from '../db'
-import type { Condition, Sensitivity, WearableKind } from '../prefs/prefs'
+import type { Sensitivity, WearableKind } from '../prefs/prefs'
 import type { FeatureKey } from '../predictor/types'
 import type { SymptomKey } from '../catalog'
 
@@ -8,7 +8,7 @@ import type { SymptomKey } from '../catalog'
  * perquè la demo ensenyi que el model aprèn patrons individuals:
  * - Marta: la calor la tomba (el cas típic d'Uhthoff, 58 %).
  * - Jordi: el fred i els canvis bruscos (el 13 % només fred).
- * - Núria: ELA, molta dependència i molta despesa: el cost ocult en estat pur.
+ * - Núria: EM avançada, molta dependència i molta despesa: el cost ocult en estat pur.
  * - Laia: la demo completa. Li afecta tot el clima i té de tot: brots, els vuit símptomes,
  *   despeses de totes les categories i ajuts en tots els estats.
  */
@@ -16,7 +16,6 @@ export interface DemoProfile {
   id: string
   name: string
   age: number
-  condition: Condition
   sensitivity: Sensitivity[]
   city: { name: string; lat: number; lon: number }
   wearable: WearableKind | null
@@ -40,7 +39,6 @@ export const PROFILES: DemoProfile[] = [
     id: 'marta',
     name: 'Marta',
     age: 34,
-    condition: 'EM',
     sensitivity: ['heat'],
     city: { name: 'Barcelona', lat: 41.39, lon: 2.17 },
     wearable: 'health-connect',
@@ -71,7 +69,6 @@ export const PROFILES: DemoProfile[] = [
     id: 'jordi',
     name: 'Jordi',
     age: 52,
-    condition: 'EM',
     sensitivity: ['cold'],
     city: { name: 'Vic', lat: 41.93, lon: 2.25 },
     wearable: 'garmin',
@@ -99,7 +96,6 @@ export const PROFILES: DemoProfile[] = [
     id: 'nuria',
     name: 'Núria',
     age: 61,
-    condition: 'ELA',
     sensitivity: ['none'],
     city: { name: 'Girona', lat: 41.98, lon: 2.82 },
     wearable: 'apple',
@@ -116,12 +112,11 @@ export const PROFILES: DemoProfile[] = [
       { daysAgo: 230, amount: 3400, category: 'material', note: 'Cadira de rodes elèctrica (part no coberta)' },
       { daysAgo: 200, amount: 2100, category: 'casa', note: 'Rampa i porta del bany' },
       { daysAgo: 120, amount: 950, category: 'material', note: 'Llit articulat' },
-      { daysAgo: 45, amount: 600, category: 'material', note: 'Comunicador amb els ulls (lloguer)' },
+      { daysAgo: 45, amount: 600, category: 'material', note: 'Grua de transferència (lloguer)' },
     ],
     careHoursBadDay: 6,
     aids: [
       { kind: 'dependencia', name: 'Prestació per dependència', amount: 400, period: 'month', status: 'pendent', covers: ['cures', 'cuidador'], appliedDaysAgo: 275, retroactive: true },
-      { kind: 'ela-grau3', name: 'Grau III+ de dependència per a l’ELA', amount: 4929.5, period: 'month', status: 'preparant', covers: ['cures', 'cuidador'], docs: ['dni', 'tsi'] },
       { kind: 'pua', name: 'Ajuts d’atenció social a persones amb discapacitat (PUA)', amount: 1200, period: 'once', status: 'concedit', covers: ['material'], appliedDaysAgo: 225, resolvedDaysAgo: 60, payInDays: -30 },
       { kind: 'discapacitat', name: 'Reconeixement del grau de discapacitat', amount: 0, period: 'once', status: 'concedit', covers: [], appliedDaysAgo: 330, resolvedDaysAgo: 250 },
     ],
@@ -131,7 +126,6 @@ export const PROFILES: DemoProfile[] = [
     id: 'laia',
     name: 'Laia',
     age: 45,
-    condition: 'EM',
     sensitivity: ['heat', 'cold', 'swings', 'humid'],
     city: { name: 'Tarragona', lat: 41.12, lon: 1.25 },
     wearable: 'apple',

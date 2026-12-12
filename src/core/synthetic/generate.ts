@@ -130,7 +130,7 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
   }
   if (weather.length < days * 20) weather = fakeWeather(start, days, lat, rnd, gauss)
 
-  // Brots (només EM): repartits per l'any
+  // Brots: repartits per l'any
   const episodes: Episode[] = []
   for (let i = 0; i < profile.relapses; i++) {
     const s = addDays(start, Math.floor(days * (0.2 + i * 0.42)))
@@ -138,7 +138,7 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
   }
   const inRelapse = (day: string) => episodes.some((e) => e.type === 'brot' && e.start <= day && (e.end ?? e.start) >= day)
 
-  // Rellotge: son, passos i pols. A l'ELA, menys passos i més pols amb el temps.
+  // Rellotge: son, passos i pols.
   const wearable: WearableDay[] = []
   // Un dia s'assembla a l'anterior: soroll amb memòria (mateixa variància que el soroll independent).
   const sticky = (rho: number) => {
@@ -146,15 +146,13 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
     return () => (x = x === undefined ? gauss() : rho * x + Math.sqrt(1 - rho * rho) * gauss())
   }
   const [hrDay, stepsDay, sleepDay, stressDay] = [sticky(0.5), sticky(0.5), sticky(0.35), sticky(0.65)]
-  const ela = profile.condition === 'ELA'
   for (let d = 0; d <= days; d++) {
     const day = addDays(start, d)
-    const progress = d / days
     wearable.push({
       date: day,
-      restingHr: Math.round(64 + hrDay() * 3 + (inRelapse(day) ? 6 : 0) + (ela ? progress * 6 : 0)),
+      restingHr: Math.round(64 + hrDay() * 3 + (inRelapse(day) ? 6 : 0)),
       hrv: Math.round(clamp(45 + gauss() * 10 - (inRelapse(day) ? 12 : 0), 15, 90)),
-      steps: Math.round(clamp((ela ? 3500 - progress * 2200 : 6500) + stepsDay() * (ela ? 700 : 2500) - (inRelapse(day) ? 3500 : 0), 150, 18000)),
+      steps: Math.round(clamp(6500 + stepsDay() * 2500 - (inRelapse(day) ? 3500 : 0), 150, 18000)),
       sleepMin: Math.round(clamp(420 + sleepDay() * 70, 240, 600)),
     })
   }
@@ -227,7 +225,7 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
   for (const o of profile.once) expenses.push({ date: addDays(today, -o.daysAgo), amount: o.amount, category: o.category, note: o.note })
   for (const day of badDays) {
     if (rnd() < 0.6) expenses.push({ date: day, amount: profile.careHoursBadDay * careRate, category: 'cures', note: 'Cura familiar' })
-    if (rnd() < 0.15 && profile.condition === 'EM') expenses.push({ date: day, amount: 4 * 16, hours: 4, category: 'feina', note: 'Hores de feina perdudes' })
+    if (rnd() < 0.15) expenses.push({ date: day, amount: 4 * 16, hours: 4, category: 'feina', note: 'Hores de feina perdudes' })
   }
   const aids: Aid[] = profile.aids.map(({ appliedDaysAgo, resolvedDaysAgo, payInDays, ...a }) => ({
     ...a,

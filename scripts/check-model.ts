@@ -98,7 +98,7 @@ for (const profile of PROFILES) {
     HOURS.forEach((x, i) => bands[i].push(horizonMargin(now, x) * 100))
   }
 
-  console.log(`\n${profile.name} (${profile.condition}, ${profile.sensitivity}) · ${SEEDS} llavors de ${DAYS} dies`)
+  console.log(`\n${profile.name} (${profile.sensitivity}) · ${SEEDS} llavors de ${DAYS} dies`)
   for (const [k, xs] of Object.entries(weights)) {
     const t = profile.truth[k as never] as number | undefined
     console.log('  ' + k.padEnd(18), prior.weights[k as never].toFixed(2), '→', mean(xs).toFixed(2), '±', sd(xs).toFixed(2), t !== undefined ? `(real ${t})` : '')

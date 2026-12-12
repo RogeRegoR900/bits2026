@@ -318,7 +318,6 @@ export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
                 <span className="num text-caption text-muted">{p.age}</span>
               </span>
               <span className="mt-1 flex flex-wrap items-center gap-1.5 text-caption font-bold text-muted">
-                <span className="rounded-full bg-ink px-2 py-0.5 text-surface">{p.condition}</span>
                 {sens && <span className="grid size-7 place-items-center rounded-full bg-bg" title={sens.label}>{sens.icon(17)}</span>}
                 <span className="flex items-center gap-1">
                   <MapPin size={16} strokeWidth={2.4} aria-hidden="true" />

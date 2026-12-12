@@ -5,7 +5,6 @@ import { Link } from 'react-router'
 import { eur } from '../../core/costs/categories'
 import { community, mean, median, savedContribution, type CommunityRecord } from '../../core/costs/community'
 import { useWidth } from '../../ui/useWidth'
-import { Segmented } from '../../ui/kit'
 
 /**
  * Panell per a entitats i administració: el cost ocult agregat.
@@ -21,7 +20,6 @@ const KIND_LABEL: Record<CommunityRecord['kind'], string> = {
 }
 
 const card = 'rounded-card bg-surface p-5 shadow-soft'
-type Filter = 'tots' | 'EM' | 'ELA'
 
 function Kpi({ icon: Icon, value, label, tone }: { icon: typeof Hourglass; value: string; label: string; tone?: 'danger' }) {
   return (
@@ -130,7 +128,7 @@ function Scatter({ rows: all }: { rows: CommunityRecord[] }) {
           cx={x(r.waitDays)}
           cy={y(r.advanced)}
           r={r.you ? 8 : 4.5}
-          fill={r.you ? 'var(--color-primary)' : r.condition === 'ELA' ? 'var(--color-ink)' : 'var(--color-muted)'}
+          fill={r.you ? 'var(--color-primary)' : 'var(--color-muted)'}
           opacity={r.you ? 1 : 0.45}
           stroke={r.you ? 'var(--color-surface)' : undefined}
           strokeWidth={r.you ? 2 : undefined}
@@ -142,7 +140,7 @@ function Scatter({ rows: all }: { rows: CommunityRecord[] }) {
         <g>
           <rect x={Math.min(x(hover.waitDays) + 8, W - 190)} y={Math.max(y(hover.advanced) - 40, 4)} width={180} height={34} rx={8} fill="var(--color-ink)" />
           <text x={Math.min(x(hover.waitDays) + 18, W - 180)} y={Math.max(y(hover.advanced) - 18, 26)} fontSize="14" fill="var(--color-surface)" className="num">
-            {hover.condition} · {hover.waitDays} d · {eur(hover.advanced)}
+            {hover.waitDays} d · {eur(hover.advanced)}
           </text>
         </g>
       )}
@@ -158,14 +156,13 @@ function Scatter({ rows: all }: { rows: CommunityRecord[] }) {
 }
 
 export function PanelPage() {
-  const [filter, setFilter] = useState<Filter>('tots')
   const mine = savedContribution()
   const all = useMemo<CommunityRecord[]>(() => {
     const base = community()
-    const you = (mine ?? []).map((c, i) => ({ id: 10_000 + i, condition: c.condition, kind: (c.kind in KIND_LABEL ? c.kind : 'dependencia') as CommunityRecord['kind'], waitDays: c.waitDays, pending: c.pending, advanced: c.advanced, monthly: 0, you: true }))
+    const you = (mine ?? []).map((c, i) => ({ id: 10_000 + i, kind: (c.kind in KIND_LABEL ? c.kind : 'dependencia') as CommunityRecord['kind'], waitDays: c.waitDays, pending: c.pending, advanced: c.advanced, monthly: 0, you: true }))
     return [...base, ...you]
   }, [mine])
-  const rows = all.filter((r) => filter === 'tots' || r.condition === filter)
+  const rows = all
   const waits = rows.map((r) => r.waitDays)
   const overLaw = Math.round((rows.filter((r) => r.kind === 'dependencia' && r.waitDays > 180).length / Math.max(1, rows.filter((r) => r.kind === 'dependencia').length)) * 100)
   const kinds = (Object.keys(KIND_LABEL) as CommunityRecord['kind'][]).map((k) => {
@@ -175,8 +172,8 @@ export function PanelPage() {
   const maxWait = Math.max(...kinds.map((k) => k.wait))
 
   const csv = () => {
-    const head = 'malaltia,ajut,dies_espera,pendent,avancat_eur\n'
-    const body = rows.map((r) => [r.condition, r.kind, r.waitDays, r.pending ? 1 : 0, r.advanced].join(',')).join('\n')
+    const head = 'ajut,dies_espera,pendent,avancat_eur\n'
+    const body = rows.map((r) => [r.kind, r.waitDays, r.pending ? 1 : 0, r.advanced].join(',')).join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([head + body], { type: 'text/csv' }))
     a.download = 'clariana-cost-ocult-simulat.csv'
@@ -190,24 +187,13 @@ export function PanelPage() {
           <ArrowLeft size={22} strokeWidth={2.4} aria-hidden="true" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="text-title leading-tight">Cost ocult de l’EM i l’ELA</h1>
+          <h1 className="text-title leading-tight">Cost ocult de l’EM</h1>
           <p className="flex items-center gap-1.5 text-caption font-bold text-warn">
             <FlaskConical size={16} strokeWidth={2.6} aria-hidden="true" />
             Dades simulades · {rows.length} persones
           </p>
         </div>
       </header>
-
-      <Segmented
-        label="Malaltia"
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { key: 'tots', label: 'Totes' },
-          { key: 'EM', label: 'EM' },
-          { key: 'ELA', label: 'ELA' },
-        ]}
-      />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Kpi icon={Hourglass} value={`${Math.round(mean(waits))}`} label="dies d’espera de mitjana" />
@@ -230,7 +216,7 @@ export function PanelPage() {
 
       <section className={card}>
         <h2 className="text-title">Com més espera, més paga</h2>
-        <p className="text-caption text-muted">Cada punt és una família. Gris fosc: ELA. Verd: tu.</p>
+        <p className="text-caption text-muted">Cada punt és una família. Verd: tu.</p>
         <div className="mt-3">
           <Scatter rows={rows} />
         </div>

@@ -8,7 +8,6 @@ import { CATEGORIES, categoryByKey, eur, workValue } from '../../core/costs/cate
 import { db, type Aid, type CostCategory, type WorkPay } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { addDays } from '../../core/predictor/features'
-import { usePrefs } from '../../core/prefs/prefs'
 import { NumPad, parseAmount } from '../../ui/NumPad'
 import { TAP } from '../../ui/motion'
 
@@ -244,8 +243,7 @@ export function ExpenseForm({ onDone }: { onDone: () => void }) {
 /* ---------- Ajut: catàleg → estat ---------- */
 
 function AidGrid({ onPick }: { onPick: (a: AidInfo | null) => void }) {
-  const { condition } = usePrefs()
-  const list = AID_CATALOG.filter((a) => !a.only || a.only === condition)
+  const list = AID_CATALOG
   return (
     <div className="grid grid-cols-3 gap-2">
       {list.map((a, i) => {

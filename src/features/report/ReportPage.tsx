@@ -68,11 +68,11 @@ function WeekDots({ r }: { r: ReportData }) {
   )
 }
 
-function Cover({ r, name, condition, foot }: { r: ReportData; name: string; condition: string; foot: string }) {
+function Cover({ r, name, foot }: { r: ReportData; name: string; foot: string }) {
   const good = r.logged ? Math.round((r.goodDays / r.logged) * 100) : 0
   return (
     <Card tone={TONES[0]} kicker={`${fmtShort(r.since)} – ${fmtShort(r.today)}`} title={name ? `Els últims 6 mesos de ${name}` : 'Els meus últims 6 mesos'} foot={foot}>
-      <p className="text-body opacity-85">{condition}</p>
+      <p className="text-body opacity-85">Esclerosi múltiple</p>
       <div className="mt-auto grid grid-cols-2 gap-4">
         <Big value={`${good} %`} label="dies bons" />
         <Big value={r.logged} label="dies anotats" />
@@ -314,7 +314,7 @@ export function ReportPage() {
   const foot = `${prefs.name || 'Clariana'} · ${r ? fmtShort(r.today) : ''}`
   const cards = r
     ? [
-        { key: 'portada', el: <Cover r={r} name={fullName} condition={prefs.condition === 'ELA' ? 'ELA' : 'Esclerosi múltiple'} foot={foot} /> },
+        { key: 'portada', el: <Cover r={r} name={fullName} foot={foot} /> },
         { key: 'mesos', el: <Months r={r} foot={foot} /> },
         { key: 'factors', el: <Triggers r={r} foot={foot} /> },
         { key: 'majoria', el: <Versus r={r} foot={foot} /> },
@@ -347,7 +347,7 @@ export function ReportPage() {
       {/* El document es pinta fora de la vista només per fotografiar-lo. */}
       {doc && doc.job === job && !ready && (
         <div ref={sheet} aria-hidden="true" className="pointer-events-none fixed top-0 left-[-10000px]">
-          <PrintReport r={doc.data} name={fullName} condition={prefs.condition} />
+          <PrintReport r={doc.data} name={fullName} />
         </div>
       )}
       <RangePicker open={picking} onClose={() => setPicking(false)} onConfirm={generate} />

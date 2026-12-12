@@ -1,7 +1,6 @@
 import type { WeatherHour } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { addDays, energyCurve, type HourEnergy, type Prediction } from '../../core/predictor'
-import type { Condition } from '../../core/prefs/prefs'
 import { addLink } from '../../core/share/activeLinks'
 import { expiryFor, HOUR_FROM, HOUR_TO, linkUrl, newId, type SharedDay, type SharedLink, type ShareOptions } from '../../core/share/link'
 import { bestWindow, topFactors } from '../today/forecast'
@@ -26,7 +25,7 @@ export const FAR_DAYS = 92
  */
 export function buildLink(
   o: ShareOptions,
-  who: { name: string; condition: Condition },
+  who: { name: string },
   week: { date: string; prediction: Prediction }[],
   weather: WeatherHour[],
   /** Corregeix la corba d'avui amb el que ja ha passat, igual que el Pronòstic (si no, l'amic veuria un altre número). */
@@ -56,7 +55,6 @@ export function buildLink(
     v: 2,
     id: newId(),
     n: who.name.trim(),
-    cond: who.condition,
     t: now.getTime(),
     x,
     s: fixed ? 1 : o.span,

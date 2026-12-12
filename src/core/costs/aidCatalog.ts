@@ -1,4 +1,4 @@
-import { Accessibility, BadgeEuro, GraduationCap, HandCoins, HeartHandshake, House, IdCard, Landmark, Sparkles, type LucideIcon } from 'lucide-react'
+import { Accessibility, BadgeEuro, GraduationCap, HandCoins, HeartHandshake, House, IdCard, Landmark, type LucideIcon } from 'lucide-react'
 import type { Aid, CostCategory } from '../db'
 
 /**
@@ -32,8 +32,6 @@ export interface AidInfo {
   typical?: number
   docs: AidDoc[]
   url: string
-  /** Només per a una malaltia (p. ex. el grau III+ de l'ELA). */
-  only?: 'EM' | 'ELA'
   beca?: boolean
 }
 
@@ -72,20 +70,6 @@ export const AID_CATALOG: AidInfo[] = [
     realDays: { days: 261, source: 'Observatori Estatal de la Dependència, 2026' },
     docs: [DNI, TSI, INFORMES, EMPADRONAMENT, RENDA, BANC],
     url: 'https://tramits.gencat.cat/ca/tramits/tramits-temes/Reconeixement-de-la-situacio-de-dependencia',
-  },
-  {
-    kind: 'ela-grau3',
-    name: 'Grau III+ de dependència per a l’ELA',
-    short: 'Grau III+ (ELA)',
-    icon: Sparkles,
-    what: 'Complement per a cures de 24 hores. Des del març del 2026, fins a 4.929,5 € al mes.',
-    who: 'Persones amb ELA en dependència extrema.',
-    period: 'month',
-    covers: ['cures', 'cuidador'],
-    typical: 4929.5,
-    docs: [DNI, TSI, INFORMES, BANC],
-    url: 'https://tramits.gencat.cat/ca/tramits/tramits-temes/Reconeixement-de-la-situacio-de-dependencia',
-    only: 'ELA',
   },
   {
     kind: 'pua',

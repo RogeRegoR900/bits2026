@@ -202,7 +202,7 @@ function Status({ s }: { s: SharedLink }) {
         </span>
       </p>
 
-      <Faq condition={s.cond} />
+      <Faq />
 
       <p className="mt-8 flex items-center justify-center gap-2 text-caption text-muted">
         <LockKeyhole size={16} strokeWidth={2.4} aria-hidden="true" />
