@@ -484,10 +484,11 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
       bg: weather ? 'var(--color-weather-soft)' : c.bg, fg: weather ? 'var(--color-weather)' : c.fg, edge: weather ? 'var(--color-weather)' : 'var(--color-surface)',
       open: () => onPick(i),
     }
-    // Els del clima, a la fila de dalt i a la seva hora (amb la capa Clima); els personals, junts a dalt a la dreta.
+    // Els del clima, petits i damunt de la línia de temperatura, a la seva hora (amb la capa Clima); sense dades de temps,
+    // a la fila de dalt. Els personals, junts a dalt a la dreta.
     if (weather ? !(temps.length ? showTemp : layers.icons) : !layers.icons) return
     if (!weather) personal.push(b)
-    else if (inRange(f.hour)) bubbles.push(b)
+    else if (inRange(f.hour)) (temps.length ? climate : bubbles).push(b)
   })
   // L'avís (groc) i el millor moment (verd), a la fila de dalt, al mig de la seva franja.
   if (layers.forecast && props.alert) {
@@ -755,6 +756,19 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         )}
       </div>
 
+      {/* Navegador: el dia sencer en petit i la part que es veu, ressaltada. Arrossegar-la mou la vista; les vores amplien o redueixen. */}
+      {!isFull && (
+        <Navigator
+          curve={curve}
+          range={[H0, H1]}
+          now={now?.hour}
+          onRange={(r, live) => {
+            setGesture(live)
+            setView(r[1] - r[0] > FULL_SPAN - 0.5 ? FULL : r)
+          }}
+        />
+      )}
+
       {/* Capes: totes en una línia, mateixa amplada (icona a sobre, nom a sota). */}
       {/* Quatre iguals en una fila, amb la mateixa lletra (la que fa cabre «Temperatura»); amb text gran o mòbil estret, 2 × 2. */}
       {onToggle && <div className="@container mb-4 mt-2"><div ref={chipsRef} role="group" aria-label="Capes del gràfic" className="grid grid-cols-2 gap-1.5 @min-[19.5rem]:grid-cols-4">
@@ -941,5 +955,94 @@ function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) 
       )}
     </div>,
     document.body,
+  )
+}
+
+/**
+ * Navegador sota el gràfic (com els selectors de rang dels gràfics de borsa): el dia sencer amb la corba en petit
+ * i una finestra amb la part que es veu. Arrossegar la finestra mou la vista; arrossegar-ne una vora amplia o redueix;
+ * un toc fora la porta allà.
+ */
+function Navigator({ curve, range, now, onRange }: { curve: HourEnergy[]; range: Range; now?: number; onRange: (r: Range, live: boolean) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ mode: 'move' | 'left' | 'right'; x0: number; r0: Range; id: number; moved: boolean } | null>(null)
+  const VW = 300
+  const VH = 40
+  const nx = (h: number) => ((h - FULL[0]) / FULL_SPAN) * VW
+  const pts = Array.from({ length: 73 }, (_, i): [number, number] => {
+    const h = FULL[0] + (FULL_SPAN * i) / 72
+    return [nx(h), VH - 4 - energyAt(curve, h) * (VH - 10)]
+  })
+  const line = toPath(pts)
+  const area = `${line} L${VW} ${VH} L0 ${VH} Z`
+  const [a, b] = range
+  const hourAt = (clientX: number) => {
+    const r = ref.current!.getBoundingClientRect()
+    return FULL[0] + clamp((clientX - r.left) / r.width, 0, 1) * FULL_SPAN
+  }
+  const down = (e: PointerEvent) => {
+    const r = ref.current!.getBoundingClientRect()
+    const px = (h: number) => r.left + ((h - FULL[0]) / FULL_SPAN) * r.width
+    const x = e.clientX
+    // Les vores es poden agafar fins a 18 px de distància (el dit és gruixut); a dins, es mou.
+    const dl = Math.abs(x - px(a))
+    const dr = Math.abs(x - px(b))
+    let mode: 'move' | 'left' | 'right' = 'move'
+    if (Math.min(dl, dr) < 18) mode = dl < dr ? 'left' : 'right'
+    let r0: Range = [a, b]
+    if (mode === 'move' && (x < px(a) || x > px(b))) {
+      // Fora de la finestra: la porta allà, centrada al dit, i es pot continuar arrossegant.
+      r0 = rangeAt(hourAt(x) - (b - a) / 2, b - a)
+      onRange(r0, false)
+    }
+    drag.current = { mode, x0: x, r0, id: e.pointerId, moved: false }
+    ref.current!.setPointerCapture(e.pointerId)
+  }
+  const move = (e: PointerEvent) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    if (!d.moved && Math.abs(e.clientX - d.x0) < 4) return
+    d.moved = true
+    const w = ref.current!.getBoundingClientRect().width
+    const dh = ((e.clientX - d.x0) / w) * FULL_SPAN
+    const [s0, e0] = d.r0
+    if (d.mode === 'move') onRange(rangeAt(s0 + dh, e0 - s0), true)
+    else if (d.mode === 'left') onRange([clamp(s0 + dh, FULL[0], e0 - MIN_SPAN), e0], true)
+    else onRange([s0, clamp(e0 + dh, s0 + MIN_SPAN, FULL[1])], true)
+  }
+  const end = (e: PointerEvent) => {
+    const d = drag.current
+    if (d?.id !== e.pointerId) return
+    drag.current = null
+    if (d.moved) onRange(range, false)
+  }
+  const L = pct(nx(a), VW)
+  const Wd = pct(nx(b) - nx(a), VW)
+  return (
+    <div
+      ref={ref}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={end}
+      onPointerCancel={end}
+      aria-hidden="true"
+      className="relative mt-2 h-12 touch-none select-none overflow-hidden rounded-card bg-surface"
+    >
+      <svg viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="none" className="absolute inset-0 size-full">
+        <path d={area} fill="var(--color-primary-soft)" opacity={0.75} />
+        <path d={line} fill="none" stroke="var(--color-curve)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        {now !== undefined && <path d={`M${nx(now)} 0V${VH}`} stroke="var(--color-ink)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />}
+      </svg>
+      {/* Fora de la finestra, apagat. */}
+      <div className="pointer-events-none absolute inset-y-0 left-0 bg-bg/70" style={{ width: L }} />
+      <div className="pointer-events-none absolute inset-y-0 right-0 bg-bg/70" style={{ left: `calc(${L} + ${Wd})` }} />
+      <div className="pointer-events-none absolute inset-y-0 rounded-card border-2 border-primary" style={{ left: L, width: Wd }}>
+        <span className="absolute -left-1 top-1/2 h-6 w-2 -translate-y-1/2 rounded-full bg-primary" />
+        <span className="absolute -right-1 top-1/2 h-6 w-2 -translate-y-1/2 rounded-full bg-primary" />
+      </div>
+      {[12, 18].map((t) => (
+        <span key={t} className="num pointer-events-none absolute bottom-0.5 -translate-x-1/2 text-micro text-muted" style={{ left: pct(nx(t), VW) }}>{t}</span>
+      ))}
+    </div>
   )
 }
