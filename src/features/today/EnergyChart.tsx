@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CircleCheck, Plus, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { factorByKey, WEATHER_FACTORS } from '../../core/catalog'
@@ -167,8 +167,8 @@ function MiniClimate({ m, at, hhmm, onList }: { m: Mini; at: { left: string; top
     >
       <Icon size={17} strokeWidth={2.4} aria-hidden="true" />
       {more > 0 && (
-        <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full border border-surface bg-ink text-surface">
-          <Plus size={10} strokeWidth={3.4} />
+        <span aria-hidden="true" className="num absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border border-surface bg-ink px-0.5 text-micro font-bold leading-none text-surface">
+          +{more}
         </span>
       )}
     </motion.button>
@@ -438,7 +438,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   // Quatre tipus que no es barregen mai. Els registres (episodis i «Com estic») van a la franja de dalt, a la seva hora.
   // Els factors personals (son, estrès...) no tenen hora: van fora del gràfic, en una fila a dalt a la dreta;
   // els del clima, petits i en blau, damunt de la línia de temperatura, a la seva hora. La resta no tapa la franja, la línia ni cap altra icona:
-  // les del mateix tipus que es trepitjarien fan una sola bola (la que més pesa) amb un «+» per veure la resta.
+  // les del mateix tipus que es trepitjarien fan una sola bola (la que més pesa) amb un «+N» (les que amaga) per veure la resta.
   const unit = width > 0 ? W / width : 0
   const r = 24 * targetScale * unit
   // Franja de dalt, compartida pels registres i l'hora (la pastilla baixa just a sota si hi ha un registre a la mateixa hora).
@@ -488,7 +488,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const cornerX = W - 2 * r - 8 * unit
   const arrowW = 1.5 * r
   const slots: Slot[] = []
-  // Clima: grups de les que es trepitjarien (la que més pesa, amb «+»).
+  // Clima: grups de les que es trepitjarien (la que més pesa, amb «+N»).
   const rMini = 16 * targetScale * unit
   const minis: Mini[] = []
   for (const b of [...climate].sort((a, b) => a.hour - b.hour)) {
@@ -516,7 +516,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     const bandBoxes = occupied.length // els graus poden anar damunt de la franja; les icones, no
     if (showNow) occupied.push({ left: nowX - 9.5, right: nowX + 9.5, top: ey(now!.hour) - 9.5, bottom: ey(now!.hour) + 9.5 })
     const line = showTemp ? tempPoints : []
-    // Les icones del clima són fixes a la seva hora (amb el «+», que sobresurt) i la resta les esquiva.
+    // Les icones del clima són fixes a la seva hora (amb el «+N», que sobresurt) i la resta les esquiva.
     for (const m of minis) occupied.push({ left: m.x - rMini - 2, right: m.x + rMini + 6 * unit, top: m.y - rMini - 6 * unit, bottom: m.y + rMini + 2 })
     // Agrupa per tipus les que es tocarien de costat; la primera del grup és la que més pesa.
     for (const lane of ['weather', 'state', 'episode'] as const) {
@@ -709,8 +709,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
             >
               <Icon size={22} strokeWidth={2.3} aria-hidden="true" />
               {more > 0 && (
-                <span aria-hidden="true" className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full border-2 border-surface bg-ink text-surface">
-                  <Plus size={14} strokeWidth={3.2} />
+                <span aria-hidden="true" className="num absolute -right-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full border-2 border-surface bg-ink px-0.5 text-micro font-bold leading-none text-surface">
+                  +{more}
                 </span>
               )}
             </motion.button>
