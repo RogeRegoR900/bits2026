@@ -15,9 +15,10 @@ import { POP, TAP_ROUND } from '../../ui/motion'
 
 /* Geometria del gràfic. */
 const W = 350
-const H = 212
-const TOP = 34
-const BOT = 186
+/** A dalt (fins a `TOP`) hi ha la franja dels registres: així no toquen mai la corba, encara que sigui a 100. */
+const H = 266
+const TOP = 88
+const BOT = 240
 type Range = [number, number]
 const FULL: Range = [6, 24]
 const FULL_SPAN = FULL[1] - FULL[0]
@@ -394,10 +395,10 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
 
   // --- Icones del gràfic ---
-  // Quatre tipus que no es barregen mai: l'estat del dia (factors personals: son, estrès...) en una tira a dalt,
-  // sempre junts; el clima, en blau, al costat de la línia de temperatura; els «Com estic», a l'energia que vas dir;
-  // i els episodis, per sota de la franja. Cap no tapa la franja, la línia ni una altra icona: les del mateix tipus
-  // que es trepitjarien fan una sola bola (la que més pesa) amb un «+» per veure la resta.
+  // Quatre tipus que no es barregen mai. Els registres (episodis i «Com estic») van a la franja de dalt, a la seva hora.
+  // Els factors, dins del gràfic: els personals (son, estrès...) enganxats a la franja de previsió, que és el que mouen;
+  // els del clima, en blau, al costat de la línia de temperatura. Cap no tapa la franja, la línia ni una altra icona:
+  // les del mateix tipus que es trepitjarien fan una sola bola (la que més pesa) amb un «+» per veure la resta.
   const unit = width > 0 ? W / width : 0
   const r = 24 * targetScale * unit
   const topLimit = 26 * unit // la pastilla de l'hora
@@ -405,7 +406,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     if (layers.forecast && forecast && h >= from) return { hi: yOf(edge(h, 1)), lo: yOf(edge(h, -1)) }
     return { hi: ey(h) - 3, lo: ey(h) + 3 }
   }
-  const personal: Bubble[] = []
   const bubbles: Bubble[] = []
   factors.forEach((f, i) => {
     const weather = WEATHER_FACTORS.has(f.key)
@@ -416,8 +416,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
       bg: weather ? 'var(--color-weather-soft)' : c.bg, fg: weather ? 'var(--color-weather)' : c.fg, edge: weather ? 'var(--color-weather)' : 'var(--color-surface)',
       open: () => onPick(i),
     }
-    if (!weather && layers.icons) personal.push(b)
-    if (weather && showTemp && inRange(f.hour)) bubbles.push(b)
+    if (weather ? showTemp : layers.icons) if (inRange(f.hour)) bubbles.push(b)
   })
   if (layers.records) {
     for (const e of episodes)
@@ -448,7 +447,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     }
     const line = showTemp ? tempPoints : []
     // Agrupa per tipus les que es tocarien de costat; la primera del grup és la que més pesa.
-    for (const lane of ['weather', 'state', 'episode'] as const) {
+    for (const lane of ['personal', 'weather', 'state', 'episode'] as const) {
       const sorted = bubbles.filter((b) => b.lane === lane).sort((a, b) => a.hour - b.hour)
       const groups: Bubble[][] = []
       for (const b of sorted) {
@@ -460,35 +459,26 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         g.sort((a, b) => a.rank - b.rank)
         const h = g.reduce((s, b) => s + b.hour, 0) / g.length
         const band = bandAt(h)
+        const above = band.hi - r - 4
         const target =
-          lane === 'weather' ? (ty(h) - r - 4 < topLimit + r ? ty(h) + r + 4 : ty(h) - r - 4)
-          : lane === 'state' ? yOf(g.reduce((s, b) => s + (b.energy ?? 0), 0) / g.length)
-          : band.lo + r + 4
+          lane === 'weather' ? (ty(h) - r - 4 < TOP ? ty(h) + r + 4 : ty(h) - r - 4)
+          : lane === 'personal' ? (above < TOP ? band.lo + r + 4 : above)
+          : topLimit + r + 2
         slots.push({ items: g, hour: h, target, x: 0, y: 0 })
       }
     }
-    const place = chartPlacement(W, topLimit, BOT, line, occupied)
-    for (const sl of slots.sort((a, b) => a.items[0].rank - b.items[0].rank)) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1, 2 * r))
+    // Factors dins del gràfic (a prop de la franja o de la línia); registres a la seva franja de dalt.
+    const place = chartPlacement(W, TOP - 6, BOT, line, occupied)
+    const placeRecord = chartPlacement(W, topLimit, TOP - 2, [], [])
+    for (const sl of slots.sort((a, b) => a.items[0].rank - b.items[0].rank)) {
+      const record = sl.items[0].lane === 'state' || sl.items[0].lane === 'episode'
+      Object.assign(sl, (record ? placeRecord : place)(hx(sl.hour), sl.target, r + 1, 2 * r))
+    }
   }
   const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
   return (
     <>
-      {/* L'estat del dia (factors personals: son, estrès...): no depenen de l'hora, van junts a dalt del gràfic. */}
-      <AnimatePresence initial={false}>
-        {personal.length > 0 && (
-          <motion.div {...fade} role="group" aria-label="Estat del dia" className="mb-1.5 flex items-center justify-end gap-1.5">
-            {personal.map((b) => {
-              const Icon = b.icon
-              return (
-                <motion.button key={b.key} whileTap={TAP_ROUND} onClick={b.open} aria-label={`${b.label}: ${b.say}. Obre`} className="grid size-12 place-items-center rounded-full border-[3px] shadow-soft" style={{ background: b.bg, color: b.fg, borderColor: b.edge }}>
-                  <Icon size={22} strokeWidth={2.3} aria-hidden="true" />
-                </motion.button>
-              )
-            })}
-          </motion.div>
-        )}
-      </AnimatePresence>
       <div
         ref={box}
         onPointerDown={down}
@@ -501,7 +491,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           swallowClick.current = false
           ev.stopPropagation()
         }}
-        className={`relative aspect-[350/212] touch-pan-y select-none overflow-hidden rounded-card bg-surface ${zoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}
+        className={`relative aspect-[350/266] touch-pan-y select-none overflow-hidden rounded-card bg-surface ${zoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}
       >
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden="true">
           <defs>
