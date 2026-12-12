@@ -2,15 +2,13 @@ import { ChevronLeft, ChevronRight, Info } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { localDay } from '../../core/diary/day'
-import { bandOf } from '../../core/predictor'
-import { BAND_INK } from '../../ui/Gauge'
 import { dayOf, longDate } from '../today/forecast'
 
 const MONTHS = ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny', 'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre']
 const HEAD = ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg']
 
 /**
- * Calendari del mes per triar un dia. Només es poden triar els dies amb previsió, amb el seu color a sota.
+ * Calendari del mes per triar un dia. Només es poden triar els dies amb previsió.
  * Es pot passar als mesos de més enllà: en tocar-hi un dia, un avís diu fins on arriba.
  */
 export function MonthPicker({ days, value, onChange }: { days: { d: string; score: number }[]; value: string; onChange: (d: string) => void }) {
@@ -71,10 +69,9 @@ export function MonthPicker({ days, value, onChange }: { days: { d: string; scor
               aria-label={score === undefined ? longDate(d) : `${d === today ? 'Avui, ' : ''}${longDate(d)}: ${score}`}
               onClick={() => (far ? setTooFar(true) : onChange(d))}
               style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
-              className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-inner border-2 leading-none ${on ? 'border-primary bg-primary-soft' : 'border-transparent'} ${score === undefined ? 'text-muted opacity-40' : 'font-bold text-ink'}`}
+              className={`flex min-w-0 flex-col items-center justify-center rounded-inner border-2 leading-none ${on ? 'border-primary bg-primary-soft' : 'border-transparent'} ${score === undefined ? 'text-muted opacity-40' : 'font-bold text-ink'}`}
             >
               <span className={`num text-body leading-none ${d === today ? 'underline decoration-2 underline-offset-4' : ''}`}>{i + 1}</span>
-              {score !== undefined && <span className="mt-0.5 h-1.5 w-5 rounded-full" style={{ background: BAND_INK[bandOf(score)] }} />}
             </button>
           )
         })}
