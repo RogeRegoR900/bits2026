@@ -101,6 +101,8 @@ interface Row {
   points: number
   /** Color: verd si ajuda, groc si pesa una mica, vermell si pesa molt. Per defecte, segons els punts. */
   tone?: Tone
+  /** Factor del clima: icona en blau, i es mostra o s'amaga amb la capa Clima. */
+  weather?: boolean
   onPick: () => void
 }
 
@@ -119,16 +121,16 @@ const TONE: Record<Tone, string> = {
 }
 const TONE_OF_STATUS = { ok: 'good', warn: 'warn', risk: 'bad' } as const
 
-function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Prediction; w: OpenWeights; hour?: number; when: string; hours: WeatherHour[]; best: string; extra: Row[]; onPick: (f: ShownFactor, points: number) => void }) {
+function Affects({ p, w, hour, when, hours, best, extra, showWeather, onPick }: { p: Prediction; w: OpenWeights; hour?: number; when: string; hours: WeatherHour[]; best: string; extra: Row[]; showWeather: boolean; onPick: (f: ShownFactor, points: number) => void }) {
   const at = hour !== undefined ? hours.find((h) => Number(h.hour.slice(11, 13)) === Math.round(hour) % 24) : undefined
   const slope = p.risk * (1 - p.risk) * 100 || 1
   const model: Row[] = contributionsAt(p, w, at).map((c) => {
     // L'etiqueta i el text segueixen el signe d'aquesta hora (punts positius = t'ajuda).
     const f = explainFactor(p.factors.find((x) => x.key === c.key)!, hours, best, -c.points / slope)
-    return { key: c.key, icon: factorByKey[f.key].icon, label: f.label, points: c.points, tone: TONE_OF_STATUS[f.status], onPick: () => onPick(f, c.points) }
+    return { key: c.key, icon: factorByKey[f.key].icon, label: f.label, points: c.points, tone: TONE_OF_STATUS[f.status], weather: WEATHER_FACTORS.has(f.key), onPick: () => onPick(f, c.points) }
   })
   const rows = [...extra, ...model]
-    .filter((r) => Math.abs(r.points) >= 1)
+    .filter((r) => Math.abs(r.points) >= 1 && (showWeather || !r.weather))
     .sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
     .slice(0, 6)
   const max = Math.max(4, ...rows.map((r) => Math.abs(r.points)))
@@ -155,7 +157,7 @@ function Affects({ p, w, hour, when, hours, best, extra, onPick }: { p: Predicti
                     </motion.span>
                   )}
                 </span>
-                <span className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
+                <span className={`grid size-12 place-items-center rounded-full shadow-soft ${r.weather ? 'border-[3px] border-weather bg-weather-soft text-weather' : 'bg-surface text-ink'}`}>
                   <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
                 </span>
                 <span className="flex min-w-0 items-center gap-2">
@@ -396,7 +398,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
         scrub={scrub}
         onScrub={setScrub}
       />
-      <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} extra={extra} onPick={(f, points) => setPicked({ f, points })} />
+      <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} extra={extra} showWeather={layers.temp} onPick={(f, points) => setPicked({ f, points })} />
       <InfoSheet info={info} onClose={() => setInfo(null)} />
       <EpisodeEdit group={epGroup} onClose={() => setEpId(null)} />
       <StateEdit id={state?.id ?? null} points={state?.points} onClose={() => setState(null)} />
