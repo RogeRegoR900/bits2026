@@ -283,6 +283,23 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
   const hMax = ints.reduce((a, b) => (interp(temps, b) > interp(temps, a) ? b : a), ints[0])
   const hMin = ints.reduce((a, b) => (interp(temps, b) <= interp(temps, a) ? b : a), ints[0])
 
+  const shownLayers = LAYERS.filter((l) => !chips || chips.includes(l.key))
+  // Resum per a lectors de pantalla: el que la corba diu a qui la veu (tot el dia, encara que estigui ampliat).
+  const score = (h: number) => Math.round(energyAt(curve, h) * 100)
+  const next = Array.from({ length: FULL_SPAN + 1 }, (_, i) => FULL[0] + i).filter((h) => !now || h > now.hour)
+  const best = next.reduce((a, b) => (score(b) > score(a) ? b : a), next[0])
+  const worst = next.reduce((a, b) => (score(b) < score(a) ? b : a), next[0])
+  const summary = [
+    label,
+    now && curve.length ? `Ara, ${score(now.hour)} sobre 100` : '',
+    next.length && curve.length
+      ? `${now ? 'Previsió per a la resta del dia' : 'Previsió'}: el més alt, ${score(best)} a les ${best} h; el més baix, ${score(worst)} a les ${worst} h`
+      : '',
+    temps.length && shownLayers.some((l) => l.key === 'temp') ? `Temperatura: mínima ${Math.round(tlo)} graus, màxima ${Math.round(thi)}` : '',
+  ]
+    .filter(Boolean)
+    .join('. ')
+
   const showNow = !!now && inRange(now.hour)
   const nowX = showNow ? hx(now!.hour) : -40
   const showScrub = scrub !== null && inRange(scrub)
@@ -306,7 +323,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
       return [...acc, { ...m, x }]
     }, [])
   const xToHour = (x: number) => H0 + (x / W) * span
-  const shownLayers = LAYERS.filter((l) => !chips || chips.includes(l.key))
   const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
 
   // Episodis que coincideixen al gràfic (les boles es trepitjarien): van al mateix grup. En ampliar se separen.
@@ -381,7 +397,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
           )}
 
         </svg>
-        <div role="img" aria-label={label} className="absolute inset-0" />
+        <div role="img" aria-label={summary} className="absolute inset-0" />
 
         <AnimatePresence>
           {layers.temp &&
