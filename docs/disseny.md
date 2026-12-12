@@ -134,7 +134,9 @@ Referència: [prototip/vistes.html](prototip/vistes.html). Quan contradigui secc
 - **En baixar** (variant M2): la capçalera queda fixa i compacta, amb la data petita i una minicorba amb «Ara: energia alta». A sota apareixen, separats per una línia amb nom: **Què m'afecta ara** (tots els factors, números dins la barra, N2) i **Et convé**.
 - **Detall d'un factor**: full que puja des de baix, amb el número, «Per què?» i «Què pots fer».
 - **Setmana**: barres amb bigoti i color, dies passats ratllats, i a sota el millor dia i el més difícil.
-- **Diari**: calendari de colors amb punt per als episodis; tres xifres (dies seguits, encert, despeses), ajuts i cost avançat. **Un dia**: línia del dia amb registres i despeses (D2 + costos).
+- **Diari** (fet): calendari del mes amb cada dia pintat segons com va anar (verd, groc, vermell; mateix criteri que l'etiqueta del model). El color no va sol: **el cercle s'omple segons l'energia** (ple, 2/3, 1/3). Punt per als episodis, avui amb anella, fletxes o lliscar per canviar de mes. Tres xifres: **dies seguits**, **encert** de la previsió (model entrenat només amb els dies d'abans dels últims 60 i comparat amb el que va passar) i **despeses** del mes (porta a `/costos`). Ajuts i cost avançat viuen a `/costos`.
+- **Un dia** (`/diari?dia=AAAA-MM-DD`, també des de la Setmana): pastilla de com va anar i del que es va preveure, sis fitxes amb icona (son, fatiga, estrès, activitat o passos, màxima/mínima, despeses), la línia del dia amb registres, episodis amb durada i despeses (marca «Ajut» si l'espera un ajut pendent), i al peu «ha costat» i «pendent d'ajut». Dies futurs: previsió, temperatura, plans i despeses recurrents previstes. Fletxes o lliscar per anar al dia anterior o següent; tocar un registre mostra «Esborra».
+- **Com estic** (fet): una sola pantalla amb valors ja posats (son del rellotge si n'hi ha, i si no l'últim registre): hores dormides amb + i −, fatiga 0-10 en una fila de números, estrès en 3 opcions (Calma, Normal, Molt) i minuts d'activitat (0, 15, 30, 60, 90+). Un toc a «Desa» si tot quadra. En desar: foc, ratxa i fites de 3, 7 i 30 dies.
 - **Compartir**: full amb «Amb un amic» (enllaç en directe del dia triat) i «Amb el metge» (informe PDF o QR).
 - **Estil comú**: cada pantalla segueix l'ordre títol → peça principal → com a molt tres destacats → una frase de consell → detall en baixar.
 
@@ -167,8 +169,6 @@ Vista **Setmana**: títol amb el rang de dates, 7 càpsules que s'omplen segons 
 **«Què m'afecta ara»** (pesos oberts, variant C1): mostra l'efecte de **cada factor en aquest moment** (pes × valor actual), no el pes general. Al mig, la icona del factor; a l'esquerra, en verd, el que t'ajuda, amb el nom del pol positiu a la punta («Dormir bé») i un número **positiu** («+0,9»); a la dreta, en vermell, el que et pesa («Calor», «−1,2»). El número són punts d'energia sobre 10. Ordenat pel que més compta ara, i a sota el total. A Pronòstic, sota els 3 cercles de factors hi ha una **línia divisòria**; en lliscar cap avall apareix la llista completa de «Què m'afecta ara» (és l'única part de la pantalla que demana desplaçar-se). El text dels pols va sempre a les puntes (verd a l'esquerra, vermell a la dreta); la posició dels números està en proves (N1–N3).
 
 **Enllaç per a amics**: mostra **el mateix gràfic de Pronòstic**, però només del **dia que la persona tria compartir**, sense factors ni dades de salut. S'actualitza en **temps real** quan l'amic l'obre.
-
-**Diari**: calendari del mes amb cada dia pintat segons com va anar (verd, groc, vermell). Què es veu en entrar en un dia està en proves (D1 fitxa, D2 línia del dia, D3 previst i real).
 
 **Ajustos**: de moment hi van totes les opcions; l'ordre es decidirà més endavant.
 
@@ -206,5 +206,6 @@ Un sol amb 12 raigs que es van **carregant**: comencen en verd menta a dalt i, e
 ## Pendent
 
 - [x] Icona de l'app: vegeu la secció **Icona**.
-- [ ] Pantalla Diari
-- [ ] Fluxos del menú + (check-in en < 30 s, episodi, despesa, pla, ajut)
+- [x] Pantalla Diari
+- [x] Check-in en < 30 s
+- [ ] Fluxos del menú + (episodi, pla)

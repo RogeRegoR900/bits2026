@@ -52,3 +52,7 @@ Es va omplint a mesura que s'acaba cada bloc.
 | 1 | Benvinguda (3 pantalles), Ajustos en 4 pestanyes, notificacions |
 | 2 | Full de Compartir amb privadesa i enllaços actius, pàgina de l'amic amb FAQ, informe del metge |
 | 3 | Diari (calendari, fitxa d'un dia passat, línia d'un dia futur), check-in en < 30 s amb gamificació |
+
+**Sessió 3, fet:**
+
+- **Diari** (`src/features/diary/`, substitueix `checkin/CheckinPage.tsx`): calendari del mes amb el cercle omplert segons el dia, punt d'episodi, xifres de ratxa, encert de la previsió (fora de mostra, últims 60 dies) i despeses del mes; vista d'un dia a `/diari?dia=` amb fitxes, línia del dia i cost. **Com estic** (`checkin/CheckinForm.tsx`): una pantalla amb valors per defecte i celebració amb fites 3/7/30 (`core/gamification.ts`). Revisat a 390 px i escriptori, clar i fosc, mides S/M/L.
