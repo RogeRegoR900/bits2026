@@ -5,7 +5,8 @@ import { factorByKey } from '../../core/catalog'
 import type { WeatherHour } from '../../core/db'
 import { usePrefs } from '../../core/prefs/prefs'
 import { Sheet } from '../../ui/Sheet'
-import { bandEdges, energyAt, marginAt, type HourEnergy } from '../../core/predictor'
+import { BAND_COLOR } from '../../ui/Gauge'
+import { bandEdges, bandOf, energyAt, marginAt, type HourEnergy } from '../../core/predictor'
 import { STATUS, type ShownFactor } from './forecast'
 import { LAYERS, type LayerKey, type Layers } from './layers'
 
@@ -100,6 +101,8 @@ interface ChartProps {
   layers: Layers
   /** Dades mesurades pel rellotge fins ara. */
   measured: Point[]
+  /** Els «Com estic» de la persona, a la seva hora. */
+  reports?: Point[]
   /** Episodis registrats aquell dia. */
   episodes?: Mark[]
   /** En tocar un episodi s'obre la seva fitxa. */
@@ -119,7 +122,7 @@ interface ChartProps {
  * gràfic tria una hora (i es pot arrossegar); dos dits amplien i desplacen (o Ctrl + roda); un cop ampliat, arrossegar amb un dit desplaça (l'hora es tria amb un toc), i un
  * doble toc amplia o torna al dia sencer.
  */
-export function EnergyChart({ curve, hours, factors, now, confidence, margin, label, layers, measured, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
+export function EnergyChart({ curve, hours, factors, now, confidence, margin, label, layers, measured, reports = [], episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
   const [scrubOwn, setScrubOwn] = useState<number | null>(null)
   const scrub = scrubProp !== undefined ? scrubProp : scrubOwn
   const setScrub = (h: number | null) => {
@@ -375,6 +378,14 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
             )}
           </AnimatePresence>
 
+          {/* El que has dit: un punt ple amb el color del teu estat (bo, regular o dolent). */}
+          {layers.records &&
+            reports
+              .filter((r) => inRange(r.hour))
+              .map((r) => (
+                <motion.circle key={`r${r.hour}`} cx={hx(r.hour)} cy={yOf(r.energy)} r="7" fill={BAND_COLOR[bandOf(r.energy * 100)]} stroke="var(--color-surface)" strokeWidth="3" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }} />
+              ))}
+
           {showNow && <path d={`M${nowX.toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
           {showNow && (
             <motion.circle cx={nowX} cy={ey(now!.hour)} r="7.5" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 400, damping: 18 }} />
@@ -485,9 +496,9 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
               key={l.key}
               aria-pressed={on}
               onClick={() => onToggle(l.key)}
-              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-card border-2 px-0 text-micro font-bold tracking-tight transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
+              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-card border-2 px-0 text-micro font-bold tracking-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
             >
-              <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
+              <Icon size={20} strokeWidth={2.4} aria-hidden="true" className={`transition-opacity ${on ? 'text-primary' : 'opacity-50'}`} />
               <span className="max-w-full truncate">{l.label}</span>
             </button>
           )

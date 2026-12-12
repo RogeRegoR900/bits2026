@@ -8,7 +8,7 @@ type Key = 'estic' | 'episodi' | 'despesa'
 
 /** Accessos del +, d'esquerra a dreta. */
 const ITEMS: { key: Key; label: string; icon: LucideIcon; bg: string; fg: string }[] = [
-  { key: 'estic', label: 'Com estic', icon: CircleCheck, bg: 'var(--color-primary)', fg: '#fff' },
+  { key: 'estic', label: 'Com estic', icon: CircleCheck, bg: 'var(--color-primary)', fg: 'var(--color-surface)' },
   { key: 'episodi', label: 'Episodi', icon: Zap, bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)' },
   { key: 'despesa', label: 'Despesa', icon: Coins, bg: 'var(--color-surface)', fg: 'var(--color-ink)' },
 ]
@@ -48,7 +48,7 @@ export function RadialMenu() {
             key="scrim"
             aria-label="Tanca el menú"
             tabIndex={-1}
-            className="fixed inset-0 -z-10 bg-ink/45"
+            className="fixed inset-0 -z-10 bg-scrim/60 backdrop-blur-[3px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

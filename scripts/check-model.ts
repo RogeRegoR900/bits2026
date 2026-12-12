@@ -1,106 +1,112 @@
-// Comprova que el model aprèn el patró del pacient sintètic: npx tsx scripts/check-model.ts
+// Comprova que el model aprèn el patró del pacient sintètic: npm run check-model [llavors] [dies]
+// Un sol any sintètic té molt de soroll (amb el pes del recent compten uns 85 dies), així que
+// es mostra la mitjana i la desviació de diverses llavors, no un sol pacient.
 import 'fake-indexeddb/auto'
 import { db } from '../src/core/db'
 import { loadKey } from '../src/core/crypto/keys'
 import { priorFor } from '../src/core/predictor/prior'
 import { PROFILES } from '../src/core/synthetic/profiles'
-import { buildSources, labeledHistory } from '../src/core/predictor/features'
+import { addDays, buildSources, featuresFor, labeledHistory } from '../src/core/predictor/features'
 import { LogisticPredictor } from '../src/core/predictor/logistic'
 import { generateDemo, REPEAT_TRUTH } from '../src/core/synthetic/generate'
 import { episodeChance, episodePattern } from '../src/core/predictor/pattern'
-import { energyCurve, wellbeing } from '../src/core/predictor/energy'
-import { nowcast } from '../src/core/predictor/nowcast'
-import { withSimilarDays } from '../src/core/predictor/similar'
 import { forecastFeatures, horizonMargin, learnHabits, learnHorizon } from '../src/core/predictor/uncertainty'
-import { addDays, featuresFor } from '../src/core/predictor/features'
+import { withSimilarDays } from '../src/core/predictor/similar'
 
 loadKey()
-let seed = 7
-const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+const SEEDS = Number(process.argv[2] ?? 10)
+const DAYS = Number(process.argv[3] ?? 365)
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+const sd = (xs: number[]) => Math.sqrt(mean(xs.map((x) => (x - mean(xs)) ** 2)))
+
+// Soroll reproduïble per simular l'error de la previsió del temps.
+let noiseSeed = 7
+const rnd = () => ((noiseSeed = (noiseSeed * 16807) % 2147483647) - 1) / 2147483646
 const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd())
+const WEATHER = ['tempMax', 'coldMin', 'firstCold', 'tempDelta24h', 'humidity', 'pressureDrop24h'] as const
+const LEADS = [1, 3, 7]
+const HOURS = [0, 1, 3, 6, 12, 24, 72, 168]
+
 for (const profile of PROFILES) {
-  const r = await generateDemo(profile, { days: Number(process.argv[2] ?? 365), real: false })
-  const s = buildSources(await db.checkins.toArray(), await db.weather.toArray(), await db.wearable.toArray(), await db.episodes.toArray(), profile.city)
-  const h = labeledHistory(s)
-  const m = new LogisticPredictor(priorFor(profile.sensitivity))
-  m.train(h)
-  const w = m.getWeights(), p = m.getPopulationWeights()
-  console.log(`\n${profile.name} (${profile.condition}, ${profile.sensitivity})`, r.checkins, 'dies,', h.filter((x) => x.badDay).length, 'mals dies')
-  for (const k of Object.keys(w.weights)) {
+  const prior = priorFor(profile.sensitivity)
+  const weights: Record<string, number[]> = {}
+  const briers = { base: [] as number[], model: [] as number[], similar: [] as number[] }
+  const repeat: number[] = []
+  const ahead = LEADS.map(() => ({ copied: [] as number[], expected: [] as number[], uncertain: [] as number[], inside: [] as number[], width: [] as number[] }))
+  const bands = HOURS.map(() => [] as number[])
+  const episode = { said: [] as number[], real: [] as number[] }
+
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    await generateDemo(profile, { days: DAYS, seed, real: false })
+    const episodes = await db.episodes.toArray()
+    const s = buildSources(await db.checkins.toArray(), await db.weather.toArray(), await db.wearable.toArray(), episodes, profile.city)
+    const h = labeledHistory(s)
+    const m = new LogisticPredictor(prior)
+    m.train(h)
+    for (const [k, v] of Object.entries(m.getWeights().weights)) (weights[k] ??= []).push(v)
+
+    // Patró d'episodis: després d'un, en ve un altre el mateix dia?
+    repeat.push(episodePattern(episodes).pRepeat)
+
+    // Validació: entrena amb tot menys els últims 60 dies i prediu aquests 60 (Brier: més baix, millor).
+    const sorted = [...h].sort((a, b) => a.date!.localeCompare(b.date!))
+    const train = sorted.slice(0, -60), test = sorted.slice(-60)
+    const mt = new LogisticPredictor(prior)
+    mt.train(train)
+    const brier = (ps: number[]) => mean(ps.map((q, i) => (q - (test[i].badDay ? 1 : 0)) ** 2))
+    const rate = train.filter((d) => d.badDay).length / train.length
+    briers.base.push(brier(test.map(() => rate)))
+    briers.model.push(brier(test.map((d) => mt.predict(d.features).risk)))
+    briers.similar.push(brier(test.map((d) => withSimilarDays(mt.predict(d.features), d.features, train, mt.getWeights()).risk)))
+
+    // Probabilitat d'episodi: la mitjana prevista s'assembla a la freqüència real?
+    const pat = episodePattern(episodes, test[0].date, train)
+    const had = new Set(episodes.filter((e) => e.type !== 'brot').map((e) => e.start.slice(0, 10)))
+    episode.said.push(mean(test.map((d) => episodeChance(pat, mt.predict(d.features).risk))))
+    episode.real.push(mean(test.map((d) => (had.has(d.date!) ? 1 : 0))))
+
+    // El futur incert: predir un dia sabent només fins a k dies abans, amb error a la previsió del temps.
+    const hz = learnHorizon(train, s, (f) => mt.predict(f).risk, [])
+    for (const [n, k] of LEADS.entries())
+      for (const d of test) {
+        const known = addDays(d.date!, -k)
+        const upTo = <T>(m: Map<string, T>) => new Map([...m].filter(([day]) => day <= known))
+        const sk = { ...s, checkins: upTo(s.checkins), wearable: upTo(s.wearable), episodes: episodes.filter((e) => e.start.slice(0, 10) <= known) }
+        const f = forecastFeatures(d.date!, known, sk, learnHabits(sk, known))
+        const copied = featuresFor(d.date!, sk)
+        for (const key of WEATHER) copied[key] = f.mean[key] = Math.max(0, f.mean[key] + gauss() * (f.sd[key] ?? 0))
+        const y = d.badDay ? 1 : 0
+        const p = mt.predict(f.mean, '48h', f.sd)
+        const a = ahead[n]
+        a.copied.push((mt.predict(copied).risk - y) ** 2)
+        a.expected.push((mt.predict(f.mean).risk - y) ** 2)
+        a.uncertain.push((p.risk - y) ** 2)
+        const m = horizonMargin({ state: hz.state, inputs: Array.from({ length: k + 1 }, (_, i) => (i === k ? p.uncertainty!.sd : 0)) }, k * 24)
+        a.width.push(m * 100)
+        a.inside.push(Math.abs(1 - s.checkins.get(d.date!)!.fatigue * 0.08 - (0.2 + 0.68 * (1 - p.risk))) <= m ? 100 : 0)
+      }
+
+    // Com creix la franja des d'ara (no s'ha d'estrènyer mai).
+    const today = sorted.at(-1)!.date!
+    const habits = learnHabits(s, today)
+    const week = Array.from({ length: 8 }, (_, i) => {
+      const f = forecastFeatures(addDays(today, i), today, s, habits)
+      return m.predict(f.mean, '48h', f.sd)
+    })
+    const now = learnHorizon(h, s, (f) => m.predict(f).risk, week)
+    for (let x = 0; x < 168; x++) if (horizonMargin(now, x + 1) < horizonMargin(now, x)) throw new Error(`La franja s'estreny a ${x} h`)
+    HOURS.forEach((x, i) => bands[i].push(horizonMargin(now, x) * 100))
+  }
+
+  console.log(`\n${profile.name} (${profile.condition}, ${profile.sensitivity}) · ${SEEDS} llavors de ${DAYS} dies`)
+  for (const [k, xs] of Object.entries(weights)) {
     const t = profile.truth[k as never] as number | undefined
-    console.log('  ' + k.padEnd(18), p.weights[k as never].toFixed(2), '→', w.weights[k as never].toFixed(2), t !== undefined ? `(real ${t})` : '')
+    console.log('  ' + k.padEnd(18), prior.weights[k as never].toFixed(2), '→', mean(xs).toFixed(2), '±', sd(xs).toFixed(2), t !== undefined ? `(real ${t})` : '')
   }
-
-  // Patró d'episodis: després d'un, en ve un altre el mateix dia?
-  const pat = episodePattern(await db.episodes.toArray())
-  console.log(`  repetició el mateix dia: ${pat.pRepeat.toFixed(2)} (real ${REPEAT_TRUTH}), ${pat.repeats}/${pat.days} dies, ${pat.gap.toFixed(1)} h després`)
-
-  // Validació: entrena amb tot menys els últims 60 dies i prediu aquests 60 (Brier: més baix, millor).
-  const sorted = [...h].sort((a, b) => a.date!.localeCompare(b.date!))
-  const train = sorted.slice(0, -60), test = sorted.slice(-60)
-  const mt = new LogisticPredictor(priorFor(profile.sensitivity))
-  mt.train(train)
-  const brier = (ps: number[]) => (ps.reduce((s, q, i) => s + (q - (test[i].badDay ? 1 : 0)) ** 2, 0) / ps.length).toFixed(3)
-  const plain = test.map((d) => mt.predict(d.features).risk)
-  const similar = test.map((d) => withSimilarDays(mt.predict(d.features), d.features, train, mt.getWeights()).risk)
-  const base = test.map(() => train.filter((d) => d.badDay).length / train.length)
-  console.log(`  Brier últims 60 dies: freqüència ${brier(base)} · model ${brier(plain)} · model + dies semblants ${brier(similar)}`)
-
-  // Imprevistos: la probabilitat d'algun episodi el dia (risc del model + ritme de la persona) encerta?
-  const eps = await db.episodes.toArray()
-  const cut = test[0].date!
-  const pt = episodePattern(eps, cut, train)
-  const had = (date: string) => eps.some((e) => e.type !== 'brot' && e.start.slice(0, 10) === date)
-  const pEp = test.map((d, i) => episodeChance(pt, plain[i]))
-  const brierEp = (ps: number[]) => (ps.reduce((s2, q, i) => s2 + (q - (had(test[i].date!) ? 1 : 0)) ** 2, 0) / ps.length).toFixed(3)
-  const obs = test.filter((d) => had(d.date!)).length / test.length
-  const mean = pEp.reduce((a, b) => a + b, 0) / pEp.length
-  console.log(`  episodi el dia: previst ${(mean * 100).toFixed(0)} % · real ${(obs * 100).toFixed(0)} % · Brier constant ${brierEp(test.map(() => pt.pDay))} · amb el risc ${brierEp(pEp)} · hora típica ${pt.startHour.indexOf(Math.max(...pt.startHour))} h`)
-  const c0 = energyCurve(0.5, [], 6, 24)
-  const c1 = nowcast(c0, '2026-01-01', [], [], pt, 6, 0.5)
-  console.log(`  dia de risc 0,5: benestar ${wellbeing(c0)} → ${wellbeing(c1.curve)} comptant imprevistos (${Math.round(c1.unforeseenChance! * 100)} %), franja avall a les 17 h ±${(c1.spread(17).down * 100).toFixed(0)}`)
-
-  // El futur incert: predir el dia i+k sabent només fins al dia i. Amb incertesa (risc mitjà) vs. sense
-  // (copiant l'últim registre com si fos segur). Brier dels últims 60 dies a 1, 3 i 7 dies vista.
-  const all = [...s.checkins.values()]
-  const hz = learnHorizon(train, s, (f) => mt.predict(f).risk, [])
-  for (const k of [1, 3, 7]) {
-    let bC = 0, bP = 0, bU = 0, inside = 0, width = 0
-    for (const d of test) {
-      const known = addDays(d.date!, -k)
-      const sk = buildSources(all.filter((c) => c.date <= known), await db.weather.toArray(), (await db.wearable.toArray()).filter((x) => x.date <= known), eps.filter((e) => e.start.slice(0, 10) <= known), profile.city)
-      const f = forecastFeatures(d.date!, addDays(known, 1), sk, learnHabits(sk, addDays(known, 1)))
-      const copied = featuresFor(d.date!, sk)
-      // La previsió meteo s'equivoca: soroll amb l'error que suposa el model (aquí el temps és el real).
-      for (const key of ['tempMax', 'coldMin', 'firstCold', 'tempDelta24h', 'humidity', 'pressureDrop24h'] as const) f.mean[key] += gauss() * (f.sd[key] ?? 0)
-      for (const key of ['tempMax', 'coldMin', 'firstCold', 'tempDelta24h', 'humidity', 'pressureDrop24h'] as const) copied[key] = Math.max(0, f.mean[key])
-      f.mean.coldMin = Math.max(0, f.mean.coldMin)
-      f.mean.firstCold = Math.max(0, f.mean.firstCold)
-      f.mean.tempDelta24h = Math.abs(f.mean.tempDelta24h)
-      f.mean.pressureDrop24h = Math.max(0, f.mean.pressureDrop24h)
-      const y = d.badDay ? 1 : 0
-      bP += (mt.predict(f.mean).risk - y) ** 2
-      bC += (mt.predict(copied).risk - y) ** 2
-      const p = mt.predict(f.mean, '48h', f.sd)
-      bU += (p.risk - y) ** 2
-      // Franja: l'energia real d'aquell dia hi cau a dins? (±1 desviació: hauria de ser cap al 68 %)
-      const m = horizonMargin({ state: hz.state, inputs: Array.from({ length: k + 1 }, (_, i) => (i === k ? p.uncertainty!.sd : 0)) }, k * 24)
-      width += m
-      if (Math.abs(1 - s.checkins.get(d.date!)!.fatigue * 0.08 - (0.2 + 0.68 * (1 - p.risk))) <= m) inside++
-    }
-    console.log(`  ${k} dies vista: Brier copiant l'últim registre ${(bC / test.length).toFixed(3)} · valor esperat ${(bP / test.length).toFixed(3)} · amb incertesa ${(bU / test.length).toFixed(3)} · franja ±${((width / test.length) * 100).toFixed(0)}, hi cauen ${Math.round((inside / test.length) * 100)} %`)
-  }
-
-  // Com creix la franja des d'ara mateix.
-  const today = addDays(sorted.at(-1)!.date!, 0)
-  const habits = learnHabits(s, today)
-  const week = Array.from({ length: 8 }, (_, i) => {
-    const f = forecastFeatures(addDays(today, i), today, s, habits)
-    return m.predict(f.mean, '48h', f.sd)
-  })
-  const hzNow = learnHorizon(h, s, (f) => m.predict(f).risk, week)
-  const at = (x: number) => horizonMargin(hzNow, x) * 100
-  for (let x = 0; x < 168; x++) if (at(x + 1) < at(x)) throw new Error(`La franja s'estreny a ${x} h`)
-  console.log('  franja: ' + [[0, 'ara'], [1, '1 h'], [3, '3 h'], [6, '6 h'], [12, '12 h'], [24, '1 dia'], [72, '3 dies'], [168, '7 dies']].map(([x, l]) => `${l} ±${at(x as number).toFixed(0)}`).join(' · '))
-  console.log(`  persistència: ${Object.entries(habits.rho).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(' · ')}`)
+  console.log(`  repetició el mateix dia: ${mean(repeat).toFixed(2)} (real ${REPEAT_TRUTH})`)
+  console.log(`  Brier últims 60 dies: freqüència ${mean(briers.base).toFixed(3)} · model ${mean(briers.model).toFixed(3)} · model + dies semblants ${mean(briers.similar).toFixed(3)}`)
+  console.log(`  episodi el dia: previst ${(mean(episode.said) * 100).toFixed(0)} % · real ${(mean(episode.real) * 100).toFixed(0)} %`)
+  for (const [n, a] of ahead.entries())
+    console.log(`  a ${LEADS[n]} dies: Brier copiant ${mean(a.copied).toFixed(3)} · esperat ${mean(a.expected).toFixed(3)} · amb incertesa ${mean(a.uncertain).toFixed(3)} · franja ±${mean(a.width).toFixed(0)}, hi cauen ${mean(a.inside).toFixed(0)} % dels dies`)
+  console.log(`  franja: ${HOURS.map((x, i) => `${x} h ±${mean(bands[i]).toFixed(0)}`).join(' · ')}`)
 }

@@ -10,6 +10,7 @@ import { Link, useNavigate } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { factorByKey, symptomByKey, type SymptomKey } from '../../core/catalog'
 import { db, type WeatherHour } from '../../core/db'
+import { lastStateAt } from '../../core/diary/ask'
 import { localDay } from '../../core/diary/day'
 import { usePrefs } from '../../core/prefs/prefs'
 import { addDays, bandEdges, bandOf, contributionsAt, energyAt, energyCurve, horizonMargin, nowcast, wellbeing, type EpisodePattern, type Horizon, type Nowcast, type Prediction } from '../../core/predictor'
@@ -354,7 +355,7 @@ function liveRows({ live, lookAt, prediction, pattern, openEpisode, openInfo }: 
         icon: CircleCheck,
         label: `Com estàs (${clock(at)})`,
         points,
-        onPick: () => openInfo({ icon: CircleCheck, title: 'El que has dit', points, why: `A les ${clock(at)} vas dir com estaves. La previsió passa per aquest punt i torna a poc a poc al que diu el model, en unes 3 hores.` }),
+        onPick: () => openInfo({ icon: CircleCheck, title: 'El que has dit', points, why: `A les ${clock(at)} vas dir com estaves. La previsió parteix d’aquí i, com més hores passen, menys hi pesa.` }),
       })
     }
   }
@@ -402,6 +403,8 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   const now = useNow()
   const h = now.getHours() + now.getMinutes() / 60
   const nowHour = isToday && h >= 6 ? h : undefined
+  const lastAt = useLiveQuery(() => lastStateAt(), [])
+  const lastState = lastAt ? Number(lastAt.slice(11, 13)) + Number(lastAt.slice(14, 16)) / 60 : 6
   const daysAhead = Math.round((Date.parse(date) - Date.parse(localDay(now))) / 86_400_000)
   const { checks, episodes, eps } = usePast(date)
   // Avui, la previsió es corregeix amb el que ja ha passat (episodis, «Com estic» i el teu patró).
@@ -431,13 +434,15 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
         confidence={prediction.confidence}
         margin={(t) => {
           // Hores des d'ara, també per a demà i els altres dies: la franja continua on l'havia deixat avui.
-          const m = horizonMargin(horizon, daysAhead * 24 + t - h)
+          // L'estat es compta des de l'última vegada que l'has dit (si avui no, des de les 6 h).
+          const m = horizonMargin(horizon, daysAhead * 24 + t - h, daysAhead * 24 + t - Math.min(h, lastState))
           const s = live.spread(t)
           return { up: m + s.up, down: Math.hypot(m, s.down) }
         }}
         layers={layers}
         onToggle={toggle}
         measured={measured}
+        reports={isToday ? checks : undefined}
         episodes={episodes}
         onEpisode={setEpId}
         label={`Energia per hores, ${longDate(date)}. Millor moment ${win.label}`}

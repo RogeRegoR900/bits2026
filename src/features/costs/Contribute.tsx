@@ -45,6 +45,7 @@ export function ContributeSheet({ open, onClose, waits, advanced }: { open: bool
         <Lock size={16} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
         Sense nom, ni data exacta, ni lloc. Imports arrodonits a 100 €. Total avançat: {eur(Math.round(advanced / 100) * 100)}.
       </p>
+      <p className="mt-3 text-caption leading-snug text-muted">En aportar-les, acceptes que s’usin per a recerca i polítiques públiques. Les pots retirar quan vulguis.</p>
       {done ? (
         <>
           <p className="mt-4 flex items-center justify-center gap-2 font-bold text-good">

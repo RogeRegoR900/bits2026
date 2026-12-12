@@ -10,7 +10,8 @@ import { FEATURES, type FeatureKey } from '../../core/predictor'
 import { usePrefs } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { FEATURE_FACTOR, featureLabel, loadReport, episodeHours, type ReportData } from './reportData'
-import { Fit } from '../../ui/kit'
+import { Button, Fit } from '../../ui/kit'
+import { Sheet } from '../../ui/Sheet'
 
 /*
  * Informe (decisió del 12/12): en lloc d'un document llarg, un carrusel de targetes molt visuals
@@ -269,7 +270,11 @@ export function ReportPage() {
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     document.title = 'El meu informe · Clariana'
+    // L'informe és un document per imprimir i compartir amb el metge: sempre en clar.
+    // Atribut a part de `data-theme`, que es torna a aplicar cada cop que canvia una preferència.
+    document.documentElement.dataset.forceLight = ''
     return () => {
+      delete document.documentElement.dataset.forceLight
       document.title = 'Clariana'
     }
   }, [])
@@ -296,28 +301,47 @@ export function ReportPage() {
     if (!el) return
     setAt(Math.round(el.scrollLeft / el.clientWidth))
   }
-  const share = async () => {
+  // Compartir l'informe amb el metge és un consentiment explícit: només es registra si la persona l'accepta.
+  const [pending, setPending] = useState<null | 'print' | 'share'>(null)
+  const doShare = async () => {
     const node = slides.current[at]
     if (!node) return
     setBusy(true)
-    if (!prefs.consents.doctor) await setConsent('doctor', true)
     await shareNode(node, `clariana-${cards[at].key}`).catch(() => {})
     setBusy(false)
+  }
+  const askOrRun = (kind: 'print' | 'share') => {
+    if (prefs.consents.doctor) return kind === 'print' ? print() : doShare()
+    setPending(kind)
+  }
+  const confirmDoctor = async () => {
+    const kind = pending
+    setPending(null)
+    await setConsent('doctor', true)
+    if (kind === 'print') print()
+    else if (kind === 'share') await doShare()
   }
 
   return (
     <main className="mx-auto max-w-[520px] pb-10">
       <style>{PRINT_CSS}</style>
+      <Sheet open={pending !== null} title="Compartir amb el metge?" onClose={() => setPending(null)}>
+        <p className="text-body leading-snug">
+          L’informe té els teus dies, episodis i despeses. No s’envia sol: tu decideixes si l’imprimeixes o el comparteixes. Pots retirar aquest permís a Ajustos.
+        </p>
+        <div className="mt-5">
+          <Button onClick={confirmDoctor} icon={Printer}>
+            Sí, ho accepto
+          </Button>
+        </div>
+      </Sheet>
       <div className="flex h-20 items-center justify-between gap-2 px-5 print:hidden">
         <button onClick={() => (history.length > 1 ? nav(-1) : nav('/'))} aria-label="Torna" className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
           <ArrowLeft size={22} strokeWidth={2.4} aria-hidden="true" />
         </button>
         <h1 className="text-title">El meu informe</h1>
         <button
-          onClick={async () => {
-            if (!prefs.consents.doctor) await setConsent('doctor', true)
-            print()
-          }}
+          onClick={() => askOrRun('print')}
           aria-label="Desa-ho tot en PDF"
           className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft"
         >
@@ -348,7 +372,7 @@ export function ReportPage() {
 
           <div className="mt-4 flex items-center gap-3 px-5 print:hidden">
             <RoundButton icon={ChevronLeft} label="Anterior" disabled={at === 0} onClick={() => goTo(at - 1)} />
-            <button onClick={share} disabled={busy} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-body font-bold text-white disabled:opacity-60">
+            <button onClick={() => askOrRun('share')} disabled={busy} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-body font-bold text-white disabled:opacity-60">
               <Share2 size={22} strokeWidth={2.4} aria-hidden="true" />
               {busy ? 'Preparant…' : 'Comparteix aquesta'}
             </button>

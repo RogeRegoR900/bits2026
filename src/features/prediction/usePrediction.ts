@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../core/db'
-import { addDays, buildSources, createModel, episodePattern, forecastFeatures, isoDay, labeledHistory, learnHabits, learnHorizon, withSimilarDays, type Prediction } from '../../core/predictor'
+import { localDay } from '../../core/diary/day'
+import { addDays, buildSources, createModel, episodePattern, forecastFeatures, labeledHistory, learnHabits, learnHorizon, withSimilarDays, type Prediction } from '../../core/predictor'
 import { usePrefs } from '../../core/prefs/prefs'
 
 /**
@@ -21,7 +22,8 @@ export function usePrediction() {
     const model = createModel(sensitivity)
     const history = labeledHistory(sources)
     model.train(history)
-    const today = isoDay(new Date())
+    // Dia local (no UTC): entre 00:00 i 02:00 a Espanya, UTC encara és el dia anterior.
+    const today = localDay()
     const w = model.getWeights()
     const past = history.filter((h) => !h.date || h.date < today)
     // El que encara no se sap (son, estrès, meteo d'aquí a uns dies) entra com a incertesa.

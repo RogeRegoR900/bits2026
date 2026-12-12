@@ -81,9 +81,11 @@ Tot el model viu a `src/core/predictor/` i la UI només hi entra per **`src/core
 
 **Variables actuals**: calor (`tempMax`), fred (`coldMin` = graus per sota de 12 °C a la mínima), primers freds (`firstCold` = baixada respecte la mitjana de les 2 setmanes anteriors), canvi brusc (`tempDelta24h`), hores de llum (`daylight`, calculades amb la latitud), humitat, baixada de pressió, son, estrès, activitat, fatiga dels 3 dies anteriors, dies des del brot i pols en repòs.
 
+El **son** és el de la nit anterior (registre del mateix dia; si falta, 7 h). L'**estrès** i l'**activitat** són els de l'últim registre **anterior** al dia: els del mateix dia no se saben quan es fa la previsió. Per això el que s'anota avui compta a partir de la previsió de demà.
+
 **Canviar el model** (p. ex. un ONNX entrenat amb el dataset de l'organització): implementeu `Predictor` de `types.ts` i torneu-lo a `createModel` d'`index.ts`. Si canvieu variables, actualitzeu `FEATURES`, `labels.ts`, `population-weights.json` i el mapa de textos de `src/features/today/forecast.ts` (`explainFactor`).
 
-**Comprovar-lo**: `npm run check-model` genera els tres perfils demo (Marta: calor; Jordi: fred, primers freds i canvis bruscos; Núria: ELA, cansament acumulat) i mostra els pesos poblacionals → personals al costat dels reals. Resultat del 12/12: Marta calor 1,31 (real 1,1), son −0,59 (−0,7); Jordi fred 1,03 (0,8), primers freds 0,89 (0,7), canvi brusc 0,57 (0,6); Núria fatiga acumulada 0,99 (0,9).
+**Comprovar-lo**: `npm run check-model [llavors] [dies]` genera els tres perfils demo (Marta: calor; Jordi: fred, primers freds i canvis bruscos; Núria: ELA, cansament acumulat) i mostra la mitjana i la desviació dels pesos personals al costat dels reals. **No us fieu d'una sola llavor**: amb el pes del recent, un any compta com uns 85 dies i un pes pot variar ±0,2. Resultat del 12/12 amb 10 llavors: Marta calor 1,02 (real 1,1), son −0,56 (−0,7); Jordi fred 0,72 (0,8), primers freds 0,73 (0,7), canvi brusc 0,66 (0,6); Núria fatiga acumulada 0,67 (0,9). Amb 3000 dies i sense regularització els pesos convergeixen als reals.
 
 **Benestar sobre 100** (`energy.ts`): `0,2 + 0,68 · (1 − risc)` + ritme del dia (millor al matí, baixada cap a les 16 h) − calor per sobre de 27 °C. Punts d'un factor = −impacte × risc·(1−risc) × 100.
 
@@ -96,9 +98,9 @@ El model logístic dona la previsió del dia **abans** de saber com t'ha anat. A
 3. **Ajust d'avui** (`nowcast.ts`), com la previsió del temps quan arriba una observació:
    - **Episodi declarat**: treu energia des de la seva hora (lleu 0,15 · moderat 0,28 · fort o brot 0,40) mentre dura (si està en curs, la durada típica de la persona) i es recupera en ~1,5 h.
    - **Que torni avui** (`pattern.ts`): probabilitat de repetició apresa de l'historial amb un prior Beta (0,4, força 5) i l'interval típic entre episodis. A cada hora es resta el valor esperat, **condicionat a no haver-lo tingut fins ara** (com més estona passa, menys risc).
-   - **«Com estic»**: la corba passa pel valor dit i torna a la previsió en ~3 h.
+   - **«Com estic»**: la corba passa pel valor dit i el seu pes baixa com e^(−h/12): 85 % al cap de 2 h, 60 % a les 6 h, 37 % a les 12 h.
 
-**Comprovar-ho**: `npm run check-model` també mostra el patró après (el sintètic té una repetició real de 0,5: surt 0,50 / 0,57 / 0,38) i el Brier dels últims 60 dies sense entrenar-los: freqüència 0,225 · model 0,217 · model + dies semblants 0,217 (Marta). Amb aquest pacient sintètic els dies semblants no milloren res perquè les dades s'han generat amb un model logístic; serviran quan les dades reals tinguin interaccions que el model lineal no capta.
+**Comprovar-ho**: `npm run check-model` també mostra el patró après (el sintètic té una repetició real de 0,5: surt 0,52 / 0,48 / 0,50 de mitjana) i el Brier dels últims 60 dies sense entrenar-los: freqüència 0,218 · model 0,189 · model + dies semblants 0,189 (Marta, 10 llavors). Amb aquest pacient sintètic els dies semblants no milloren res perquè les dades s'han generat amb un model logístic; serviran quan les dades reals tinguin interaccions que el model lineal no capta.
 
 ## El futur no se sap (branca `model-incertesa`)
 
@@ -108,24 +110,27 @@ Ni el temps ni com estaràs són segurs. El que se sap ara serveix per a les pr�
 2. **El temps**: error de 1,2 °C avui i 0,35 °C més cada dia, fins a 4,5 °C. **És una suposició**, no surt de cap font citada.
 3. **Risc esperat** (`expectedRisk`): E[σ(z)] ≈ σ(μ / √(1 + πv/8)). Com més incert, més a prop del 50 %: baixen els dies bons i pugen una mica els dolents. Fila «Incertesa».
 4. **Imprevistos** (`nowcast.ts`, `pattern.ts`): un episodi que encara no ha arribat baixa les hores que vénen pel valor esperat. Probabilitat 1 − (1 − pDay)^(risc / risc habitual), condicionada a no haver-lo tingut fins ara. Fila «Imprevistos».
-5. **Franja** (`horizonMargin`): √(ara² + estat² · (1 − e^(−2h/24)) + variables²).
+5. **Franja** (`horizonMargin`): √(ara² + estat² · (1 − e^(−2h/12)) + variables²).
    - *estat*: quant s'ha separat la teva fatiga anotada del que deia el model els últims dies (après de cada persona).
+   - Les hores de l'*estat* es compten des de l'última vegada que has dit com estàs (si avui no ho has dit, des de les 6 h): si no respons, la franja ja és ampla ara mateix.
    - *variables*: la incertesa dels punts 1 i 2, interpolada entre dies.
-   - La memòria de 24 h **és una suposició**: els registres són diaris i no permeten aprendre-la.
+   - La memòria de 12 h **és una suposició**: els registres són diaris i no permeten aprendre-la.
    - El marge no s'estreny mai amb el temps. Prop del 0 i del 100 es dibuixa arrodonit (`bandEdges`), i per això es pot veure més estret en un dia molt bo.
 
 | | ara | 1 h | 3 h | 6 h | 12 h | 1 dia | 3 dies | 7 dies |
 |---|---|---|---|---|---|---|---|---|
-| Marta (± punts) | 2 | 6 | 10 | 13 | 17 | 21 | 24 | 26 |
+| Marta (± punts) | 2 | 8 | 12 | 15 | 18 | 21 | 24 | 26 |
+
+**L'app t'ho demana** (`src/core/diary/ask.ts`): en entrar, si fa més de 2 h que no dius com estàs (cap «Com estic» ni episodi), surt «Com estàs ara?». El primer cop del dia és el registre sencer; després, només fatiga i estrès. La fatiga surt sense triar perquè la dada sigui d'ara. Es pot ometre, i llavors no torna a sortir fins al cap de 2 h. De matinada (0-6 h) no pregunta. Així també hi ha dades de quan s'està bé.
 
 **El pacient sintètic** ara té memòria d'un dia a l'altre (son 0,35; estrès 0,65; passos i pols 0,5); abans cada dia era independent i l'estat d'avui no deia res de demà.
 
-**Comprovar-ho** (`npm run check-model`, 60 dies sense entrenar, amb error de meteo simulat igual al que suposa el model, cosa que l'afavoreix):
+**Comprovar-ho** (`npm run check-model`, mitjana de 10 llavors, 60 dies sense entrenar, amb error de meteo simulat igual al que suposa el model, cosa que l'afavoreix):
 
-| | Brier a 7 dies copiant l'últim registre | amb incertesa | Dies reals dins la franja a 1 / 3 / 7 dies |
+| | Brier copiant l'últim registre a 1 / 3 / 7 dies | amb incertesa | Dies reals dins la franja |
 |---|---|---|---|
-| Marta | 0,315 | 0,297 | 58 / 65 / 70 % |
-| Jordi | 0,247 | 0,192 | 73 / 80 / 83 % |
-| Núria | 0,361 | 0,345 | 43 / 42 / 52 % |
+| Marta | 0,188 / 0,200 / 0,228 | 0,185 / 0,197 / 0,213 | 68 / 73 / 78 % |
+| Jordi | 0,152 / 0,181 / 0,224 | 0,151 / 0,182 / 0,205 | 77 / 79 / 85 % |
+| Núria | 0,217 / 0,230 / 0,276 | 0,217 / 0,229 / 0,248 | 69 / 70 / 74 % |
 
-L'objectiu de la franja és un 68 %. La Núria (ELA) en queda lluny: empitjora al final de l'any i el model va per darrere. A 3 dies, la Marta encerta menys que copiant l'últim registre (0,248 i 0,226).
+A 1 i 3 dies gairebé no hi ha diferència; a 7 dies, la incertesa encerta més. L'objectiu de la franja és un 68 %: a 7 dies és una mica massa ampla. Probabilitat d'episodi, prevista / real: 12 / 13 %, 14 / 14 % i 16 / 17 %.

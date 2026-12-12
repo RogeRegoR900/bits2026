@@ -1,5 +1,6 @@
 import { db, clearAll, type Aid, type Checkin, type DiaryEntry, type Episode, type Expense, type WeatherHour, type WearableDay } from '../db'
-import { addDays, buildSources, featuresFor, isoDay } from '../predictor/features'
+import { localDay } from '../diary/day'
+import { addDays, buildSources, featuresFor } from '../predictor/features'
 import type { FeatureKey } from '../predictor/types'
 import populationWeights from '../predictor/population-weights.json'
 import { PROFILES, type DemoProfile } from './profiles'
@@ -86,7 +87,7 @@ export interface DemoOptions {
 export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 365, seed = 42, real = true, careRate = 15 }: DemoOptions = {}) {
   const rnd = mulberry32(seed + profile.id.length * 101)
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd())
-  const today = isoDay(new Date())
+  const today = localDay()
   const start = addDays(today, -days)
   const { lat, lon } = profile.city
 

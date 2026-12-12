@@ -12,7 +12,7 @@ import { depthOf, episodeChance, type EpisodePattern } from './pattern'
  *    les hores següents baixen pel valor esperat. Com més estona passa sense que torni, menys risc
  *    (probabilitat condicionada a no haver-lo tingut fins ara).
  * 3. Cada «Com estic» ancora la corba: passa pel valor que has dit i torna a poc a poc cap a la
- *    previsió (unes 3 h).
+ *    previsió (vegeu STATE_MEMORY). És el que més pesa en les hores que vénen.
  *
  * 4. Imprevistos: el que encara no ha passat no se sap. Si avui no hi ha hagut cap episodi, pot
  *    venir-ne un a qualsevol hora que queda: la probabilitat surt del risc del dia i del teu ritme
@@ -24,9 +24,13 @@ import { depthOf, episodeChance, type EpisodePattern } from './pattern'
 
 const STEP = 0.25
 
-/** Recuperació després d'un episodi (h) i quant dura l'efecte d'un «Com estic» (h). */
+/** Recuperació després d'un episodi (h). */
 const RECOVER = 1.5
-const CHECK_FADE = 3
+/**
+ * Memòria de l'estat (h): el pes d'un «Com estic» baixa com e^(−h/12). Al cap de 2 h encara val un
+ * 85 %, al cap de 6 h un 60 % i al cap de 12 h un 37 %. La incertesa (uncertainty.ts) fa servir la mateixa.
+ */
+export const STATE_MEMORY = 12
 /** Un episodi repetit sol ser una mica més suau que el primer (valor esperat). */
 const REPEAT_SHARE = 0.6
 
@@ -150,7 +154,10 @@ export function nowcast(
     })
   }
 
-  const hours = Array.from({ length: Math.round((base.at(-1)!.hour - base[0].hour) / STEP) + 1 }, (_, i) => base[0].hour + i * STEP)
+  const grid = Array.from({ length: Math.round((base.at(-1)!.hour - base[0].hour) / STEP) + 1 }, (_, i) => base[0].hour + i * STEP)
+  // També el minut exacte de cada «Com estic», perquè la corba hi passi de debò.
+  const said = checks.map((c) => c.hour).filter((h) => h > grid[0] && h < grid.at(-1)! && (now === undefined || h <= now))
+  const hours = [...new Set([...grid, ...said])].sort((a, b) => a - b)
   const sum = (h: number) => parts.reduce((a, p) => a + p.delta(h), 0)
 
   // 3. «Com estic», en ordre: cadascun corregeix el que queda de diferència a la seva hora.
@@ -158,7 +165,7 @@ export function nowcast(
     if (now !== undefined && c.hour > now) continue
     const r = c.energy - (energyAt(base, c.hour) + sum(c.hour))
     const t = c.hour
-    parts.push({ kind: 'check', at: t, delta: (h) => (h < t - STEP ? 0 : h < t ? r * (1 - (t - h) / STEP) : r * Math.exp(-(h - t) / CHECK_FADE)) })
+    parts.push({ kind: 'check', at: t, delta: (h) => (h < t - STEP ? 0 : h < t ? r * (1 - (t - h) / STEP) : r * Math.exp(-(h - t) / STATE_MEMORY)) })
   }
 
   const curve = hours.map((hour) => ({ hour, energy: Math.max(0.03, Math.min(0.97, energyAt(base, hour) + sum(hour))) }))

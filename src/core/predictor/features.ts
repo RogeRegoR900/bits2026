@@ -79,14 +79,17 @@ export function buildSources(
 export function featuresFor(day: string, s: Sources): DayFeatures {
   const w = s.weather.get(day)
   const wPrev = s.weather.get(addDays(day, -1))
-  // estat personal: registre del mateix dia (el son de la nit anterior ja es coneix) o el més recent
+  // Estat personal sense mirar el mateix dia: el registre del dia es completa al vespre, i les
+  // variables de l'estrès i l'activitat del dia són el resultat que volem predir (fuita). Només
+  // el son és de la nit anterior, així que és l'únic del mateix dia.
+  const sleep = s.checkins.get(day)?.sleepHours
   let last: Checkin | undefined
   const fat: number[] = []
-  for (let i = 0; i <= 7; i++) {
+  for (let i = 1; i <= 7; i++) {
     const c = s.checkins.get(addDays(day, -i))
     if (!c) continue
     last ??= c
-    if (i > 0 && fat.length < 3) fat.push(c.fatigue)
+    if (fat.length < 3) fat.push(c.fatigue)
   }
   const relapses = s.episodes
     .filter((e) => e.type === 'brot' && e.start.slice(0, 10) < day)
@@ -113,7 +116,7 @@ export function featuresFor(day: string, s: Sources): DayFeatures {
     tempDelta24h: w && wPrev ? Math.abs(w.tempMean - wPrev.tempMean) : 2,
     humidity: w?.humidity ?? 65,
     pressureDrop24h: w && wPrev ? Math.max(0, wPrev.pressure - w.pressure) : 0,
-    sleepHours: last?.sleepHours ?? 7,
+    sleepHours: sleep ?? 7,
     stress: last?.stress ?? 4,
     activity: last?.activity ?? 4,
     fatigue3d: fat.length ? fat.reduce((a, b) => a + b, 0) / fat.length : 4.5,

@@ -101,8 +101,8 @@ function LevelScale({ levels, onPick }: { levels: Level[]; onPick: (v: number) =
 
 export function QuickSheet({ state, date, onClose, onOpen }: { state: SheetState | null; date: string; onClose: () => void; onOpen: (s: SheetState) => void }) {
   return (
-    <Sheet open={!!state} title={state ? TITLES[state.kind] : ''} onClose={onClose}>
-      {state?.kind === 'hub' && <CheckinForm date={date} onDone={onClose} />}
+    <Sheet open={!!state} title={state ? (state.asked ? 'Com estàs ara?' : TITLES[state.kind]) : ''} onClose={onClose}>
+      {state?.kind === 'hub' && <CheckinForm date={date} asked={state.asked} onDone={onClose} />}
       {state?.kind === 'sleep' && <SleepForm date={date} onDone={onClose} />}
       {state?.kind === 'activity' && <ActivityForm date={date} onDone={onClose} />}
       {(state?.kind === 'stress' || state?.kind === 'fatigue') && <ScaleForm kind={state.kind} initialScope={state.scope} date={date} onDone={onClose} />}

@@ -153,7 +153,7 @@ export function InstallGuide({ open, onClose }: { open: boolean; onClose: () => 
     <AnimatePresence>
       {open && (
         <div className={`fixed inset-0 z-[60] flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[calc(env(safe-area-inset-top)+16px)] ${place}`}>
-          <motion.button aria-label="Tanca" tabIndex={-1} className="absolute inset-0 bg-ink/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.button aria-label="Tanca" tabIndex={-1} className="absolute inset-0 bg-scrim/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           {g.arrow && <PointingArrow at={g.arrow} />}
           <motion.div
             role="dialog"

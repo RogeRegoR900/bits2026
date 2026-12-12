@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { markAsked, shouldAsk } from '../core/diary/ask'
 import { localDay } from '../core/diary/day'
 import { type SheetState } from '../features/checkin/hub'
 import { QuickSheet } from '../features/checkin/QuickSheets'
@@ -22,6 +23,25 @@ export function QuickProvider({ children }: { children: ReactNode }) {
   const close = useCallback(() => {
     setState(null)
     releaseSaved()
+  }, [])
+  // En entrar (o en tornar-hi), si fa més de 2 h que no dius com estàs, t'ho demana. Es pot ometre.
+  useEffect(() => {
+    let alive = true
+    const ask = async () => {
+      if (document.visibilityState !== 'visible' || !(await shouldAsk()) || !alive) return
+      setState((s) => {
+        if (s) return s // ja estàs anotant una altra cosa
+        markAsked()
+        setDate(localDay())
+        return { kind: 'hub', asked: true }
+      })
+    }
+    ask()
+    document.addEventListener('visibilitychange', ask)
+    return () => {
+      alive = false
+      document.removeEventListener('visibilitychange', ask)
+    }
   }, [])
   const api = useMemo(() => ({ open }), [open])
   return (

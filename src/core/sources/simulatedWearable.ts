@@ -1,12 +1,13 @@
 import { db, type WearableDay } from '../db'
-import { addDays, isoDay } from '../predictor/features'
+import { localDay } from '../diary/day'
+import { addDays } from '../predictor/features'
 import type { WearableSource } from './wearable'
 
 /** Rellotge simulat: genera dades plausibles per als dies que falten. */
 export class SimulatedWearable implements WearableSource {
   readonly name = 'Rellotge simulat'
   async connect() {
-    const today = isoDay(new Date())
+    const today = localDay()
     const have = new Set((await db.wearable.toArray()).map((w) => w.date))
     const days: WearableDay[] = []
     for (let i = 30; i >= 0; i--) {

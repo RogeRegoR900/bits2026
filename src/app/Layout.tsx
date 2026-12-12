@@ -7,6 +7,7 @@ import { useWeatherSync } from '../core/sources/useWeatherSync'
 import { HEADER_BTN, HeaderSlotCtx } from './HeaderSlot'
 import { QuickProvider } from './QuickContext'
 import { RadialMenu } from './RadialMenu'
+import { ReadAloudButton } from '../ui/ReadAloud'
 
 /** Barra inferior del prototip: blanca, cantonades de 28 px i dues pestanyes amb el + al mig. */
 function BottomBar() {
@@ -28,6 +29,8 @@ function BottomBar() {
         </NavLink>
       </div>
       <RadialMenu />
+      {/* Llegeix en veu alta (si està activat): a sobre de la barra, a la dreta. */}
+      <ReadAloudButton className="absolute -top-16 right-5" />
     </nav>
   )
 }
@@ -58,7 +61,7 @@ export function Layout() {
                   <SlidersHorizontal size={Math.round(22 * k)} strokeWidth={2} aria-hidden="true" />
                 </Link>
               )}
-              <div ref={setCenter} className="flex min-w-0 flex-1 justify-center" />
+              <div ref={setCenter} data-read="title" className="flex min-w-0 flex-1 justify-center" />
               {/* Compartir només surt al Pronòstic; el buit manté el selector centrat. */}
               <div ref={setRight} className="flex size-12 shrink-0 justify-end" />
             </header>

@@ -1,4 +1,5 @@
 import { addDays, featuresFor, type Sources } from './features'
+import { STATE_MEMORY } from './nowcast'
 import type { DayFeatures, FeatureKey, LabeledDay, Prediction } from './types'
 
 /**
@@ -86,25 +87,32 @@ export function forecastFeatures(day: string, today: string, s: Sources, habits:
   sd.humidity = hasForecast ? Math.min(12, 5 + 1.5 * lead) : 12
   sd.pressureDrop24h = hasForecast ? Math.min(4, 1 + 0.5 * lead) : 4
 
-  // Personals: quants dies fa de l'últim registre.
+  // Personals: es parteix de l'últim registre. El son és de la nit abans del dia; l'estrès i
+  // l'activitat que compten són els del dia anterior (vegeu `featuresFor`), i la fatiga, la dels 3 anteriors.
+  const last = habits.last ? s.checkins.get(habits.last) : undefined
   const h = habits.last ? Math.max(0, daysBetween(habits.last, day)) : 7
+  const ahead = (k: Personal, steps: number, fallback: number) => {
+    const m = Number.isNaN(habits.mean[k]) ? fallback : habits.mean[k]
+    return { x: m + habits.rho[k] ** steps * ((last?.[k] ?? m) - m), err: habits.sd[k] * Math.sqrt(1 - habits.rho[k] ** (2 * steps)) }
+  }
   if (h > 0) {
-    const ar = (k: Personal, x: number) => {
-      const m = Number.isNaN(habits.mean[k]) ? x : habits.mean[k]
-      return m + habits.rho[k] ** h * (x - m)
-    }
-    const err = (k: Personal) => habits.sd[k] * Math.sqrt(1 - habits.rho[k] ** (2 * h))
-    mean.sleepHours = ar('sleepHours', mean.sleepHours)
-    mean.stress = ar('stress', mean.stress)
-    mean.activity = ar('activity', mean.activity)
-    // Fatiga dels 3 dies anteriors: només són previsió els que encara no s'han registrat.
-    const unknown = Math.min(3, h - 1)
-    mean.fatigue3d = ((3 - unknown) * mean.fatigue3d + unknown * ar('fatigue', mean.fatigue3d)) / 3
-    sd.sleepHours = err('sleepHours')
-    sd.stress = err('stress')
-    sd.activity = err('activity')
-    sd.fatigue3d = (err('fatigue') * Math.sqrt(unknown)) / 3
+    const sleep = ahead('sleepHours', h, mean.sleepHours)
+    mean.sleepHours = sleep.x
+    sd.sleepHours = sleep.err
     sd.restingHrDelta = 3 * Math.sqrt(1 - 0.5 ** (2 * h))
+  }
+  if (h > 1) {
+    const stress = ahead('stress', h - 1, mean.stress)
+    const activity = ahead('activity', h - 1, mean.activity)
+    const fatigue = ahead('fatigue', h - 1, mean.fatigue3d)
+    mean.stress = stress.x
+    sd.stress = stress.err
+    mean.activity = activity.x
+    sd.activity = activity.err
+    // Dels 3 dies anteriors, només són previsió els que encara no s'han registrat.
+    const unknown = Math.min(3, h - 1)
+    mean.fatigue3d = ((3 - unknown) * mean.fatigue3d + unknown * fatigue.x) / 3
+    sd.fatigue3d = (fatigue.err * Math.sqrt(unknown)) / 3
   }
   return { mean, sd }
 }
@@ -117,8 +125,6 @@ export interface Horizon {
   inputs: number[]
 }
 
-/** Hores que triga l'estat d'ara a deixar de dir com estaràs (suposició: un dia). */
-const STATE_MEMORY = 24
 /** Error d'ara mateix: el que hi ha entre el que dius (o mesura el rellotge) i com estàs. */
 const NOW_ERROR = 0.02
 /** Pendent energia / log-odds en un dia de risc mitjà. Constant, perquè la franja creixi sempre amb el temps. */
@@ -147,14 +153,15 @@ export function learnHorizon(past: LabeledDay[], s: Sources, riskOf: (f: DayFeat
 /**
  * Marge (±, 0-1 en energia) a `hours` hores d'ara. Una sola corba contínua per a avui, demà i la
  * setmana: gairebé zero ara, creix de pressa les primeres hores (l'estat) i després a poc a poc
- * (temps, son, estrès).
+ * (temps, son, estrès). `stateHours`: hores des de l'última vegada que la persona ha dit com està;
+ * si en fa moltes, tampoc no se sap del cert com està ara.
  */
-export function horizonMargin(hz: Horizon, hours: number) {
+export function horizonMargin(hz: Horizon, hours: number, stateHours = hours) {
   const h = Math.max(0, hours)
   const i = Math.min(hz.inputs.length - 1, Math.floor(h / 24))
   const j = Math.min(hz.inputs.length - 1, i + 1)
   const inputs = hz.inputs.length ? hz.inputs[i] + (hz.inputs[j] - hz.inputs[i]) * Math.min(1, h / 24 - i) : 0
-  const state = hz.state * Math.sqrt(1 - Math.exp((-2 * h) / STATE_MEMORY))
+  const state = hz.state * Math.sqrt(1 - Math.exp((-2 * Math.max(0, stateHours)) / STATE_MEMORY))
   return Math.hypot(NOW_ERROR, state, SLOPE * inputs)
 }
 

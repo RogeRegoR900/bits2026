@@ -263,7 +263,7 @@ function ShareBody({ onClose, initial }: { onClose: () => void; initial?: Partia
 
       <p className="flex gap-2 text-caption leading-snug text-muted">
         <Info size={22} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
-        Sense servidor: aturar-lo el treu d’aquí, però qui ja el té el veu fins que caduca.
+        En compartir, dones el permís «Amics i família». Sense servidor: aturar-lo el treu d’aquí, però qui ja el té el veu fins que caduca.
       </p>
 
       {sent ? (

@@ -1,5 +1,6 @@
 import type { Aid, CostCategory, Expense } from '../db'
 import { aidInfo } from './aidCatalog'
+import { localDay } from '../diary/day'
 
 /**
  * Cost ocult (requisit 4 del repte). La xifra estrella és el
@@ -45,7 +46,8 @@ export interface HiddenCostSummary {
   monthlyNow: number
 }
 
-export const todayIso = () => new Date().toISOString().slice(0, 10)
+/** Dia local (YYYY-MM-DD): mai UTC, perquè entre 00:00 i 02:00 la data no quadraria amb el diari. */
+export const todayIso = () => localDay()
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000)
 
 function addPeriod(date: string, every: 'week' | 'month', n: number) {
@@ -130,7 +132,7 @@ export function hiddenCost(expenses: Expense[], aids: Aid[], today = todayIso())
     .filter((a) => a.status === 'concedit' && a.payAt && a.payAt > today)
     .sort((a, b) => a.payAt!.localeCompare(b.payAt!))[0]
 
-  const since = new Date(Date.parse(today) - 91 * 86_400_000).toISOString().slice(0, 10)
+  const since = localDay(new Date(Date.parse(today + 'T12:00') - 91 * 86_400_000))
   const last3 = occ.filter((o) => o.date > since).reduce((s, o) => s + o.amount, 0)
 
   return {
