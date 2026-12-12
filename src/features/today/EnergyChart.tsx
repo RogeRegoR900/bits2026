@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CircleCheck, Clock, Frown, Maximize2, Meh, Smile, X, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, Frown, Maximize2, Meh, Smile, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -227,8 +227,8 @@ interface ChartProps {
   /** Hora triada amb el dit (null = cap). El número de dalt passa a ser el d'aquella hora. */
   scrub?: number | null
   onScrub?: (hour: number | null) => void
-  /** Resultat del model per a un dia sencer (sobre 100): surt a la pantalla completa. */
-  result?: DayResultData
+  /** L'estat d'ara (o de l'hora triada) amb els avisos: surt a la pantalla completa, i en tocar-lo s'obre el detall. */
+  status?: StatusData
   /** Hores on és més fàcil que vingui un episodi: fons suau groc, darrere de la corba. */
   alert?: { from: number; to: number }
 }
@@ -782,47 +782,50 @@ const PAD = 24
 const HEAD = 112
 const time = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
 
-export interface DayResultData {
-  label: string
-  score: number
-  /** Millor moment del dia («9 – 13 h»). */
-  best: string
-  /** El factor que més pesa: en contra o, si no n'hi ha cap, a favor. */
-  factor?: { key: FactorKey; label: string; against: boolean }
+export interface StatusData {
+  band: 'good' | 'warn' | 'bad'
+  /** «Ara», «A les 14:30» o «Aquest dia». */
+  when: string
+  title: string
+  /** El factor que més ho explica. */
+  lead?: FactorKey
+  short: string
+  /** L'avís d'episodi, si n'hi ha («Compte de 14 a 18 h»). */
+  alert?: string
+  /** L'explicació sencera, per al full que s'obre en tocar la targeta. */
+  detail: ReactNode
 }
 
-const VERDICT = {
-  good: { icon: Smile, say: 'Bon dia' },
-  warn: { icon: Meh, say: 'Amb calma' },
-  bad: { icon: Frown, say: 'Dia difícil' },
-} as const
+const VERDICT = { good: Smile, warn: Meh, bad: Frown } as const
 
-/** El resultat del model per a un dia: com anirà, el número, el millor moment i el que més hi pesa. */
-function DayResult({ label, score, best, factor }: DayResultData) {
-  const band = bandOf(score)
-  const { icon: Icon, say } = VERDICT[band]
+/** L'estat d'ara o de l'hora triada, curt: com estàs, el que més hi pesa i l'avís. Un toc obre el detall. */
+function StatusCard({ band, when, title, lead, short, alert, onOpen }: StatusData & { onOpen: () => void }) {
+  const Icon = VERDICT[band]
   const t = TONE_VAR[band]
-  const FIcon = factor && factorByKey[factor.key].icon
+  const FIcon = lead ? factorByKey[lead].icon : CircleCheck
   return (
-    <div role="img" aria-label={`Previsió, ${label}: ${say}, ${score} de 100. Millor moment, ${best}.${factor ? ` ${factor.against ? 'Vigila' : 'T’ajuda'}: ${factor.label}.` : ''}`} className="grid w-full gap-1 rounded-card px-3.5 py-2" style={{ background: t.bg, color: t.fg }}>
-      <div className="flex items-center gap-2.5">
+    <button onClick={onOpen} aria-label={`${when}: ${title}. ${short}.${alert ? ` ${alert}.` : ''} Obre el detall`} className="grid w-full gap-1 rounded-card px-3.5 py-2 text-left" style={{ background: t.bg, color: t.fg }}>
+      <span className="flex items-center gap-2.5">
         <Icon size={30} strokeWidth={2} aria-hidden="true" className="shrink-0" />
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-micro font-semibold text-ink first-letter:uppercase">{label}</span>
-          <span className="block whitespace-nowrap text-caption font-bold">{say}</span>
+          <span className="num block truncate text-micro font-semibold text-ink">{when}</span>
+          <span className="block truncate text-caption font-bold">{title}</span>
         </span>
-        <span className="num text-headline font-bold leading-none">{score}</span>
-      </div>
-      <div className="grid gap-1 text-micro font-semibold text-ink">
-        <span className="flex items-center gap-1.5"><Clock size={15} strokeWidth={2.4} aria-hidden="true" style={{ color: t.fg }} /><span>Millor: <span className="num">{best}</span></span></span>
-        {factor && FIcon && (
+        <ChevronRight size={20} strokeWidth={2.4} aria-hidden="true" className="shrink-0 text-muted" />
+      </span>
+      <span className="grid gap-1 text-micro font-semibold text-ink">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <FIcon size={15} strokeWidth={2.4} aria-hidden="true" className="shrink-0" style={{ color: t.fg }} />
+          <span className="truncate">{short}</span>
+        </span>
+        {alert && (
           <span className="flex min-w-0 items-center gap-1.5">
-            <FIcon size={15} strokeWidth={2.4} aria-hidden="true" className="shrink-0" style={{ color: factor.against ? 'var(--color-danger)' : 'var(--color-good)' }} />
-            <span className="truncate">{factor.against ? 'Vigila' : 'T’ajuda'}: {factor.label}</span>
+            <TriangleAlert size={15} strokeWidth={2.4} aria-hidden="true" className="shrink-0 text-warn" />
+            <span className="truncate">{alert}</span>
           </span>
         )}
-      </div>
-    </div>
+      </span>
+    </button>
   )
 }
 
@@ -831,55 +834,63 @@ function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) 
   const view = useOpenLandscape()
   // La capçalera creix o s'encongeix amb la pantalla (mida base: un mòbil de 390 × 844), perquè no quedi petita al costat del gràfic.
   const k = clamp(Math.min(view.h / 390, view.w / 844), 0.8, 1.6)
-  const { now, curve, scrub = null, layers, onToggle, chips, result } = chart
+  const { now, curve, scrub = null, layers, onToggle, chips, status } = chart
   const wrap = useRef<HTMLDivElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   const fit = useFitGroup<HTMLDivElement>()
+  const [more, setMore] = useState(false)
   useModal(true, wrap, close, onClose)
   return createPortal(
     <div ref={wrap} role="dialog" aria-modal="true" aria-label="El dia sencer" className="fixed inset-0 z-40 touch-none overflow-hidden bg-bg">
       <div style={{ ...landscapeFrame(view), padding: `0 ${PAD}px` }}>
-        {/* L'arc amb el número al mig i, al seu costat dret, l'hora (un toc torna a ara). A l'esquerra, tancar i com anirà demà;
-            a la dreta, les capes com a la vista normal (icona i nom). Tot creix o s'encongeix amb la pantalla. */}
+        {/* L'arc amb el número al mig; a la seva esquerra, l'estat d'aquella hora amb els avisos (un toc obre el detall);
+            a la dreta, l'hora (un toc torna a ara), les capes en una fila (icona i nom a sota) i tancar. Tot creix o s'encongeix amb la pantalla. */}
         <div style={{ height: HEAD * k }}>
         <div className="relative flex origin-top-left items-center justify-center" style={{ height: HEAD, width: (view.w - 2 * PAD) / k, transform: `scale(${k})` }}>
-          <div className="absolute inset-y-0 left-0 right-[calc(50%+96px)] flex items-center gap-3">
-            <button ref={close} onClick={onClose} aria-label="Tanca la pantalla completa" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft">
-              <X size={24} strokeWidth={2.4} aria-hidden="true" />
-            </button>
-            {result && <div className="flex min-w-0 flex-1 justify-center"><div className="w-full max-w-64"><DayResult {...result} /></div></div>}
+          <div className="absolute inset-y-0 left-0 right-[calc(50%+88px)] flex items-center justify-center">
+            {status && <div className="w-full max-w-64"><StatusCard {...status} onOpen={() => setMore(true)} /></div>}
           </div>
           <div className="shrink-0"><Gauge score={wellbeing(curve, scrub ?? now?.hour)} /></div>
-          <div className="absolute inset-y-0 left-[calc(50%+88px)] right-0 flex items-center gap-1.5">
-            <div className="flex w-[4.75rem] shrink-0 items-end self-stretch pb-2">
+          <div className="absolute inset-y-0 left-[calc(50%+76px)] right-0 flex items-center gap-2">
+            <div className="flex shrink-0 items-center">
               {scrub !== null ? (
                 <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num relative flex h-9 items-center justify-center gap-1 rounded-full bg-primary-soft px-2.5 text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
                   {time(scrub)}
                   <X size={15} strokeWidth={2.6} aria-hidden="true" />
                 </button>
               ) : (
-                <span className="text-caption font-semibold text-muted">{now ? 'ara' : 'de mitjana'}</span>
+                <span className="max-w-16 text-center text-caption font-semibold leading-tight text-muted">{now ? 'ara' : 'de mitjana'}</span>
               )}
             </div>
-            {onToggle && (
-              <div ref={fit} role="group" aria-label="Capes del gràfic" className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
+            {onToggle ? (
+              <div ref={fit} role="group" aria-label="Capes del gràfic" className="grid min-w-0 flex-1 grid-cols-4 gap-1">
                 {LAYERS.filter((l) => !chips || chips.includes(l.key)).map((l) => {
                   const on = layers[l.key]
                   const Icon = l.icon
                   return (
-                    <button key={l.key} aria-pressed={on} onClick={() => onToggle(l.key)} className={`flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-card border-2 px-1.5 text-micro font-bold tracking-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}>
-                      <Icon size={20} strokeWidth={2.4} aria-hidden="true" className={`shrink-0 transition-opacity ${on ? 'text-primary' : 'opacity-50'}`} />
-                      <span data-fit className="min-w-0 truncate">{l.label}</span>
+                    <button key={l.key} aria-pressed={on} onClick={() => onToggle(l.key)} className={`flex min-w-0 flex-col items-center gap-1 text-micro font-bold tracking-tight transition-colors ${on ? 'text-ink' : 'text-muted'}`}>
+                      <span className={`grid size-12 place-items-center rounded-full border-2 transition-colors ${on ? 'border-primary bg-primary-soft' : 'border-line bg-surface'}`}>
+                        <Icon size={22} strokeWidth={2.4} aria-hidden="true" className={`transition-opacity ${on ? 'text-primary' : 'opacity-50'}`} />
+                      </span>
+                      <span data-fit className="block w-full truncate text-center">{l.label}</span>
                     </button>
                   )
                 })}
               </div>
-            )}
+            ) : <div className="flex-1" />}
+            <button ref={close} onClick={onClose} aria-label="Tanca la pantalla completa" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft">
+              <X size={24} strokeWidth={2.4} aria-hidden="true" />
+            </button>
           </div>
         </div>
         </div>
         <EnergyChart {...chart} onToggle={undefined} full={{ ...view, w: view.w - 2 * PAD, h: view.h - HEAD * k - 8, k }} />
       </div>
+      {status && (
+        <Sheet open={more} title={`${status.when}: ${status.title.toLowerCase()}`} onClose={() => setMore(false)}>
+          {status.detail}
+        </Sheet>
+      )}
     </div>,
     document.body,
   )

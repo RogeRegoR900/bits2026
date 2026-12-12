@@ -195,6 +195,15 @@ function MoreRow({ f, points }: { f: ShownFactor; points: number }) {
 function StateNote({ text }: { text: ReturnType<typeof stateText> }) {
   return (
     <Note tone={text.band} icon={text.lead ? factorByKey[text.lead.key].icon : CircleCheck} title={text.title} short={text.short} fix={text.fix}>
+      <StateDetail text={text} />
+    </Note>
+  )
+}
+
+/** El detall de l'estat: el factor que més ho explica, què fer i la resta de factors que compten. */
+function StateDetail({ text }: { text: ReturnType<typeof stateText> }) {
+  return (
+    <>
       {text.lead && <p>{text.lead.why}</p>}
       {text.lead && text.lead.status !== 'ok' && <p className="font-semibold">{text.lead.todo}</p>}
       {text.more.length > 0 && (
@@ -207,7 +216,7 @@ function StateNote({ text }: { text: ReturnType<typeof stateText> }) {
           </ul>
         </div>
       )}
-    </Note>
+    </>
   )
 }
 
@@ -217,6 +226,16 @@ function AttackNote({ alert, lead, usual }: { alert: AttackWindow; lead?: ShownF
   const against = lead && lead.status !== 'ok' ? lead : undefined
   return (
     <Note tone="warn" icon={TriangleAlert} title={`Compte de ${alert.from} a ${alert.to} h`} short={`Possible episodi: ${pct} %`} fix={against?.fix ?? 'Deixa marge a l’agenda'}>
+      <AttackDetail alert={alert} lead={lead} usual={usual} />
+    </Note>
+  )
+}
+
+function AttackDetail({ alert, lead, usual }: { alert: AttackWindow; lead?: ShownFactor; usual: number }) {
+  const pct = Math.round(alert.chance * 100)
+  const against = lead && lead.status !== 'ok' ? lead : undefined
+  return (
+    <>
       <p>
         Aquest dia hi ha un <b>{pct} %</b> de probabilitat que vingui un episodi; un dia habitual teu, un {Math.round(usual * 100)} %.
       </p>
@@ -225,7 +244,7 @@ function AttackNote({ alert, lead, usual }: { alert: AttackWindow; lead?: ShownF
       </p>
       {against && <p className="font-semibold">{against.todo}</p>}
       <p className="text-muted">Si un símptoma dura més de 24 h, pot ser un brot: parla amb l’equip clínic.</p>
-    </Note>
+    </>
   )
 }
 
@@ -434,7 +453,7 @@ function usePast(date: string) {
   return { checks, episodes, eps }
 }
 
-function DayView({ date, prediction, tomorrow, weights, pattern, horizon, isToday, showDate, onScore, enter = 1 }: { /** Avui: la previsió de demà, per al resultat de la pantalla completa. */ tomorrow?: { date: string; prediction: Prediction }; date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; horizon: Horizon; isToday: boolean; showDate: boolean; onScore: Score; /** D’on entra: 1 des de la dreta (endavant), -1 des de l’esquerra. */ enter?: number }) {
+function DayView({ date, prediction, weights, pattern, horizon, isToday, showDate, onScore, enter = 1 }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; horizon: Horizon; isToday: boolean; showDate: boolean; onScore: Score; /** D’on entra: 1 des de la dreta (endavant), -1 des de l’esquerra. */ enter?: number }) {
   const { hours, curve: forecast, win, factors } = useDay(date, prediction)
   const { wearable, consents } = usePrefs()
   const [saved, toggle] = useLayers()
@@ -466,21 +485,6 @@ function DayView({ date, prediction, tomorrow, weights, pattern, horizon, isToda
   useEffect(() => onScore(score, caption, scrub !== null ? () => setScrub(null) : undefined), [score, caption, scrub, onScore])
   const lookAt = scrub ?? nowHour
   const pts = contributionsAt(prediction, weights, lookAt !== undefined ? hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(lookAt) % 24) : undefined)
-  // El resultat del model per a tot el dia (el mateix número que a la pestanya Demà): avui, el de demà.
-  const ahead = useDay(tomorrow?.date ?? date, tomorrow?.prediction ?? prediction)
-  const result = useMemo(() => {
-    const d = tomorrow ?? { date, prediction }
-    return {
-      label: tomorrow || daysAhead === 1 ? 'Demà' : longDate(date).split(/[ ,]/)[0],
-      score: wellbeing(nowcast(ahead.curve, d.date, [], [], pattern, undefined, d.prediction.risk).curve),
-      best: ahead.win.label,
-      // El que més pesa en contra; si no n'hi ha cap, el que més ajuda.
-      factor: (() => {
-        const f = ahead.factors.find((x) => x.status !== 'ok') ?? ahead.factors[0]
-        return f && { key: f.key, label: f.label, against: f.status !== 'ok' }
-      })(),
-    }
-  }, [tomorrow, date, prediction, daysAhead, ahead.curve, ahead.win.label, ahead.factors, pattern])
   const extra = liveRows({ checks, live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo, openState: (id, points) => setState({ id, points }) })
   const stateNote = stateText(score, isToday && scrub === null && nowHour !== undefined, factorPoints(prediction, weights, hours, win.label, lookAt))
   // Avís d'episodi: els dies que vénen i, avui, les hores que queden.
@@ -508,7 +512,25 @@ function DayView({ date, prediction, tomorrow, weights, pattern, horizon, isToda
           const s = live.spread(t)
           return { up: m + s.up, down: Math.hypot(m, s.down) }
         }}
-        result={result}
+        status={{
+          band: stateNote.band,
+          when: scrub !== null ? caption.replace('a les', 'A les') : nowHour !== undefined ? 'Ara' : 'Aquest dia',
+          title: stateNote.title.replace(/^Ara, /, '').replace(/^Ara /, '').replace(/^./, (c) => c.toUpperCase()),
+          lead: stateNote.lead?.key,
+          short: stateNote.short,
+          alert: alert && `Compte de ${alert.from} a ${alert.to} h`,
+          detail: (
+            <div className="grid gap-4 text-body leading-snug text-ink">
+              <StateDetail text={stateNote} />
+              {alert && (
+                <div className="grid gap-3 rounded-card bg-warn-soft p-4">
+                  <p className="flex items-center gap-2 font-bold"><TriangleAlert size={20} strokeWidth={2.4} className="text-warn" aria-hidden="true" />Compte de {alert.from} a {alert.to} h</p>
+                  <AttackDetail alert={alert} lead={stateNote.lead} usual={pattern.pDay} />
+                </div>
+              )}
+            </div>
+          ),
+        }}
         layers={layers}
         onToggle={(k) => (k === 'temp' && !consents.weather ? setAskWeather(true) : toggle(k))}
         measured={measured}
@@ -822,7 +844,7 @@ export function TodayPage() {
     ) : view === 'dema' ? (
       <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday={false} showDate={false} onScore={setScore} enter={enter} />
     ) : (
-      <DayView key="avui" date={today} prediction={p.today} tomorrow={{ date: p.week[1].date, prediction: p.tomorrow }} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday showDate={false} onScore={setScore} enter={enter} />
+      <DayView key="avui" date={today} prediction={p.today} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday showDate={false} onScore={setScore} enter={enter} />
     )
 
   // Compartir s'obre amb el que s'està mirant: avui, fins demà o la setmana.
