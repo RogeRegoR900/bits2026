@@ -39,7 +39,7 @@ export async function realWeather(lat: number, lon: number, from: string, to: st
   const coords = { latitude: String(lat), longitude: String(lon) }
   const [archive, recent] = await Promise.all([
     openMeteo('https://archive-api.open-meteo.com/v1/archive', { ...coords, start_date: from, end_date: addDays(to, -6) }),
-    openMeteo('https://api.open-meteo.com/v1/forecast', { ...coords, past_days: '10', forecast_days: '8' }),
+    openMeteo('https://api.open-meteo.com/v1/forecast', { ...coords, past_days: '10', forecast_days: '15' }),
   ])
   const byHour = new Map(archive.map((h) => [h.hour, h]))
   for (const h of recent) byHour.set(h.hour, h)
@@ -52,7 +52,7 @@ function fakeWeather(start: string, days: number, lat: number, rnd: () => number
   let pressure = 1015
   let anomaly = 0
   const base = 16.5 - (lat - 41.4) * 3
-  for (let d = 0; d <= days + 8; d++) {
+  for (let d = 0; d <= days + 15; d++) {
     const day = addDays(start, d)
     const doy = (Date.parse(day) - Date.parse(day.slice(0, 4) + '-01-01')) / 86_400_000
     const seasonal = base + 7.5 * Math.sin(((doy - 110) / 365) * 2 * Math.PI)

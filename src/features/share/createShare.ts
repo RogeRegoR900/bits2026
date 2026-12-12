@@ -30,6 +30,7 @@ export function buildLink(o: ShareOptions, who: { name: string; condition: Condi
   const lastNeeded = x === null ? addDays(today, 6) : addDays(localDay(new Date(x - 1)), o.span - 1)
   const days: SharedDay[] = week
     .filter((w) => w.date >= today && w.date <= lastNeeded)
+    .slice(0, 7)
     .map(({ date, prediction }) => {
       const hours = weather.filter((h) => h.hour.startsWith(date))
       const curve = energyCurve(prediction.risk, hours, HOUR_FROM, HOUR_TO)
