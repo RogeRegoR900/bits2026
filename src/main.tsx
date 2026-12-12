@@ -12,6 +12,7 @@ import { SettingsPage } from './features/settings/SettingsPage'
 import { PlannerPage } from './features/planner/PlannerPage'
 import { applyPrefs } from './core/prefs/prefs'
 import { SharedStatusPage } from './features/share/SharedStatusPage'
+import { registerSW } from 'virtual:pwa-register'
 
 const router = createBrowserRouter([
   {
@@ -31,6 +32,23 @@ const router = createBrowserRouter([
 ])
 
 applyPrefs()
+
+// Actualització automàtica de la PWA: en publicar una versió nova, el service
+// worker la descarrega i la pàgina es recarrega sola. Es comprova en tornar a
+// obrir l'app (quan torna a primer pla) i cada hora si està oberta.
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, reg) {
+    if (!reg) return
+    const check = () => {
+      if (navigator.onLine) reg.update()
+    }
+    setInterval(check, 60 * 60 * 1000)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') check()
+    })
+  },
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
