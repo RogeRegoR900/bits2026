@@ -13,6 +13,8 @@ import { PlannerPage } from './features/planner/PlannerPage'
 import { applyPrefs } from './core/prefs/prefs'
 import { SharedStatusPage } from './features/share/SharedStatusPage'
 import { registerSW } from 'virtual:pwa-register'
+import { Gate } from './app/Gate'
+import { PanelPage } from './features/panel/PanelPage'
 
 const router = createBrowserRouter([
   {
@@ -29,6 +31,7 @@ const router = createBrowserRouter([
   },
   { path: '/informe', element: <ReportPage /> },
   { path: '/compartit', element: <SharedStatusPage /> },
+  { path: '/panell', element: <PanelPage /> },
 ])
 
 applyPrefs()
@@ -52,6 +55,8 @@ registerSW({
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <Gate>
+      <RouterProvider router={router} />
+    </Gate>
   </StrictMode>,
 )

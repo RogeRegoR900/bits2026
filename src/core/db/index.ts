@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { encryptionMiddleware } from '../crypto/middleware'
 
 /** Escales 0-10 llevat que s'indiqui. Dates en ISO (YYYY-MM-DD) o timestamps ISO. */
 export interface Checkin {
@@ -65,21 +66,46 @@ export interface WearableDay {
   sleepMin: number
 }
 
+/** Categories de despesa (vegeu core/costs/categories.ts per a icones i textos). */
+export type CostCategory = 'medicacio' | 'terapia' | 'transport' | 'casa' | 'material' | 'cures' | 'cuidador' | 'feina' | 'altres'
+
 export interface Expense {
   id?: number
   date: string
+  /** Import en euros. Per a 'cures' i 'feina' es calcula a partir de les hores. */
   amount: number
-  category: 'medicacio' | 'terapia' | 'transport' | 'adaptacions' | 'cures' | 'altres'
+  category: CostCategory
+  /** Hores (cura informal o feina perduda). */
+  hours?: number
+  /** Despesa que es repeteix: compta sola fins a `until` (o avui). */
+  every?: 'week' | 'month'
+  until?: string
   note?: string
 }
 
+export type AidStatus = 'preparant' | 'pendent' | 'concedit' | 'denegat'
+
 export interface Aid {
   id?: number
+  /** Clau del catàleg (core/costs/aidCatalog.ts) o 'altre'. */
+  kind: string
   name: string
-  appliedAt: string
+  /** Data de sol·licitud. Buida mentre es prepara. */
+  appliedAt?: string
+  /** Data de resolució. */
   resolvedAt?: string
+  /** Data prevista de cobrament (o la real, si ja s'ha cobrat). */
+  payAt?: string
+  /** Import en euros: únic o mensual segons `period`. */
   amount: number
-  status: 'pendent' | 'concedit' | 'denegat'
+  period: 'once' | 'month'
+  status: AidStatus
+  /** Si cobreix també els mesos d'espera (retroactiu). */
+  retroactive?: boolean
+  /** Categories de despesa que cobreix. */
+  covers: CostCategory[]
+  /** Documents ja preparats (ids del catàleg). */
+  docs?: string[]
 }
 
 export interface Plan {
@@ -102,6 +128,14 @@ export interface Consent {
   at: string
 }
 
+/** Registre de cada canvi de consentiment (RGPD: poder demostrar quan i què es va acceptar). */
+export interface ConsentEvent {
+  id?: number
+  purpose: ConsentPurpose
+  granted: boolean
+  at: string
+}
+
 export const db = new Dexie('dema-millor') as Dexie & {
   checkins: EntityTable<Checkin, 'date'>
   episodes: EntityTable<Episode, 'id'>
@@ -112,6 +146,7 @@ export const db = new Dexie('dema-millor') as Dexie & {
   consents: EntityTable<Consent, 'purpose'>
   plans: EntityTable<Plan, 'id'>
   entries: EntityTable<DiaryEntry, 'id'>
+  consentLog: EntityTable<ConsentEvent, 'id'>
 }
 
 db.version(1).stores({
@@ -127,6 +162,25 @@ db.version(1).stores({
 db.version(2).stores({ plans: '++id, date' })
 
 db.version(3).stores({ entries: '++id, date, kind' })
+
+// v4: despeses amb hores i recurrència, ajuts complets i registre de consentiments.
+// Els camps no indexats es desen xifrats (vegeu core/crypto).
+db.version(4)
+  .stores({ consentLog: '++id, at', aids: '++id, status' })
+  .upgrade(async (tx) => {
+    await tx.table('expenses').toCollection().modify((e: Record<string, unknown>) => {
+      if (e.category === 'adaptacions') e.category = 'casa'
+    })
+    await tx.table('aids').toCollection().modify((a: Record<string, unknown>) => {
+      a.kind ??= 'altre'
+      a.period ??= 'once'
+      a.covers ??= []
+    })
+  })
+
+/** Taules amb dades de salut o econòmiques: es xifren. La meteo no és personal. */
+export const ENCRYPTED_TABLES = new Set(['checkins', 'episodes', 'wearable', 'expenses', 'aids', 'consents', 'plans', 'entries', 'consentLog'])
+db.use(encryptionMiddleware(ENCRYPTED_TABLES))
 
 export async function clearAll() {
   await Promise.all(db.tables.map((t) => t.clear()))
