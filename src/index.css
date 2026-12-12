@@ -136,6 +136,10 @@ h3 {
     --color-muted: var(--color-ink);
     --color-line: var(--color-ink);
   }
+  /* Botons grans (tremolor): totes les mides de Tailwind creixen un 16 %. */
+  :root[data-targets='large'] {
+    --spacing: 0.29rem;
+  }
   :root[data-motion='reduce'] *,
   :root[data-motion='reduce'] *::before,
   :root[data-motion='reduce'] *::after {
