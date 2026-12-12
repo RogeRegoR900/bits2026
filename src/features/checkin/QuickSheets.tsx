@@ -1,6 +1,6 @@
 import { Check, Frown, Meh, Minus, Plus, Smile, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { SYMPTOMS } from '../../core/catalog'
 import { addEntry, addEpisode } from '../../core/diary/actions'
 import { localDay } from '../../core/diary/day'
@@ -55,11 +55,24 @@ function Choice({ on, onClick, children, className = '' }: { on: boolean; onClic
 }
 
 const Label = ({ children }: { children: ReactNode }) => <p className="mb-2 mt-5 text-caption font-bold text-muted">{children}</p>
-const Save = ({ onClick, children = 'Desa', disabled }: { onClick: () => void; children?: ReactNode; disabled?: boolean }) => (
-  <motion.button whileTap={{ scale: 0.97 }} disabled={disabled} onClick={onClick} className="mt-6 min-h-14 w-full rounded-full bg-primary text-title font-bold text-white disabled:opacity-50">
-    {children}
-  </motion.button>
-)
+/** Mentre desa ignora els tocs repetits, per no crear registres duplicats. */
+function Save({ onClick, children = 'Desa', disabled }: { onClick: () => void | Promise<void>; children?: ReactNode; disabled?: boolean }) {
+  const busy = useRef(false)
+  const save = async () => {
+    if (busy.current) return
+    busy.current = true
+    try {
+      await onClick()
+    } finally {
+      busy.current = false
+    }
+  }
+  return (
+    <motion.button whileTap={{ scale: 0.97 }} disabled={disabled} onClick={save} className="mt-6 min-h-14 w-full rounded-full bg-primary text-title font-bold text-white disabled:opacity-50">
+      {children}
+    </motion.button>
+  )
+}
 
 /** Cinc nivells: un toc i queda desat. */
 function LevelScale({ levels, onPick }: { levels: Level[]; onPick: (v: number) => void }) {

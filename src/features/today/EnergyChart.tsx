@@ -1,9 +1,10 @@
 import type { LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import { factorByKey } from '../../core/catalog'
 import type { WeatherHour } from '../../core/db'
 import { usePrefs } from '../../core/prefs/prefs'
+import { Sheet } from '../../ui/Sheet'
 import { energyAt, marginAt, type HourEnergy } from '../../core/predictor'
 import { STATUS, type ShownFactor } from './forecast'
 import { LAYERS, type LayerKey, type Layers } from './layers'
@@ -18,6 +19,7 @@ const FULL: Range = [6, 24]
 const FULL_SPAN = FULL[1] - FULL[0]
 const MIN_SPAN = 4
 const SAMPLES = 72
+const BALL = "absolute -ml-[22px] -mt-[22px] grid size-11 place-items-center rounded-full border-[3px] border-surface shadow-[0_2px_6px_rgb(20_48_31/0.15)] after:absolute after:-inset-px after:content-['']"
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -126,6 +128,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
   const { reduceMotion } = usePrefs()
   const osReduce = useReducedMotion()
   const [range, setRange] = useState<Range>(FULL)
+  const [listed, setListed] = useState<Mark[] | null>(null)
   const [gesture, setGesture] = useState(false)
   const [H0, H1] = useTween(range, gesture || reduceMotion || !!osReduce)
   const span = H1 - H0
@@ -290,6 +293,19 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
   const shownLayers = LAYERS.filter((l) => !chips || chips.includes(l.key))
   const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
 
+  // Episodis que coincideixen al gràfic (les boles es trepitjarien): van al mateix grup. En ampliar se separen.
+  const groups = [...episodes]
+    .filter((e) => inRange(e.hour))
+    .sort((a, b) => a.hour - b.hour)
+    .reduce<{ x: number; items: Mark[] }[]>((acc, e) => {
+      const x = clamp(hx(e.hour), 22, W - 22)
+      const prev = acc.at(-1)
+      if (prev && x - prev.x < 44) prev.items.push(e)
+      else acc.push({ x, items: [e] })
+      return acc
+    }, [])
+  const ball = { whileTap: { scale: 0.9 }, initial: { scale: 0 }, animate: { scale: 1 }, transition: { type: 'spring', stiffness: 420, damping: 20, delay: 0.25 } } as const
+
   return (
     <>
       <div
@@ -405,26 +421,29 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
           })}
 
         {layers.records &&
-          episodes
-            .filter((e) => inRange(e.hour))
-            .map((e) => {
-              const Icon = e.icon
-              return (
-                <motion.button
-                  key={`e${e.id}`}
-                  onClick={() => onEpisode?.(e.id)}
-                  whileTap={{ scale: 0.9 }}
-                  aria-label={`${e.label}, a les ${hhmm(e.hour)}. Obre`}
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.25 }}
-                  className="absolute -ml-[22px] -mt-[22px] grid size-11 place-items-center rounded-full border-[3px] border-surface bg-danger-soft text-danger shadow-[0_2px_6px_rgb(20_48_31/0.15)] after:absolute after:-inset-1 after:content-['']"
-                  style={{ left: pct(clamp(hx(e.hour), 22, W - 22), W), top: pct(BOT - 24, H) }}
-                >
-                  <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
-                </motion.button>
-              )
-            })}
+          groups.map((g) => {
+            // Un o dos episodis: una bola per cadascun, apilades. Més de dos: la primera i una bola «+N».
+            const many = g.items.length > 2
+            const shown = many ? g.items.slice(0, 1) : g.items
+            const at = (level: number) => ({ left: pct(g.x, W), top: pct(BOT - 24 - level * 47, H) })
+            return (
+              <Fragment key={`g${g.items[0].id}`}>
+                {shown.map((e, level) => {
+                  const Icon = e.icon
+                  return (
+                    <motion.button key={`e${e.id}`} {...ball} onClick={() => onEpisode?.(e.id)} aria-label={`${e.label}, a les ${hhmm(e.hour)}. Obre`} className={`${BALL} bg-danger-soft text-danger`} style={at(level)}>
+                      <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
+                    </motion.button>
+                  )
+                })}
+                {many && (
+                  <motion.button {...ball} onClick={() => setListed(g.items)} aria-label={`${g.items.length - 1} episodis més a les ${hhmm(g.items[0].hour)}. Obre la llista`} className={`${BALL} num bg-danger text-caption font-bold text-white`} style={at(1)}>
+                    +{g.items.length - 1}
+                  </motion.button>
+                )}
+              </Fragment>
+            )
+          })}
 
         {ticks.map((t) => (
           <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-caption text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>
@@ -461,6 +480,28 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
           )}
         </AnimatePresence>
       </div>
+
+      <Sheet open={!!listed} title="Episodis" onClose={() => setListed(null)}>
+        <div className="grid gap-2">
+          {listed?.map((e) => {
+            const Icon = e.icon
+            return (
+              <button
+                key={e.id}
+                onClick={() => {
+                  setListed(null)
+                  onEpisode?.(e.id)
+                }}
+                className="flex min-h-14 items-center gap-3 rounded-card bg-bg px-4 text-left font-bold text-ink"
+              >
+                <Icon size={22} strokeWidth={2.4} className="shrink-0 text-danger" aria-hidden="true" />
+                <span className="flex-1">{e.label}</span>
+                <span className="num text-caption text-muted">{hhmm(e.hour)}</span>
+              </button>
+            )
+          })}
+        </div>
+      </Sheet>
     </>
   )
 }
