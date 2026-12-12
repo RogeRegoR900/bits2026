@@ -218,3 +218,15 @@ Un sol amb 12 raigs que es van **carregant**: comencen en verd menta a dalt i, e
 - [x] Pantalla Diari
 - [x] Check-in en < 30 s
 - [ ] Fluxos del menú + (episodi, pla)
+
+## Llenguatge comú (12/12, migdia)
+
+Decisió de Roger: res de peces fetes a mida per a cada pantalla. Tot surt de `src/ui/kit.tsx` i dels tokens de `src/index.css`.
+
+- **Text** (en rem, segueix la mida triada a Ajustos): `micro` 13 (eixos dels gràfics) · `caption` 15 (text secundari) · `body` 17 · `title` 20 (títols de secció) · `headline` 28 (xifres, títols de full) · `display` 48.
+- **Radis**: `rounded-full` per a botons, xips i icones · `rounded-card` (24 px) per a targetes · `rounded-inner` (16 px) per a peces dins d'una targeta.
+- **Icones**: 16 dins de text, 22 per defecte, 28 destacades. Bombolla d'icona sempre de 48 px.
+- **Tocs**: 48 px; acció principal, 56 px.
+- **Cada cosa al seu lloc**: les files fan 64 px amb el control a la dreta; les targetes de xifra (`StatTile`) tenen alçada fixa, la xifra i una línia de nom, i el que sobra (una diferència, una fletxa) va a la cantonada. El text massa llarg es retalla, no fa créixer la peça.
+- **Títol de secció**: `SECTION_TITLE`, el mateix a tot arreu.
+- **Gràfic del Pronòstic**: un dit tria una hora i es pot arrossegar; el número de dalt passa a ser el d'aquella hora, amb «a les 17:30 ×» a sota per tornar a ara. Dos dits amplien i desplacen.
