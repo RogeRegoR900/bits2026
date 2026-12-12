@@ -6,8 +6,8 @@ import { episodeHours, featureLabel, shownWeight, type ReportData, type Trigger,
 import './print.css'
 
 /*
- * Informe imprès: un document A4 seguit, per portar a la consulta. Només es veu en imprimir
- * («Desa en PDF»). Primer el resum en frases planes; després les taules per a l'equip clínic.
+ * Informe detallat: un document A4 seguit, per portar a la consulta. No es veu a la pantalla:
+ * es converteix en PDF (pdf.ts). Primer el resum en frases planes; després les taules per a l'equip clínic.
  */
 
 const MONTHS = ['gen', 'febr', 'març', 'abr', 'maig', 'juny', 'jul', 'ag', 'set', 'oct', 'nov', 'des']
@@ -169,7 +169,7 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
             <img src="/favicon.svg" alt="" />
             Clariana
           </p>
-          <h1>Informe de seguiment</h1>
+          <h1>Informe detallat</h1>
           <p>Com he estat, què m’afecta i què m’ha costat</p>
         </div>
         <dl className="who">

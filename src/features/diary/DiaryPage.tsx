@@ -184,7 +184,7 @@ export function DiaryPage() {
       </div>
 
       <Button kind="secondary" icon={Stethoscope} onClick={() => nav('/informe')}>
-        Informe per al metge
+        Informe detallat
       </Button>
     </div>
   )

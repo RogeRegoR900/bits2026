@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { toBlob } from 'html-to-image'
-import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, Printer, Share, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, ExternalLink, FileText, Share, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { factorByKey } from '../../core/catalog'
@@ -12,14 +12,15 @@ import { setConsent } from '../../core/privacy/consent'
 import { FEATURE_FACTOR, featureLabel, loadReport, episodeHours, shownWeight, type ReportData, type ReportRange } from './reportData'
 import { Button, Fit } from '../../ui/kit'
 import { Sheet } from '../../ui/Sheet'
+import { makePdf } from './pdf'
 import { PrintReport } from './PrintReport'
 import { RangePicker } from './RangePicker'
 
 /*
  * Informe (decisió del 12/12): en lloc d'un document llarg, un carrusel de targetes molt visuals
  * en format 4:5, com un carrusel d'Instagram. Es llisquen de costat i cadascuna es pot compartir
- * com a imatge. En canvi, «Desa en PDF» imprimeix un document A4 a part (PrintReport.tsx),
- * pensat per portar-lo a la consulta: les targetes no surten al paper.
+ * com a imatge. El botó de PDF genera a part un document A4 (PrintReport.tsx), pensat per portar-lo
+ * a la consulta: les targetes no hi surten.
  */
 
 const MONTHS = ['gen', 'febr', 'març', 'abr', 'maig', 'juny', 'jul', 'ag', 'set', 'oct', 'nov', 'des']
@@ -245,19 +246,22 @@ function Cost({ r, foot }: { r: ReportData; foot: string }) {
   )
 }
 
-async function shareNode(node: HTMLElement, name: string) {
-  const blob = await toBlob(node, { pixelRatio: 2, cacheBust: true })
-  if (!blob) return
-  const file = new File([blob], `${name}.png`, { type: 'image/png' })
+/** El full de compartir del sistema; si no n'hi ha, es descarrega. */
+async function shareFile(file: File) {
   if (navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title: 'Clariana' }).catch(() => {})
     return
   }
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
+  a.href = URL.createObjectURL(file)
   a.download = file.name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+}
+
+async function shareNode(node: HTMLElement, name: string) {
+  const blob = await toBlob(node, { pixelRatio: 2, cacheBust: true })
+  if (blob) await shareFile(new File([blob], `${name}.png`, { type: 'image/png' }))
 }
 
 export function ReportPage() {
@@ -272,21 +276,31 @@ export function ReportPage() {
   const [picking, setPicking] = useState(false)
   const [job, setJob] = useState<ReportRange | null>(null)
   const doc = useLiveQuery(async () => (job ? { job, data: await loadReport(prefs, job) } : null), [job, prefs.sensitivity, prefs.location.lat, prefs.location.lon])
-  const printed = useRef<ReportRange | null>(null)
+  // El PDF acabat, amb l'adreça local per obrir-lo.
+  const [pdf, setPdf] = useState<{ job: ReportRange; file: File; url: string } | null>(null)
+  const [failed, setFailed] = useState(false)
+  const sheet = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!doc || doc.job !== job || printed.current === job) return
-    // El títol és el nom que el navegador proposa per al PDF.
-    document.title = ['Informe Clariana', prefs.name, job.from, job.to].filter(Boolean).join(' - ')
-    // Un instant perquè el full de dates acabi de tancar-se.
-    const t = setTimeout(() => {
-      printed.current = job
-      window.print()
-    }, 300)
-    return () => clearTimeout(t)
+    const node = sheet.current?.querySelector<HTMLElement>('.doc')
+    if (!doc || doc.job !== job || !node) return
+    let live = true
+    const filename = ['Informe detallat Clariana', prefs.name, job.from, job.to].filter(Boolean).join(' - ')
+    makePdf(node, `${filename}.pdf`)
+      .then((file) => live && setPdf({ job, file, url: URL.createObjectURL(file) }))
+      .catch(() => live && setFailed(true))
+    return () => {
+      live = false
+    }
   }, [doc, job, prefs.name])
+  useEffect(() => {
+    // Amb marge: qui l'ha obert en una altra pestanya encara l'està carregant.
+    if (pdf) return () => void setTimeout(() => URL.revokeObjectURL(pdf.url), 60_000)
+  }, [pdf])
+  const ready = pdf && pdf.job === job ? pdf : null
   const generate = async (range: ReportRange) => {
     setPicking(false)
     if (!prefs.consents.doctor) await setConsent('doctor', true)
+    setFailed(false)
     setJob(range)
   }
   useEffect(() => {
@@ -295,7 +309,6 @@ export function ReportPage() {
     document.documentElement.dataset.forceLight = ''
     return () => {
       delete document.documentElement.dataset.forceLight
-      document.title = 'Clariana'
     }
   }, [])
 
@@ -341,16 +354,39 @@ export function ReportPage() {
   }
 
   return (
-    <main className="mx-auto max-w-[520px] pb-10 print:max-w-none print:pb-0">
-      {doc ? <PrintReport r={doc.data} name={prefs.name} condition={prefs.condition} /> : <p className="hidden p-8 print:block">Per imprimir l’informe, tria primer les dates amb el botó d’imprimir.</p>}
+    <main className="mx-auto max-w-[520px] pb-10">
+      {/* El document es pinta fora de la vista només per fotografiar-lo. */}
+      {doc && doc.job === job && !ready && (
+        <div ref={sheet} aria-hidden="true" className="pointer-events-none fixed top-0 left-[-10000px]">
+          <PrintReport r={doc.data} name={prefs.name} condition={prefs.condition} />
+        </div>
+      )}
       <RangePicker open={picking} consented={!!prefs.consents.doctor} onClose={() => setPicking(false)} onConfirm={generate} />
-      <div className="print:hidden">
+      <div>
+        <Sheet open={!!job} title="Informe detallat" onClose={() => setJob(null)}>
+          {ready ? (
+            <div className="grid gap-3">
+              <p className="text-body leading-snug">El PDF és a punt.</p>
+              <a href={ready.url} target="_blank" rel="noopener" className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-white">
+                <ExternalLink size={22} strokeWidth={2.4} aria-hidden="true" />
+                Obre el PDF
+              </a>
+              <Button kind="secondary" icon={Share} onClick={() => void shareFile(ready.file)}>
+                Desa o comparteix
+              </Button>
+            </div>
+          ) : (
+            <p className="text-body leading-snug" role="status">
+              {failed ? 'No s’ha pogut crear el PDF. Tanca i torna-ho a provar.' : 'Preparant el PDF…'}
+            </p>
+          )}
+        </Sheet>
         <Sheet open={pending} title="Compartir amb el metge?" onClose={() => setPending(false)}>
           <p className="text-body leading-snug">
-            L’informe té els teus dies, episodis i despeses. No s’envia sol: tu decideixes si l’imprimeixes o el comparteixes. Pots retirar aquest permís a Ajustos.
+            L’informe té els teus dies, episodis i despeses. No s’envia sol: tu decideixes si el comparteixes. Pots retirar aquest permís a Ajustos.
           </p>
           <div className="mt-5">
-            <Button onClick={confirmDoctor} icon={Printer}>
+            <Button onClick={confirmDoctor} icon={Share}>
               Sí, ho accepto
             </Button>
           </div>
@@ -359,13 +395,13 @@ export function ReportPage() {
           <button onClick={() => (history.length > 1 ? nav(-1) : nav('/'))} aria-label="Enrere" className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
             <ArrowLeft size={22} strokeWidth={2.4} aria-hidden="true" />
           </button>
-          <h1 className="text-title">Informe per al metge</h1>
+          <h1 className="text-title">Informe detallat</h1>
           <button
             onClick={() => setPicking(true)}
-            aria-label="Desa l’informe en PDF"
+            aria-label="Crea el PDF de l’informe"
             className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft"
           >
-            <Printer size={22} strokeWidth={2.4} aria-hidden="true" />
+            <FileText size={22} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>
 
