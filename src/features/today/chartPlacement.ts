@@ -73,3 +73,22 @@ export function chartPlacement(width: number, top: number, bottom: number, line:
   }
 }
 
+/**
+ * Lloc per a una etiqueta que toca una línia: a sobre o a sota del punt `x0` i, si està ocupat, el més a prop
+ * possible resseguint la línia. `null` si no hi cap enlloc a prop (millor no mostrar-la que tapar res).
+ */
+export function labelSpot(x0: number, lineY: (x: number) => number, hw: number, hh: number, area: Bounds, line: Point[], taken: Bounds[]) {
+  for (let dx = 0; dx <= 64; dx += 4) {
+    for (const x of dx ? [x0 + dx, x0 - dx] : [clamp(x0, area.left + hw, area.right - hw)]) {
+      if (x < area.left + hw || x > area.right - hw) continue
+      const { low, high } = tempBand(line, x - hw, x + hw)
+      const onLine = low <= high ? { low, high } : { low: lineY(x), high: lineY(x) }
+      for (const y of [onLine.low - hh - 3, onLine.high + hh + 3]) {
+        const box = { left: x - hw, right: x + hw, top: y - hh, bottom: y + hh }
+        if (box.top < area.top || box.bottom > area.bottom) continue
+        if (!taken.some((b) => b.left < box.right && b.right > box.left && b.top < box.bottom && b.bottom > box.top)) return { x, y }
+      }
+    }
+  }
+  return null
+}
