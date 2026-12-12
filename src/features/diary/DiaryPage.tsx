@@ -1,8 +1,8 @@
-import { StatTile } from '../../ui/kit'
-import { ChevronLeft, ChevronRight, Coins } from 'lucide-react'
+import { Button, StatTile } from '../../ui/kit'
+import { ChevronLeft, ChevronRight, Coins, Stethoscope } from 'lucide-react'
 import { AnimatePresence, motion, type PanInfo } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { eur } from '../../core/costs/categories'
 import { localDay } from '../../core/diary/day'
 import { useStreak } from '../../core/diary/useDiary'
@@ -137,6 +137,7 @@ function Calendar({ month, onMonth, onOpen }: { month: string; onMonth: (m: stri
 }
 
 export function DiaryPage() {
+  const nav = useNavigate()
   const today = localDay()
   const [params, setParams] = useSearchParams()
   const dia = params.get('dia')
@@ -181,6 +182,10 @@ export function DiaryPage() {
         <StatTile icon={<Flame lit={!!streak?.loggedToday} size={22} />} value={streak?.count ?? '–'} label="dies seguits" />
         <StatTile icon={Coins} value={data ? eur(data.spent) : '–'} label="despeses" to="/costos" />
       </div>
+
+      <Button kind="secondary" icon={Stethoscope} onClick={() => nav('/informe')}>
+        Informe per al metge
+      </Button>
     </div>
   )
 }
