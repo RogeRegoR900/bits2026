@@ -1,7 +1,7 @@
 import { StatTile } from '../../ui/kit'
 import { BadgeCheck, ChevronLeft, ChevronRight, CircleCheck, Wallet } from 'lucide-react'
 import { AnimatePresence, motion, type PanInfo } from 'motion/react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { useQuick } from '../../app/QuickContext'
@@ -141,6 +141,15 @@ export function DiaryPage() {
     setParams({ dia: d }, { replace: !!openDay })
   }
   const close = () => setParams({})
+
+  // Si avui encara no has respost, el diari s'obre directament al dia d'avui.
+  // Només un cop per visita: en tornar al calendari t'hi quedes.
+  const autoOpened = useRef(false)
+  useEffect(() => {
+    if (!streak || autoOpened.current) return
+    autoOpened.current = true
+    if (!openDay && !streak.loggedToday) setParams({ dia: today }, { replace: true })
+  }, [streak, openDay, today, setParams])
 
   if (openDay) {
     const p = check?.days.get(openDay)
