@@ -230,3 +230,9 @@ Decisió de Roger: res de peces fetes a mida per a cada pantalla. Tot surt de `s
 - **Cada cosa al seu lloc**: les files fan 64 px amb el control a la dreta; les targetes de xifra (`StatTile`) tenen alçada fixa, la xifra i una línia de nom, i el que sobra (una diferència, una fletxa) va a la cantonada. El text massa llarg es retalla, no fa créixer la peça.
 - **Títol de secció**: `SECTION_TITLE`, el mateix a tot arreu.
 - **Gràfic del Pronòstic**: un dit tria una hora i es pot arrossegar; el número de dalt passa a ser el d'aquella hora, amb «a les 17:30 ×» a sota per tornar a ara. Dos dits amplien i desplacen.
+
+## Informe com a carrusel (12/12)
+
+Decisió de Roger: l'informe no és un document professional llarg, sinó **7 targetes visuals en format 4:5** que es llisquen de costat, com un carrusel d'Instagram: portada (dies bons i setmanes en quadrats), mes a mes, què em fa mal (×N de dies durs), jo i la majoria, episodis (avís de més de 24 h), què ve (setmanes previstes) i el cost avançat. Cada targeta es comparteix com a imatge (`html-to-image`, i `navigator.share` amb el fitxer o descàrrega); la impressora les desa totes en PDF, una per pàgina.
+
+Altres ajustos del 12/12: el gràfic mostra el passat com una línia de punts i el futur només com la franja del marge; la Setmana es llisca cap a la setmana que ve (no cap al passat) i no mostra cap número de mitjana; a Compartir, «Avui · Demà · La setmana» i «24 h · 7 dies · Fins que l'aturi · Personalitzat».
