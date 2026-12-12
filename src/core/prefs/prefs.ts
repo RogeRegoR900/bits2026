@@ -94,7 +94,8 @@ export function applyPrefs(p: Prefs = state) {
   const r = document.documentElement
   r.style.fontSize = `${TEXT_SCALE[p.textSize] * 100}%`
   r.dataset.contrast = p.contrast
-  r.dataset.theme = p.theme
+  // Mode fosc desactivat de moment (12/12): els tokens foscos es mantenen a index.css per tornar-lo a activar.
+  r.dataset.theme = 'light'
   r.dataset.motion = p.reduceMotion ? 'reduce' : 'full'
   r.dataset.targets = p.largeTargets ? 'large' : 'normal'
 }

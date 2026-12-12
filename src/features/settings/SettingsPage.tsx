@@ -30,8 +30,6 @@ import {
   Smartphone,
   Snail,
   Stethoscope,
-  Sun,
-  SunMoon,
   Sunrise,
   ThermometerSun,
   Trash2,
@@ -60,12 +58,11 @@ import { CityPicker, ConditionPicker, DemoPicker, SensitivityPicker, WatchPicker
 
 const card = 'rounded-[24px] bg-surface p-4 shadow-soft'
 
-type Tab = 'accessibilitat' | 'perfil' | 'dades' | 'avisos' | 'app'
+type Tab = 'accessibilitat' | 'perfil' | 'dades' | 'app'
 const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
   { key: 'accessibilitat', label: 'Accessibilitat', icon: Accessibility },
   { key: 'perfil', label: 'Perfil', icon: UserRound },
   { key: 'dades', label: 'Dades', icon: ShieldCheck },
-  { key: 'avisos', label: 'Avisos', icon: Bell },
   { key: 'app', label: 'App', icon: Smartphone },
 ]
 
@@ -136,20 +133,6 @@ function AccessibilityTab({ prefs }: { prefs: Prefs }) {
           <span className="text-[1rem] leading-snug">Avui el millor moment és de 9 a 13 h.</span>
         </div>
         <p className="mt-3 text-[14px] leading-snug text-muted">Lletra Atkinson Hyperlegible, pensada per a persones amb baixa visió.</p>
-      </section>
-
-      <section className={card}>
-        <Title icon={SunMoon}>Tema</Title>
-        <Segmented
-          label="Tema"
-          value={prefs.theme}
-          onChange={(t) => setPrefs({ theme: t })}
-          options={[
-            { key: 'system', label: 'Automàtic', icon: <SunMoon size={22} strokeWidth={2.2} aria-hidden="true" /> },
-            { key: 'light', label: 'Clar', icon: <Sun size={22} strokeWidth={2.2} aria-hidden="true" /> },
-            { key: 'dark', label: 'Fosc', icon: <Moon size={22} strokeWidth={2.2} aria-hidden="true" /> },
-          ]}
-        />
       </section>
 
       <section className={`${card} space-y-1`}>
@@ -314,6 +297,12 @@ function DataTab({ prefs }: { prefs: Prefs }) {
           </button>
         </Row>
       </section>
+
+      <h2 className="flex items-center gap-2 px-1 pt-4 text-lg">
+        <Bell size={22} strokeWidth={2.4} className="text-primary" aria-hidden="true" />
+        Avisos
+      </h2>
+      <NotifyTab prefs={prefs} />
 
       <button onClick={() => setWipe(true)} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-danger-soft text-[17px] font-bold text-danger">
         <Trash2 size={22} strokeWidth={2.4} aria-hidden="true" />
@@ -515,7 +504,7 @@ function AppTab() {
 export function SettingsPage() {
   const prefs = usePrefs()
   const [params, setParams] = useSearchParams()
-  const tab = (TABS.find((t) => t.key === params.get('tab'))?.key ?? 'accessibilitat') as Tab
+  const tab = (TABS.find((t) => t.key === (params.get('tab') === 'avisos' ? 'dades' : params.get('tab')))?.key ?? 'accessibilitat') as Tab
   const current = TABS.find((t) => t.key === tab)!
   return (
     <div className="space-y-4 pt-1">
@@ -539,7 +528,6 @@ export function SettingsPage() {
           {tab === 'accessibilitat' && <AccessibilityTab prefs={prefs} />}
           {tab === 'perfil' && <ProfileTab prefs={prefs} />}
           {tab === 'dades' && <DataTab prefs={prefs} />}
-          {tab === 'avisos' && <NotifyTab prefs={prefs} />}
           {tab === 'app' && <AppTab />}
         </motion.div>
       </AnimatePresence>
