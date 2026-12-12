@@ -7,7 +7,8 @@ import type { EpisodePattern } from './pattern'
  * observació). La previsió del model és el punt de partida; a sobre:
  *
  * 1. Cada episodi declarat abaixa l'energia des de la seva hora, segons la intensitat, mentre dura;
- *    quan passa, es recupera en un parell d'hores.
+ *    quan passa, es recupera en un parell d'hores. Diversos a la vegada no sumen sencers (són sovint
+ *    el mateix mal moment): compta el més fort i un quart dels altres, amb un topall.
  * 2. Risc que es repeteixi: si el teu historial diu que després d'un episodi sovint en ve un altre,
  *    les hores següents baixen pel valor esperat. Com més estona passa sense que torni, menys risc
  *    (probabilitat condicionada a no haver-lo tingut fins ara).
@@ -27,6 +28,10 @@ const RECOVER = 1.5
 const CHECK_FADE = 3
 /** Un episodi repetit sol ser una mica més suau que el primer (valor esperat). */
 const REPEAT_SHARE = 0.6
+/** Episodis que coincideixen: quant compta cada un a més del més fort, baixada màxima i energia mínima que queda. */
+const OVERLAP = 0.25
+const MAX_DROP = 0.55
+const FLOOR = 0.08
 
 const hourIn = (stamp: string, date: string) => (stamp.slice(0, 10) < date ? 0 : stamp.slice(0, 10) > date ? 24 : Number(stamp.slice(11, 13)) + Number(stamp.slice(14, 16)) / 60)
 
@@ -95,6 +100,18 @@ export function nowcast(
       delta: (h) => (h <= from ? 0 : -d * ((sFrom - survive(h)) / sFrom)),
     })
   }
+
+  // Fins aquí totes les parts resten. S'escalen juntes perquè la suma no s'enfonsi i cada fila
+  // continuï dient la seva part (i perquè «Com estic» no hagi de compensar punts que no existeixen).
+  const raws = parts.map((p) => p.delta)
+  const share = (h: number) => {
+    const drops = raws.map((f) => -f(h))
+    const total = drops.reduce((a, b) => a + b, 0)
+    if (total <= 0) return 1
+    const top = Math.max(...drops)
+    return Math.min(top + OVERLAP * (total - top), MAX_DROP, Math.max(0, energyAt(base, h) - FLOOR)) / total
+  }
+  parts.forEach((p, i) => (p.delta = (h) => raws[i](h) * share(h)))
 
   const hours = Array.from({ length: Math.round((base.at(-1)!.hour - base[0].hour) / STEP) + 1 }, (_, i) => base[0].hour + i * STEP)
   const sum = (h: number) => parts.reduce((a, p) => a + p.delta(h), 0)
