@@ -236,6 +236,9 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
   const all = Array.from({ length: SAMPLES + 1 }, (_, i) => H0 + (span * i) / SAMPLES)
   const area = `${toPath(all.map((h) => [hx(h), ey(h)]))} L${W} ${BOT} L0 ${BOT} Z`
   const forecast = H1 > from + 0.05 ? toPath(fs.map((h) => [hx(h), ey(h)])) : ''
+  // Fins ara: una línia de punts que uneix el que ha mesurat el rellotge (com has estat).
+  const seen = measured.filter((m) => m.hour >= H0 - 0.5 && m.hour <= H1 + 0.5).sort((a, b) => a.hour - b.hour)
+  const pastLine = seen.length > 1 ? toPath(seen.map((m) => [hx(m.hour), yOf(m.energy)])) : ''
   const ahead = (h: number) => (now ? h - now.hour : h - 6)
   const band = forecast
     ? `${toPath(fs.map((h) => [hx(h), yOf(energyAt(curve, h) + marginAt(confidence, ahead(h)))]))} ${toPath(fs.map((h) => [hx(h), yOf(energyAt(curve, h) - marginAt(confidence, ahead(h)))] as [number, number]).reverse()).replace('M', 'L')} Z`
@@ -303,7 +306,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden="true">
           <defs>
             <clipPath id={`${uid}reveal`}>
-              <motion.rect x="0" y="0" height={H} initial={{ width: 0 }} animate={{ width: W }} transition={{ duration: 0.9, ease: 'easeOut' }} />
+              <motion.rect x="0" y="0" height={H} initial={{ width: 0 }} animate={{ width: W }} transition={{ duration: 0.5, ease: 'easeOut' }} />
             </clipPath>
           </defs>
           {ticks.map((t) => (
@@ -324,15 +327,11 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
             <AnimatePresence>
               {layers.forecast && forecast && (
                 <motion.g key="fc" {...fade}>
-                  <path d={band} fill="var(--color-curve)" opacity={0.13} />
-                  <path d={forecast} fill="none" stroke="var(--color-curve)" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={now ? '9 7' : undefined} />
+                  <path d={band} fill="var(--color-curve)" opacity={0.28} />
                 </motion.g>
               )}
             </AnimatePresence>
-            {layers.records &&
-              measured
-                .filter((m) => inRange(m.hour))
-                .map((m) => <circle key={`m${m.hour}`} cx={hx(m.hour)} cy={yOf(m.energy)} r={2.6} fill="var(--color-curve)" opacity={0.55} />)}
+            {layers.records && pastLine && <path d={pastLine} fill="none" stroke="var(--color-curve)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 8" />}
           </g>
 
           {showNow && <path d={`M${nowX.toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
@@ -340,10 +339,10 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
             checks
               .filter((c) => inRange(c.hour))
               .map((c, i) => (
-                <motion.circle key={`c${i}`} cx={hx(c.hour)} cy={yOf(c.energy)} r={7} fill="var(--color-surface)" stroke="var(--color-primary)" strokeWidth={4} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.7 + i * 0.08 }} />
+                <motion.circle key={`c${i}`} cx={hx(c.hour)} cy={yOf(c.energy)} r={7} fill="var(--color-surface)" stroke="var(--color-primary)" strokeWidth={4} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3 + i * 0.04 }} />
               ))}
           {showNow && (
-            <motion.circle cx={nowX} cy={ey(now!.hour)} r="7.5" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 400, damping: 18 }} />
+            <motion.circle cx={nowX} cy={ey(now!.hour)} r="7.5" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 400, damping: 18 }} />
           )}
           {showScrub && (
             <g aria-hidden="true">
@@ -393,7 +392,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
           <motion.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.9 }}
+            transition={{ delay: 0.35 }}
             className="num pointer-events-none absolute top-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-micro text-surface"
             style={{ left: pct(clamp(nowX, 30, W - 70), W) }}
           >
@@ -414,7 +413,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
                 onClick={() => onPick(i)}
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.6 + k * 0.1 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.25 + k * 0.05 }}
                 whileTap={{ scale: 0.9 }}
                 className="absolute -ml-[24px] -mt-[24px] grid size-12 place-items-center rounded-full border-[3px] border-surface shadow-[0_2px_6px_rgb(20_48_31/0.15)]"
                 style={{ background: c.bg, color: c.fg, left: pct(x, W), top: pct(y, H) }}
