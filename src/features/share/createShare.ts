@@ -1,6 +1,6 @@
 import type { WeatherHour } from '../../core/db'
 import { localDay } from '../../core/diary/day'
-import { addDays, energyCurve, type HourEnergy, type Prediction } from '../../core/predictor'
+import { addDays, energyCurve, hourShift, type HourEnergy, type OpenWeights, type Prediction } from '../../core/predictor'
 import { addLink } from '../../core/share/activeLinks'
 import { expiryFor, HOUR_FROM, HOUR_TO, linkUrl, newId, type SharedDay, type SharedLink, type ShareOptions } from '../../core/share/link'
 import { bestWindow, topFactors } from '../today/forecast'
@@ -31,6 +31,8 @@ export function buildLink(
   /** Corregeix la corba d'avui amb el que ja ha passat, igual que el Pronòstic (si no, l'amic veuria un altre número). */
   adjust?: (date: string, curve: HourEnergy[]) => HourEnergy[],
   now = new Date(),
+  /** Pesos del model: amb ells, la corba segueix el temps i els factors de cada hora, com al Pronòstic. */
+  weights?: OpenWeights,
 ): SharedLink {
   const x = expiryFor(o, now)
   const today = localDay(now)
@@ -41,7 +43,7 @@ export function buildLink(
     .slice(0, MAX_DAYS)
     .map(({ date, prediction }) => {
       const hours = weather.filter((h) => h.hour.startsWith(date))
-      const base = energyCurve(prediction.risk, hours, HOUR_FROM, HOUR_TO)
+      const base = energyCurve(prediction.risk, hours, HOUR_FROM, HOUR_TO, weights && hourShift(prediction, weights, hours))
       const curve = adjust ? adjust(date, base) : base
       const day: SharedDay = {
         d: date,

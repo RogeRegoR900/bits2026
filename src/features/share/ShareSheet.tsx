@@ -6,7 +6,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { HEADER_BTN, HeaderRight } from '../../app/HeaderSlot'
 import { db } from '../../core/db'
 import { localDay } from '../../core/diary/day'
-import { addDays, energyAt, energyCurve, fatigueScore, nowcast, wellbeing, type HourEnergy } from '../../core/predictor'
+import { addDays, energyAt, energyCurve, fatigueScore, hourShift, nowcast, wellbeing, type HourEnergy } from '../../core/predictor'
 import { usePrefs, useTargetScale } from '../../core/prefs/prefs'
 import { renameLink, stopLink, useActiveLinks, type ActiveLink } from '../../core/share/activeLinks'
 import { DURATION_STEPS, durationText, HOUR_FROM, HOUR_TO, linkUrl, type Duration, type ShareOptions, type ShareSpan } from '../../core/share/link'
@@ -135,6 +135,7 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
   const [ready, setReady] = useState<{ url: string; name: string } | null>(null)
   const set = (patch: Partial<ShareOptions>) => setO((x) => ({ ...x, ...patch }))
 
+  const weights = useMemo(() => p?.model.getWeights(), [p])
   // Els dies que es poden triar: la previsió (14 dies) i, més enllà, la del model sense meteo.
   const days = useMemo(
     () => (p ? [...p.week, ...Array.from({ length: FAR_DAYS - p.week.length }, (_, i) => addDays(today, p.week.length + i)).map((date) => ({ date, prediction: p.predict(date) }))] : null),
@@ -154,21 +155,24 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
     // L'enllaç guarda un valor per hora: la corba corregida (cada quart d'hora) es llegeix a cada hora.
     const adjust = (date: string, curve: HourEnergy[]) => {
       if (date !== today || h < 6) return curve
-      const live = nowcast(curve, date, eps, checks, p.pattern, h).curve
+      const live = nowcast(curve, date, eps, checks, p.pattern, h, p.today.risk).curve
       const hourly = curve.map((c) => ({ hour: c.hour, energy: energyAt(live, c.hour) }))
       // Les dues hores del voltant es mouen perquè el número d'ara sigui exactament el del Pronòstic.
       const gap = energyAt(live, h) - energyAt(hourly, h)
       return hourly.map((c) => (Math.abs(c.hour - h) < 1 ? { ...c, energy: Math.max(0.03, Math.min(0.97, c.energy + gap)) } : c))
     }
-    return buildLink(o, prefs, days, weather, adjust)
-  }, [o, prefs, p, days, weather, eps, entries, today])
+    return buildLink(o, prefs, days, weather, adjust, undefined, weights)
+  }, [o, prefs, p, days, weather, eps, entries, today, weights])
   // Número de cada dia, per triar el dia concret.
   const dayScores = useMemo(
     () =>
       days && weather
-        ? days.map((w) => ({ d: w.date, score: wellbeing(energyCurve(w.prediction.risk, weather.filter((h) => h.hour.startsWith(w.date)), HOUR_FROM, HOUR_TO)) }))
+        ? days.map((w) => {
+            const hours = weather.filter((h) => h.hour.startsWith(w.date))
+            return { d: w.date, score: wellbeing(energyCurve(w.prediction.risk, hours, HOUR_FROM, HOUR_TO, weights && hourShift(w.prediction, weights, hours))) }
+          })
         : [],
-    [days, weather],
+    [days, weather, weights],
   )
 
   // Si només canvia el nom, no cal tornar a enviar res.
