@@ -1,29 +1,37 @@
 import { X } from 'lucide-react'
 import { AnimatePresence, motion, useDragControls } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { stopSpeaking } from '../core/speech/speech'
+import { Fit } from './kit'
 import { ReadAloudButton } from './ReadAloud'
 import { SHEET } from './motion'
+import { useModal } from './useModal'
 
 /** Full inferior: es tanca amb un toc fora, Escape, el botó o arrossegant la capçalera cap avall. Les animacions segueixen el MotionConfig de l'app. */
 export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
   const drag = useDragControls()
 
+  useModal(open, wrapRef, closeRef, onClose)
   useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    addEventListener('keydown', onKey)
-    closeRef.current?.focus()
-    return () => (removeEventListener('keydown', onKey), stopSpeaking())
-  }, [open, onClose])
+    if (open) return () => stopSpeaking()
+  }, [open])
+  // Si el contingut canvia (títol nou) i el botó que tenia el focus desapareix, es torna a dins.
+  useEffect(() => {
+    if (open && !dialogRef.current?.contains(document.activeElement)) closeRef.current?.focus({ preventScroll: true })
+  }, [open, title])
 
-  return (
+  // A <body>: així la resta de l'app pot quedar inert mentre el full és obert.
+  return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
+        <div ref={wrapRef} className="fixed inset-0 z-50 flex items-end justify-center">
           <motion.button aria-label="Tanca" tabIndex={-1} className="absolute inset-0 bg-scrim/45" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -44,7 +52,9 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
               <div className="mx-auto h-1.5 w-10 rounded-full bg-track" />
             </div>
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 onPointerDown={(e) => drag.start(e)} className="flex-1 touch-none text-headline">{title}</h2>
+              <h2 onPointerDown={(e) => drag.start(e)} className="min-w-0 flex-1 touch-none text-headline">
+                <Fit>{title}</Fit>
+              </h2>
               <ReadAloudButton flat />
               <button ref={closeRef} onClick={onClose} className="grid size-12 shrink-0 place-items-center rounded-full bg-bg text-ink" aria-label="Tanca">
                 <X size={22} strokeWidth={2.4} aria-hidden="true" />
@@ -54,6 +64,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }

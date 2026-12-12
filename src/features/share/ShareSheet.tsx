@@ -1,87 +1,62 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, Check, Copy, Hourglass, Link2, Minus, Pencil, Plus, Radio, Shapes, Share, Tag, X } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CalendarRange, Check, Copy, Gauge as GaugeIcon, Hourglass, Link2, Minus, Pencil, Plus, Radio, Shapes, Share, Sun, Sunrise, Tag, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { HEADER_BTN, HeaderRight } from '../../app/HeaderSlot'
 import { db } from '../../core/db'
 import { localDay } from '../../core/diary/day'
-import { addDays, bandOf, energyAt, energyCurve, fatigueScore, nowcast, wellbeing, type HourEnergy } from '../../core/predictor'
+import { addDays, energyAt, energyCurve, fatigueScore, nowcast, wellbeing, type HourEnergy } from '../../core/predictor'
 import { usePrefs, useTargetScale } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { renameLink, useActiveLinks, type ActiveLink } from '../../core/share/activeLinks'
 import { DURATION_STEPS, durationText, HOUR_FROM, HOUR_TO, linkUrl, type Duration, type SharedLink, type ShareOptions, type ShareSpan } from '../../core/share/link'
-import { BAND_INK } from '../../ui/Gauge'
 import { Button, Segmented } from '../../ui/kit'
 import { Sheet } from '../../ui/Sheet'
-import { Switch } from '../../ui/Switch'
 import { usePrediction } from '../prediction/usePrediction'
-import { WEEKDAY, dayOf } from '../today/forecast'
 import { ActiveLinks } from './ActiveLinks'
 import { buildLink, DEFAULT_SHARE, MAX_DAYS, sendLink } from './createShare'
-import { POP, dayShort } from './labels'
+import { POP } from './labels'
+import { MonthPicker } from './MonthPicker'
 import { SharePreview } from './SharePreview'
-import { lastCarried } from './shared'
 
-type Unit = Duration['u'] | 'stop'
-const UNITS: { key: Unit; label: string }[] = [
-  { key: 'h', label: 'Hores' },
-  { key: 'd', label: 'Dies' },
-  { key: 'w', label: 'Setm.' },
-  { key: 'm', label: 'Mesos' },
-  { key: 'stop', label: '∞' },
-]
-/** Tots els passos de − i +; l'últim (null) és sense data final. */
+/** Tots els passos de − i +, d'1 hora a 12 mesos; l'últim (null) és sense data final. */
 const STEPS: (Duration | null)[] = [...DURATION_STEPS, null]
+const HOURS = { h: 1, d: 24, w: 168, m: 730 }
+const hoursOf = (d: Duration | null) => (d ? d.n * HOURS[d.u] : Infinity)
 
-/** Durada: − i + recorren d'1 hora a sense fi; els noms de sota hi salten directament. */
+/** Durada: un sol selector que passa tot sol d'hores a dies, setmanes i mesos. */
 function DurationPicker({ value, onChange }: { value: Duration | null; onChange: (v: Duration | null) => void }) {
-  const i = Math.max(0, STEPS.findIndex((s) => s?.n === value?.n && s?.u === value?.u))
-  const btn = 'grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft disabled:opacity-40'
+  const i = Math.max(0, STEPS.findLastIndex((s) => hoursOf(s) <= hoursOf(value)))
+  const btn = 'grid size-14 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft disabled:opacity-40'
   return (
-    <div role="group" aria-label="Fins quan" className="grid gap-1 rounded-card bg-track p-1">
-      <div className="flex items-center gap-2">
-        <button onClick={() => onChange(STEPS[i - 1])} disabled={i === 0} aria-label="Menys temps" className={btn}>
-          <Minus size={22} strokeWidth={2.4} aria-hidden="true" />
-        </button>
-        <span className="flex flex-1 items-center justify-center gap-2 text-title font-bold text-ink" aria-live="polite">
-          <Hourglass size={20} strokeWidth={2.4} className="text-primary" aria-hidden="true" />
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span key={i} {...POP} className="num">
-              {value ? durationText(value) : 'Sense fi'}
-            </motion.span>
-          </AnimatePresence>
-        </span>
-        <button onClick={() => onChange(STEPS[i + 1])} disabled={i === STEPS.length - 1} aria-label="Més temps" className={btn}>
-          <Plus size={22} strokeWidth={2.4} aria-hidden="true" />
-        </button>
-      </div>
-      <Segmented<Unit> compact label="Unitat de temps" value={value?.u ?? 'stop'} onChange={(u) => onChange(u === 'stop' ? null : DURATION_STEPS.find((d) => d.u === u)!)} options={UNITS} />
+    <div role="group" aria-label="Fins quan" className="flex items-center gap-2">
+      <button onClick={() => onChange(STEPS[i - 1])} disabled={i === 0} aria-label="Menys temps" className={btn}>
+        <Minus size={22} strokeWidth={2.4} aria-hidden="true" />
+      </button>
+      <span className="flex-1 text-center text-headline font-bold text-ink" aria-live="polite">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span key={i} {...POP} className="num block">
+            {value ? durationText(value) : 'Sense fi'}
+          </motion.span>
+        </AnimatePresence>
+      </span>
+      <button onClick={() => onChange(STEPS[i + 1])} disabled={i === STEPS.length - 1} aria-label="Més temps" className={btn}>
+        <Plus size={22} strokeWidth={2.4} aria-hidden="true" />
+      </button>
     </div>
   )
 }
 
-function DayPicker({ days, value, onChange }: { days: { d: string; score: number }[]; value: string; onChange: (d: string) => void }) {
-  const today = localDay()
+/** Targeta d'un grup d'opcions: nom amb icona i, a sota, el control. Creix fins a omplir el lloc. */
+function Card({ icon: Icon, label, children }: { icon: typeof Tag; label: string; children: ReactNode }) {
   return (
-    <div role="radiogroup" aria-label="Quin dia" className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1">
-      {days.map(({ d, score }) => {
-        const on = d === value
-        return (
-          <button
-            key={d}
-            role="radio"
-            aria-checked={on}
-            aria-label={`${dayShort(d, today)}: ${score}`}
-            onClick={() => onChange(d)}
-            className={`flex min-h-16 w-14 shrink-0 flex-col items-center justify-center rounded-inner border-2 text-micro font-bold leading-tight ${on ? 'border-primary bg-primary-soft text-ink' : 'border-transparent bg-bg text-muted'}`}
-          >
-            <span>{d === today ? 'Avui' : d === addDays(today, 1) ? 'Demà' : WEEKDAY[dayOf(d).getDay()]}</span>
-            <span className="num text-body">{dayOf(d).getDate()}</span>
-            <span className="mt-0.5 h-1.5 w-5 rounded-full" style={{ background: BAND_INK[bandOf(score)] }} />
-          </button>
-        )
-      })}
+    <div className="flex flex-col rounded-card bg-bg p-3">
+      <p className="flex items-center gap-1.5 px-1 text-caption font-bold text-muted" aria-hidden="true">
+        <Icon size={18} strokeWidth={2.4} />
+        {label}
+      </p>
+      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] content-center pt-2">{children}</div>
     </div>
   )
 }
@@ -159,9 +134,6 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
     [p, weather],
   )
 
-  // El dia a dia només porta la previsió que ja hi ha (sense servidor, l'enllaç no s'actualitza).
-  const last = link && o.mode === 'live' ? lastCarried(link) : undefined
-  const short = !!link && !!last && (link.x === null || last < localDay(new Date(link.x - 1)))
   // Si només canvia el nom, no cal tornar a enviar res.
   const onlyName = !!editing && sameView(o, editing.was)
 
@@ -236,42 +208,48 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
             ]}
           />
 
-          {o.mode === 'day' ? (
-            <DayPicker days={dayScores} value={o.day} onChange={(day) => set({ day })} />
-          ) : (
-            <>
-              <Segmented
-                compact
-                label="Quins dies"
-                value={String(o.span)}
-                onChange={(v) => set({ span: Number(v) as ShareSpan })}
-                options={[
-                  { key: '1', label: 'Avui' },
-                  { key: '2', label: 'Avui i demà' },
-                  { key: '7', label: 'La setmana' },
-                ]}
-              />
-              <DurationPicker value={o.until} onChange={(until) => set({ until })} />
-              {short && <p className="-mt-1 px-2 text-caption leading-snug text-muted">Porta {MAX_DAYS} dies de previsió. Després, envia’n un de nou.</p>}
-            </>
-          )}
-
-          <div className="flex items-center gap-3">
-            <label className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-full border-2 border-line bg-surface px-3 focus-within:border-primary">
-              <Tag size={20} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
-              <span className="sr-only">Nom de l’enllaç (opcional)</span>
-              <input value={o.label} maxLength={24} onChange={(e) => set({ label: e.target.value })} placeholder="Per a qui?" className="w-full min-w-0 bg-transparent text-body text-ink outline-none placeholder:text-muted" />
-            </label>
-            <div className="flex shrink-0 items-center gap-2 font-bold text-ink">
-              <Shapes size={20} strokeWidth={2.4} className="text-primary" aria-hidden="true" />
-              Causes
-              <Switch on={o.causes} onChange={(causes) => set({ causes })} label="Mostra les causes" />
+          {/* Les dues maneres ocupen el mateix lloc: en canviar, ni el full ni el botó es mouen. */}
+          <div className="grid grid-cols-[minmax(0,1fr)]">
+            <div className={`grid grid-cols-[minmax(0,1fr)] grid-rows-2 gap-3 [grid-area:1/1] ${o.mode === 'live' ? '' : 'invisible'}`} inert={o.mode !== 'live'}>
+              <Card icon={CalendarDays} label="Quins dies">
+                <Segmented
+                  label="Quins dies"
+                  value={String(o.span)}
+                  onChange={(v) => set({ span: Number(v) as ShareSpan })}
+                  options={[
+                    { key: '1', label: 'Avui', icon: <Sun size={24} strokeWidth={2.4} aria-hidden="true" /> },
+                    { key: '2', label: 'Avui i demà', icon: <Sunrise size={24} strokeWidth={2.4} aria-hidden="true" /> },
+                    { key: '7', label: 'La setmana', icon: <CalendarRange size={24} strokeWidth={2.4} aria-hidden="true" /> },
+                  ]}
+                />
+              </Card>
+              <Card icon={Hourglass} label="Fins quan">
+                <DurationPicker value={o.until} onChange={(until) => set({ until })} />
+              </Card>
+            </div>
+            <div className={`[grid-area:1/1] ${o.mode === 'day' ? '' : 'invisible'}`} inert={o.mode !== 'day'}>
+              <MonthPicker days={dayScores} value={o.day} onChange={(day) => set({ day })} />
             </div>
           </div>
 
-          <div className="sticky bottom-0 -mx-5 grid gap-1 bg-surface px-5 pt-2">
-            {/* El permís és explícit: es diu abans del toc que el dona. */}
-            {!prefs.consents.friends && !onlyName && <p className="text-center text-caption leading-snug text-muted">En compartir, dones el permís «Amics i família».</p>}
+          <Segmented
+            compact
+            label="Què es veu"
+            value={o.causes ? 'yes' : 'no'}
+            onChange={(v) => set({ causes: v === 'yes' })}
+            options={[
+              { key: 'no', label: 'Només l’estat', icon: <GaugeIcon size={20} strokeWidth={2.4} aria-hidden="true" /> },
+              { key: 'yes', label: 'Amb les causes', icon: <Shapes size={20} strokeWidth={2.4} aria-hidden="true" /> },
+            ]}
+          />
+
+          <label className="flex min-h-14 items-center gap-3 rounded-full border-2 border-line bg-surface px-4 focus-within:border-primary">
+            <Tag size={22} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
+            <span className="sr-only">Nom de l’enllaç (opcional)</span>
+            <input value={o.label} maxLength={24} onChange={(e) => set({ label: e.target.value })} placeholder="Per a qui? Mare, Feina…" className="w-full min-w-0 bg-transparent text-body text-ink outline-none placeholder:text-muted" />
+          </label>
+
+          <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] -mx-5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] grid gap-1 bg-surface px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2">
             {editing && !onlyName && <p className="text-center text-caption text-muted">L’enllaç antic no canvia: cal enviar aquest.</p>}
             <Button icon={onlyName ? Check : Share} disabled={!link?.days.length} onClick={submit}>
               {!editing ? 'Comparteix' : onlyName ? 'Desa' : 'Envia l’enllaç nou'}
@@ -286,7 +264,7 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
 /** Full de Compartir (botó de dalt a la dreta): un enllaç nou, o els actius per editar-los i aturar-los. */
 export function ShareSheet({ open, onClose, initial }: { open: boolean; onClose: () => void; initial?: Partial<ShareOptions> }) {
   return (
-    <Sheet open={open} title="Compartir" onClose={onClose}>
+    <Sheet open={open} title="Compartir el meu estat" onClose={onClose}>
       <ShareBody initial={initial} />
     </Sheet>
   )

@@ -205,6 +205,21 @@ h3 {
   }
 }
 
+/* Contrast alt: el que està triat porta un contorn gruixut. Com que el text secundari passa a ser
+   del color del principal, sense això no es distingiria el triat del que no ho està. */
+:root[data-contrast='high'] :is([aria-checked='true']:not([role='switch']), [aria-selected='true']:not([role='option']), [aria-pressed='true'], [aria-current='page']) {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 0;
+}
+:root[data-contrast='high'] [role='option'][aria-selected='true'] > button {
+  outline: 3px solid var(--color-ink);
+  outline-offset: -3px;
+}
+/* El focus del teclat s'ha de continuar veient sobre una opció triada. */
+:root[data-contrast='high'] :is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true'], [aria-current='page']):focus-visible {
+  outline-offset: 3px;
+}
+
 /* El dia que s'acaba de desar al diari s'omple de baix a dalt. */
 @keyframes fill-up {
   0%, 30% { transform: scaleY(0); }

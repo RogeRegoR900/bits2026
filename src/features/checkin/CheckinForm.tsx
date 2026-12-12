@@ -299,32 +299,28 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
 
       <Part on={step === 'fatigue'}>
       <Q>{ask.fatigue}</Q>
-      <div role="radiogroup" aria-label="Fatiga de 0 a 10" className="space-y-2">
-        {[
-          [0, 1, 2, 3, 4, 5],
-          [6, 7, 8, 9, 10],
-        ].map((row) => (
-          <div key={row[0]} className="flex gap-2">
-            {row.map((v) => {
-              const on = fatigue === v
-              const tone = fatigueTone(v)
-              return (
-                <motion.button
-                  key={v}
-                  role="radio"
-                  aria-checked={on}
-                  aria-label={`${v} de 10`}
-                  onClick={() => setFatigue(v)}
-                  whileTap={TAP_ROUND}
-                  animate={{ scale: on ? 1.08 : 1 }}
-                  className={`num relative h-14 min-w-12 flex-1 rounded-inner text-title transition-colors ${on ? `${TONE_ON[tone]} z-10 shadow-soft` : TONE_SOFT[tone]}`}
-                >
-                  {v}
-                </motion.button>
-              )
-            })}
-          </div>
-        ))}
+      {/* 6 per fila si hi caben amb 48 px cadascun; amb text gran o mòbil estret, 4. En rem perquè segueixi la mida del text. */}
+      <div className="@container">
+        <div role="radiogroup" aria-label="Fatiga de 0 a 10" className="grid grid-cols-4 gap-2 @min-[20.5rem]:grid-cols-6">
+          {Array.from({ length: 11 }, (_, v) => {
+            const on = fatigue === v
+            const tone = fatigueTone(v)
+            return (
+              <motion.button
+                key={v}
+                role="radio"
+                aria-checked={on}
+                aria-label={`${v} de 10`}
+                onClick={() => setFatigue(v)}
+                whileTap={TAP_ROUND}
+                animate={{ scale: on ? 1.08 : 1 }}
+                className={`num relative h-14 min-w-0 rounded-inner text-title transition-colors ${on ? `${TONE_ON[tone]} z-10 shadow-soft` : TONE_SOFT[tone]}`}
+              >
+                {v}
+              </motion.button>
+            )
+          })}
+        </div>
       </div>
 
       </Part>
@@ -392,6 +388,9 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
   const calm = useCalm()
   const ignites = after > before && !calm
   const [lit, setLit] = useState(!ignites)
+  // El botó «Desa» desapareix: el focus passa a «Fet» si hi ha una fita (si no, el full el porta al de tancar).
+  const doneRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => doneRef.current?.focus({ preventScroll: true }), [])
   useEffect(() => {
     if (lit) return
     const t = setTimeout(() => setLit(true), 650)
@@ -483,7 +482,7 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
       </div>
 
       {milestone && (
-        <motion.button whileTap={TAP} onClick={onDone} className="mt-6 min-h-14 w-full rounded-full bg-primary text-title font-bold text-surface">
+        <motion.button ref={doneRef} whileTap={TAP} onClick={onDone} className="mt-6 min-h-14 w-full rounded-full bg-primary text-title font-bold text-surface">
           Fet
         </motion.button>
       )}

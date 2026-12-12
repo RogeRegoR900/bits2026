@@ -13,8 +13,9 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
       onClick={() => onChange(!on)}
       className="grid min-h-12 min-w-14 shrink-0 place-items-center disabled:opacity-40"
     >
-      <span className={`flex h-8 w-14 items-center rounded-full p-1 transition-colors ${on ? 'justify-end bg-primary' : 'justify-start bg-track'}`}>
-        <motion.span layout transition={GLIDE} className="size-6 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25)]" />
+      {/* Apagat: vora i bola fosques sobre fons clar, perquè es vegi (WCAG 1.4.11, 3:1). */}
+      <span className={`flex h-8 w-14 items-center rounded-full border-2 p-0.5 transition-colors ${on ? 'justify-end border-primary bg-primary' : 'justify-start border-muted bg-track'}`}>
+        <motion.span layout transition={GLIDE} className={`size-6 rounded-full shadow-[0_1px_3px_rgb(0_0_0/0.25)] ${on ? 'bg-surface' : 'bg-muted'}`} />
       </span>
     </button>
   )
