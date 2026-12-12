@@ -47,7 +47,8 @@ const primaryBtn = 'flex min-h-14 w-full items-center justify-center gap-2 round
 function Welcome({ onDone }: { onDone: () => void }) {
   const prefs = usePrefs()
   const [step, setStep] = useState<Step>(0)
-  const [dir, setDir] = useState(1)
+  // Comença a -1: la primera entrada fa la mateixa animació que tornar enrere.
+  const [dir, setDir] = useState(-1)
   const [demo, setDemo] = useState(false)
   const [weather, setWeather] = useState(true)
 
@@ -87,7 +88,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
           )}
         </div>
 
-        <AnimatePresence mode="wait" custom={dir} initial={false}>
+        <AnimatePresence mode="wait" custom={dir}>
           <motion.section
             key={demo ? 'demo' : step}
             custom={dir}
@@ -169,16 +170,16 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
           src="/sun.svg"
           alt=""
           className="size-36"
-          initial={{ scale: 0.6, rotate: -60, opacity: 0 }}
+          initial={{ scale: 0.8, rotate: -40, opacity: 0 }}
           animate={{ scale: 1, rotate: 0, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 140, damping: 16 }}
+          transition={{ duration: 1.8, ease: [0.25, 0.6, 0.3, 1] }}
         />
-        <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="mt-6 text-display leading-none">
+        <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.6, ease: 'easeOut' }} className="mt-6 text-display leading-none">
           Clariana
         </motion.h1>
         <div className="mt-8 grid w-full grid-cols-3 gap-2">
           {PROMISES.map((p, i) => (
-            <motion.div key={p.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.08 }} className="flex flex-col items-center gap-2 rounded-card bg-surface px-1 py-4 shadow-soft">
+            <motion.div key={p.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 + i * 0.1, duration: 0.6, ease: 'easeOut' }} className="flex flex-col items-center gap-2 rounded-card bg-surface px-1 py-4 shadow-soft">
               <span className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary">
                 <p.icon size={22} strokeWidth={2.4} aria-hidden="true" />
               </span>
@@ -194,7 +195,7 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, height: 0, marginTop: 0 }}
-              transition={{ delay: 0.6 }}
+              transition={{ delay: 0.75, duration: 0.6, ease: 'easeOut' }}
               className="mt-2 flex min-h-16 w-full items-center gap-3 rounded-card bg-surface px-4 py-3 text-left shadow-soft"
             >
               <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-surface">
