@@ -56,3 +56,7 @@ Es va omplint a mesura que s'acaba cada bloc.
 **Sessió 3, fet:**
 
 - **Diari** (`src/features/diary/`, substitueix `checkin/CheckinPage.tsx`): calendari del mes amb el cercle omplert segons el dia, punt d'episodi, xifres de ratxa, encert de la previsió (fora de mostra, últims 60 dies) i despeses del mes; vista d'un dia a `/diari?dia=` amb fitxes, línia del dia i cost. **Com estic** (`checkin/CheckinForm.tsx`): una pantalla amb valors per defecte i celebració amb fites 3/7/30 (`core/gamification.ts`). Revisat a 390 px i escriptori, clar i fosc, mides S/M/L.
+
+**Sessió 1, fet:**
+
+- **Benvinguda, Ajustos i avisos** (Claude): benvinguda de 3 pantalles amb perfils demo (`src/features/welcome/`), Ajustos en 5 pestanyes amb interruptors (`src/features/settings/`), avisos amb «Prova-la» i rellotge intern (`src/core/notify/`), `src/ui/Switch.tsx`. Tocs fora de l'àrea: `src/main.tsx` (WelcomeGate i avisos dins de Gate), `vite.config.ts` + `public/notify-sw.js` (en tocar un avís s'obre l'app), una regla a `src/index.css` (botons grans). Pendent: Web Push amb l'app tancada (cal servidor).

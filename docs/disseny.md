@@ -51,9 +51,9 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
 L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure-la feta, es canvia.
 - **Dia/nit**: sense franges blaves. Una **franja fina fosca sota l'eix de les hores** marca la nit, amb una icona petita de **sol** a la sortida i de **lluna** a la posta. Capa activable com les altres.
 - **Setmana, dies passats**: apagats i ratllats; **en tocar-los s'obre la fitxa del Diari** d'aquell dia (línia del dia amb despeses).
-- **Ajustos en 4 pestanyes**, cadascuna amb icona: **Accessibilitat** (mida del text Petita · Mitjana · Gran, contrast alt, botons grans, menys animacions, mode fosc) · **Perfil** (calor o fred, rellotge) · **Dades** (permisos, exportar per a recerca, esborrar-ho tot, avisos) · **App** (instal·lar, pacient de prova).
+- **Ajustos en pestanyes**, cadascuna amb icona (vegeu «Ajustos, benvinguda i avisos»).
 - **Mode fosc**: sí, com a opció a Accessibilitat (per defecte, el del sistema). Mateixos colors d'estat, fons verd molt fosc.
-- **Benvinguda**: inclou la pregunta **«Què et va pitjor?»** amb tres opcions amb icona (calor, fred, tots dos). Ajusta els pesos inicials del model (proposta de `docs/model.md`). Màxim 3 pantalles, totes saltables.
+- **Benvinguda**: vegeu «Ajustos, benvinguda i avisos».
 
 - **Ajust de Roger (12/12, nit)**: fora la franja del **millor moment**; les **capes no van en un full**, sinó com a botons amb icona i nom **sempre visibles** sota el gràfic (Previsió, Registres, Factors, Temperatura, Dia i nit); l'**àrea sota la corba es pinta de verd**; fora l'etiqueta «+4° en 3 h»; a «Què m'afecta ara» cada fila porta el **nom del factor**.
 - **Setmana**: sota les barres, **resum de la setmana** en targetes: dies registrats, son mitjà (amb la diferència respecte la setmana anterior), episodis, despesa i el millor dia.
@@ -70,9 +70,16 @@ L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure
   - la **diferència entre el model estàndard (població) i aquest pacient** (la comparació «tu i la majoria», P2);
   - un **gràfic dels mesos passats** (com ha anat) i un **pronòstic dels mesos vinents**.
 
-### Ajustos
-- Agraden. Es poden **dividir en diverses pestanyes** (per exemple Accessibilitat · Perfil · Dades · App).
-- Mida del text: **selector de tres** (vegeu Lletra).
+### Ajustos, benvinguda i avisos (fet el 12 de desembre)
+- **Benvinguda** (`src/features/welcome/`), 3 pantalles animades i saltables. Surt només la primera vegada (`prefs.onboarded`); qui ja té registres no la veu, i tampoc l'amic que obre un enllaç compartit.
+  1. Icona, «Clariana», tres targetes (Com estaràs · Què t'afecta · Què et costa) i la promesa «Al teu mòbil, xifrat». Botons **Comença** i **Prova un perfil demo** (Marta, Jordi, Núria com a targetes grans; en tocar-ne una es genera un any de dades i s'entra a l'app).
+  2. **«Què et va pitjor?»**: calor · fred · tots dos (+ «No ho sé»), que ajusta els pesos inicials del model (`prior.ts`), i EM o ELA.
+  3. **On vius?**: cerca de ciutat (geocodificació d'Open-Meteo) o ubicació del mòbil arrodonida a 2 decimals; **rellotge** (Apple Health, Health Connect, Garmin, Fitbit; simulat); permís de meteo activat per defecte. Recerca i amics es decideixen a Ajustos.
+- **Ajustos**: 5 pestanyes només amb icona (control segmentat) i el nom a sota: **Accessibilitat** (mida del text Petita · Mitjana · Gran amb mostra, tema Automàtic · Clar · Fosc, contrast alt, botons grans, menys animacions) · **Perfil** (calor/fred, EM/ELA, ciutat, rellotge) · **Dades** (PIN, permisos amb historial, exportar per a recerca, esborrar-ho tot) · **Avisos** · **App** (instal·lar, perfils demo, QR, tornar a veure la benvinguda). Els avisos tenen pestanya pròpia perquè a Dades no hi cabien. L'URL recorda la pestanya (`/ajustos?tab=dades`).
+- Interruptors de debò (no caselles), i les mateixes peces per triar a la Benvinguda i a Ajustos (`welcome/pickers.tsx`).
+- **Botons grans**: fa créixer un 16 % totes les mides de Tailwind (`--spacing`).
+- **Avisos**: matí (millor moment), calor o canvi brusc d'aquí a 2 h, demà pot costar (benestar < 40), vespre «Com ha anat el dia?», ratxa i terminis dels ajuts. Cada un amb interruptor, exemple de com es veurà i «Prova-la» (avís real del sistema amb la icona de l'app). Hores de silenci (per defecte de 22 a 8 h). Com a molt un avís de cada tipus al dia.
+- **Limitació honesta**: els avisos els programa l'app mateixa (`src/core/notify/scheduler.ts`, cada minut) i només arriben **mentre l'app és oberta o en segon pla**. Perquè arribin amb l'app tancada cal **Web Push amb un servidor** que els enviï a l'hora (feina futura; el servidor no necessitaria dades de salut si l'app li passa només l'hora i el text genèric).
 
 ## Nom i to
 
@@ -170,7 +177,6 @@ Vista **Setmana**: títol amb el rang de dates, 7 càpsules que s'omplen segons 
 
 **Enllaç per a amics**: mostra **el mateix gràfic de Pronòstic**, però només del **dia que la persona tria compartir**, sense factors ni dades de salut. S'actualitza en **temps real** quan l'amic l'obre.
 
-**Ajustos**: de moment hi van totes les opcions; l'ordre es decidirà més endavant.
 
 La comparació **tu i la majoria** (punt de la població contra punt personal) es reserva per a l'**informe del metge**.
 
