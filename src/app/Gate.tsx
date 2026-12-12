@@ -8,8 +8,11 @@ import { PinPad } from '../ui/PinPad'
  * Porta d'entrada: sense la clau de dades no es pot llegir res. Sense PIN s'obre sola;
  * amb PIN, es demana. Tres intents fallits seguits fan esperar 30 s.
  */
+/** Pàgines públiques que no llegeixen dades del dispositiu: un amic que hi entri no ha de veure el PIN. */
+const PUBLIC = ['/compartit', '/panell']
+
 export function Gate({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(() => loadKey())
+  const [open, setOpen] = useState(() => loadKey() || PUBLIC.some((p) => location.pathname.startsWith(p)))
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
   if (open) return <>{children}</>
