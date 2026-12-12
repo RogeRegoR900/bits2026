@@ -1,0 +1,18 @@
+/**
+ * Entrada única al model. La UI importa d'aquí i de cap altre fitxer de core/predictor.
+ * Per canviar el model (p. ex. un ONNX entrenat), implementeu `Predictor` (types.ts) i
+ * substituïu `LogisticPredictor` a `createModel`. Vegeu docs/model.md, «Com canviar el model».
+ */
+export { FEATURES, type DayFeatures, type Factor, type FeatureKey, type OpenWeights, type Prediction, type Predictor } from './types'
+export { FEATURE_LABELS } from './labels'
+export { addDays, buildSources, featuresFor, isoDay, labeledHistory, isBadDay, inRelapse } from './features'
+export { energyCurve, energyAt, wellbeing, bandOf, contributions, marginAt, type HourEnergy, type Band } from './energy'
+export { priorFor } from './prior'
+
+import { LogisticPredictor } from './logistic'
+import { priorFor } from './prior'
+import type { Sensitivity } from '../prefs/prefs'
+
+/** El model que fa servir l'app. */
+export const createModel = (sensitivity: Sensitivity) => new LogisticPredictor(priorFor(sensitivity))
+export { LogisticPredictor }

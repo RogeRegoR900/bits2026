@@ -1,29 +1,7 @@
-import type { Plan, WeatherHour } from '../db'
+import type { Plan } from '../db'
 
-export interface HourEnergy {
-  hour: number
-  /** Energia estimada 0-1 per a aquella hora. */
-  energy: number
-  reason?: string
-}
-
-/**
- * Corba d'energia horària: parteix del risc del dia i la modula amb el ritme típic de la fatiga
- * en EM (millor al matí, pitjor a mitja tarda, una mica millor al vespre) i amb la calor de cada hora.
- * El ritme és continu perquè la corba no faci esglaons.
- */
-const circadian = (h: number) => 0.1 - 0.22 * Math.exp(-((h - 16) ** 2) / (2 * 2.5 ** 2))
-
-export function energyCurve(dayRisk: number, hours: WeatherHour[], from = 7, to = 22): HourEnergy[] {
-  const byHour = new Map(hours.map((h) => [Number(h.hour.slice(11, 13)), h]))
-  return Array.from({ length: to - from + 1 }, (_, i) => {
-    const hour = i + from
-    const temp = byHour.get(hour % 24)?.temp
-    const heat = temp !== undefined && temp > 27 ? -(temp - 27) * 0.04 : 0
-    const energy = Math.max(0, Math.min(1, 1 - dayRisk + circadian(hour) + heat))
-    return { hour, energy, reason: heat < -0.08 ? `Calor (${Math.round(temp!)} °C)` : undefined }
-  })
-}
+import type { HourEnergy } from '../predictor/energy'
+export { energyCurve, type HourEnergy } from '../predictor/energy'
 
 export interface Suggestion {
   plan: Plan

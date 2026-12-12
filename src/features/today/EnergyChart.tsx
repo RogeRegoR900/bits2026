@@ -1,0 +1,427 @@
+import { Layers as LayersIcon, Moon, Sun } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
+import { factorByKey } from '../../core/catalog'
+import type { WeatherHour } from '../../core/db'
+import { usePrefs } from '../../core/prefs/prefs'
+import { energyAt, marginAt, type HourEnergy } from '../../core/predictor'
+import { sunTimes } from '../../core/sun'
+import { STATUS, type ShownFactor } from './forecast'
+import type { Layers } from './layers'
+
+/* Geometria del gràfic. */
+const W = 350
+const H = 230
+const TOP = 34
+const BOT = 186
+const AXIS = 208
+type Range = [number, number]
+const FULL: Range = [6, 24]
+const FULL_SPAN = FULL[1] - FULL[0]
+const MIN_SPAN = 4
+const SAMPLES = 72
+
+const pct = (v: number, of: number) => `${(v / of) * 100}%`
+const smooth = (t: number) => t * t * (3 - 2 * t)
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
+const spanOf = (len: number) => clamp(len, MIN_SPAN, FULL_SPAN)
+const rangeAt = (start: number, len: number): Range => {
+  const l = spanOf(len)
+  const s = clamp(start, FULL[0], FULL[1] - l)
+  return [s, s + l]
+}
+
+function interp(points: { hour: number; v: number }[], h: number) {
+  if (!points.length) return 0
+  if (h <= points[0].hour) return points[0].v
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i]
+    const b = points[i + 1]
+    if (h <= b.hour) {
+      const s = smooth((h - a.hour) / (b.hour - a.hour))
+      return a.v * (1 - s) + b.v * s
+    }
+  }
+  return points.at(-1)!.v
+}
+
+const toPath = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
+
+/** Porta el rang visible cap al rang demanat amb una transició curta (o de cop, si cal). */
+function useTween(target: Range, instant: boolean): Range {
+  const [shown, setShown] = useState(target)
+  const cur = useRef(target)
+  useEffect(() => {
+    const from = cur.current
+    if (instant || (from[0] === target[0] && from[1] === target[1])) {
+      cur.current = target
+      setShown(target)
+      return
+    }
+    const t0 = performance.now()
+    let raf = 0
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / 320)
+      const e = 1 - (1 - k) ** 3
+      const v: Range = [from[0] + (target[0] - from[0]) * e, from[1] + (target[1] - from[1]) * e]
+      cur.current = v
+      setShown(v)
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [target, instant])
+  return shown
+}
+
+export interface Point {
+  hour: number
+  energy: number
+}
+
+interface ChartProps {
+  curve: HourEnergy[]
+  hours: WeatherHour[]
+  factors: ShownFactor[]
+  /** Hora actual (només avui). */
+  now?: { hour: number; text: string }
+  confidence: number
+  date: string
+  label: string
+  layers: Layers
+  best: { from: number; to: number }
+  /** Dades mesurades pel rellotge fins ara. */
+  measured: Point[]
+  /** «Com estic» de la persona. */
+  checks: Point[]
+  onPick: (i: number) => void
+  onLayers: () => void
+}
+
+/**
+ * Gràfic d'energia per hores (decisions del 12/12): corba neutra; fins ara, punts del rellotge
+ * i anelles amb els registres; des d'ara, previsió discontínua amb el marge. Zoom amb dos dits
+ * (o Ctrl + roda), doble toc per ampliar o tornar, i un dit per desplaçar-se quan està ampliat.
+ */
+export function EnergyChart({ curve, hours, factors, now, confidence, date, label, layers, best, measured, checks, onPick, onLayers }: ChartProps) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const { location, reduceMotion } = usePrefs()
+  const osReduce = useReducedMotion()
+  const [range, setRange] = useState<Range>(FULL)
+  const [gesture, setGesture] = useState(false)
+  const [H0, H1] = useTween(range, gesture || reduceMotion || !!osReduce)
+  const span = H1 - H0
+  const zoomed = range[1] - range[0] < FULL_SPAN - 0.01
+  const hx = (h: number) => ((h - H0) / span) * W
+  const inRange = (h: number) => h >= H0 && h <= H1
+
+  // --- gestos ---
+  const box = useRef<HTMLDivElement>(null)
+  const pts = useRef(new Map<number, number>())
+  const pinch = useRef<{ d0: number; r0: Range; mid: number } | null>(null)
+  const pan = useRef<{ x0: number; r0: Range; moved: boolean } | null>(null)
+  const hadPinch = useRef(false)
+  const lastTap = useRef<{ t: number; x: number } | null>(null)
+  const swallowClick = useRef(false)
+  const rangeRef = useRef(range)
+  useEffect(() => {
+    rangeRef.current = range
+  }, [range])
+
+  const fracAt = (clientX: number) => {
+    const r = box.current!.getBoundingClientRect()
+    return clamp((clientX - r.left) / r.width, 0, 1)
+  }
+  const toggleZoomAt = (clientX: number) => {
+    if (zoomed) return setRange(FULL)
+    const h = H0 + fracAt(clientX) * span
+    setRange(rangeAt(h - 3, 6))
+  }
+
+  const down = (e: PointerEvent) => {
+    swallowClick.current = false
+    pts.current.set(e.pointerId, e.clientX)
+    if (pts.current.size === 2) {
+      const [a, b] = [...pts.current.values()]
+      pinch.current = { d0: Math.max(20, Math.abs(a - b)), r0: range, mid: (fracAt(a) + fracAt(b)) / 2 }
+      pan.current = null
+      hadPinch.current = true
+      setGesture(true)
+    } else if (pts.current.size === 1) {
+      pan.current = { x0: e.clientX, r0: range, moved: false }
+    }
+  }
+  const move = (e: PointerEvent) => {
+    if (!pts.current.has(e.pointerId)) return
+    pts.current.set(e.pointerId, e.clientX)
+    const p = pinch.current
+    if (p && pts.current.size >= 2) {
+      const [a, b] = [...pts.current.values()]
+      const len0 = p.r0[1] - p.r0[0]
+      const len = spanOf((len0 * p.d0) / Math.max(20, Math.abs(a - b)))
+      const hMid = p.r0[0] + p.mid * len0
+      setRange(rangeAt(hMid - p.mid * len, len))
+      return
+    }
+    const q = pan.current
+    if (!q || q.r0[1] - q.r0[0] >= FULL_SPAN - 0.01) return
+    const dx = e.clientX - q.x0
+    if (!q.moved && Math.abs(dx) < 8) return
+    if (!q.moved) {
+      q.moved = true
+      setGesture(true)
+    }
+    const len = q.r0[1] - q.r0[0]
+    setRange(rangeAt(q.r0[0] - (dx / box.current!.getBoundingClientRect().width) * len, len))
+  }
+  const end = (e: PointerEvent, isUp: boolean) => {
+    if (!pts.current.has(e.pointerId)) return
+    pts.current.delete(e.pointerId)
+    if (pts.current.size < 2 && pinch.current) {
+      pinch.current = null
+      setRange((r) => (r[1] - r[0] > FULL_SPAN - 1 ? FULL : r))
+    }
+    if (pts.current.size > 0) return
+    const moved = !!pan.current?.moved
+    if (moved) swallowClick.current = true
+    const tap = isUp && !moved && !hadPinch.current && !(e.target as Element).closest('button')
+    pan.current = null
+    hadPinch.current = false
+    setGesture(false)
+    if (!tap) return
+    const last = lastTap.current
+    if (last && e.timeStamp - last.t < 320 && Math.abs(e.clientX - last.x) < 30) {
+      lastTap.current = null
+      toggleZoomAt(e.clientX)
+    } else lastTap.current = { t: e.timeStamp, x: e.clientX }
+  }
+
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return // pessigar al trackpad arriba com a Ctrl + roda
+      e.preventDefault()
+      const r = rangeRef.current
+      const len0 = r[1] - r[0]
+      const len = spanOf(len0 * Math.exp(e.deltaY * 0.01))
+      const rect = el.getBoundingClientRect()
+      const f = clamp((e.clientX - rect.left) / rect.width, 0, 1)
+      setRange(len > FULL_SPAN - 0.5 ? FULL : rangeAt(r[0] + f * len0 - f * len, len))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+
+  // --- geometria ---
+  const ey = (h: number) => BOT - energyAt(curve, h) * (BOT - TOP)
+  const yOf = (energy: number) => BOT - energy * (BOT - TOP)
+  const from = now ? clamp(now.hour, H0, H1) : H0
+  const fs = Array.from({ length: SAMPLES + 1 }, (_, i) => from + ((H1 - from) * i) / SAMPLES)
+  const forecast = H1 > from + 0.05 ? toPath(fs.map((h) => [hx(h), ey(h)])) : ''
+  const ahead = (h: number) => (now ? h - now.hour : h - 6)
+  const band = forecast
+    ? `${toPath(fs.map((h) => [hx(h), yOf(energyAt(curve, h) + marginAt(confidence, ahead(h)))]))} ${toPath(fs.map((h) => [hx(h), yOf(energyAt(curve, h) - marginAt(confidence, ahead(h)))] as [number, number]).reverse()).replace('M', 'L')} Z`
+    : ''
+
+  // Temperatura (normalitzada a l'alçada del gràfic sobre tot el dia) i canvis bruscos.
+  const temps = hours.map((h) => ({ hour: Number(h.hour.slice(11, 13)), v: h.temp })).sort((a, b) => a.hour - b.hour)
+  const halfHours = Array.from({ length: FULL_SPAN * 2 + 1 }, (_, i) => FULL[0] + i / 2)
+  const tAll = halfHours.map((h) => interp(temps, h))
+  const tlo = Math.min(...tAll)
+  const thi = Math.max(...tAll)
+  const ty = (h: number) => BOT - 18 - ((interp(temps, h) - tlo) / Math.max(1, thi - tlo)) * (BOT - 18 - (TOP + 12))
+  const hsAll = Array.from({ length: SAMPLES + 1 }, (_, i) => H0 + (span * i) / SAMPLES)
+  const tempLine = temps.length ? toPath(hsAll.map((h) => [hx(h), ty(h)])) : ''
+  const ints = Array.from({ length: Math.floor(H1) - Math.ceil(H0) + 1 }, (_, i) => Math.ceil(H0) + i)
+  const hMax = ints.reduce((a, b) => (interp(temps, b) > interp(temps, a) ? b : a), ints[0])
+  const hMin = ints.reduce((a, b) => (interp(temps, b) <= interp(temps, a) ? b : a), ints[0])
+  const rate = (h: number) => interp(temps, h + 1.5) - interp(temps, h - 1.5)
+  const hRate = ints.reduce((a, b) => (Math.abs(rate(b)) > Math.abs(rate(a)) ? b : a), ints[0])
+  const bigChange = temps.length > 0 && Math.abs(rate(hRate)) >= 3
+
+  // Dia i nit: franja fina sota l'eix, amb sol i lluna.
+  const sun = sunTimes(date, location.lat, location.lon)
+  const seg = (a: number, b: number) => ({ x: hx(Math.max(H0, a)), w: Math.max(0, hx(Math.min(H1, b)) - hx(Math.max(H0, a))) })
+  const nights = [seg(FULL[0], sun.sunrise), seg(sun.sunset, FULL[1])].filter((s) => s.w > 0)
+
+  const showNow = !!now && inRange(now.hour)
+  const nowX = showNow ? hx(now!.hour) : -40
+
+  // Marques horàries: cada 3 h, i més sovint com més s'amplia.
+  const step = span > 12 ? 3 : span > 7 ? 2 : 1
+  const ticks: number[] = []
+  for (let t = Math.ceil(H0 / step) * step; t <= H1; t += step) if (t > H0 + 0.2 && t < H1 - 0.2) ticks.push(t)
+
+  // Icones dels factors sobre la corba; si dues queden massa juntes, la segona es desplaça.
+  const markers = factors
+    .map((f, i) => ({ f, i }))
+    .filter(({ f }) => inRange(f.hour))
+    .sort((a, b) => a.f.hour - b.f.hour)
+    .reduce<{ f: ShownFactor; i: number; x: number }[]>((acc, m) => {
+      let x = clamp(hx(m.f.hour), 22, W - 22)
+      const prev = acc.at(-1)
+      if (prev && x - prev.x < 44) x = Math.min(W - 22, prev.x + 44)
+      return [...acc, { ...m, x }]
+    }, [])
+  const xToHour = (x: number) => H0 + (x / W) * span
+  const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+  const bestSeg = seg(best.from, best.to)
+
+  return (
+    <>
+      <div
+        ref={box}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={(ev) => end(ev, true)}
+        onPointerCancel={(ev) => end(ev, false)}
+        onPointerLeave={(ev) => end(ev, false)}
+        onClickCapture={(ev) => {
+          if (!swallowClick.current) return
+          swallowClick.current = false
+          ev.stopPropagation()
+        }}
+        className="relative aspect-[350/230] touch-pan-y select-none overflow-hidden rounded-[28px] bg-surface"
+      >
+        <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden="true">
+          <defs>
+            <clipPath id={`${uid}reveal`}>
+              <motion.rect x="0" y="0" height={H} initial={{ width: 0 }} animate={{ width: W }} transition={{ duration: 0.9, ease: 'easeOut' }} />
+            </clipPath>
+          </defs>
+          <AnimatePresence>
+            {layers.best && bestSeg.w > 0 && <motion.rect key="best" {...fade} x={bestSeg.x} y={TOP - 14} width={bestSeg.w} height={BOT - TOP + 14} rx={10} fill="var(--color-good-soft)" opacity={0.7} />}
+          </AnimatePresence>
+          {ticks.map((t) => (
+            <path key={t} d={`M${hx(t).toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-tick)" strokeWidth="1.5" strokeDasharray="3 5" />
+          ))}
+          <path d={`M0 ${BOT}H${W}`} stroke="var(--color-line)" strokeWidth="2" />
+
+          <AnimatePresence>
+            {layers.temp && tempLine && (
+              <motion.g key="temp" {...fade}>
+                <path d={tempLine} fill="none" stroke="var(--color-weather)" strokeWidth="2.5" strokeLinecap="round" opacity={0.8} />
+                {bigChange && inRange(hRate) && <path d={`M${hx(hRate)} ${BOT}V${ty(hRate)}`} stroke="var(--color-change)" strokeWidth="5" strokeLinecap="round" opacity={0.6} />}
+              </motion.g>
+            )}
+          </AnimatePresence>
+
+          <g clipPath={`url(#${uid}reveal)`}>
+            <AnimatePresence>
+              {layers.forecast && forecast && (
+                <motion.g key="fc" {...fade}>
+                  <path d={band} fill="var(--color-curve)" opacity={0.13} />
+                  <path d={forecast} fill="none" stroke="var(--color-curve)" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={now ? '9 7' : undefined} />
+                </motion.g>
+              )}
+            </AnimatePresence>
+            {layers.records &&
+              measured
+                .filter((m) => inRange(m.hour))
+                .map((m) => <circle key={`m${m.hour}`} cx={hx(m.hour)} cy={yOf(m.energy)} r={2.6} fill="var(--color-curve)" opacity={0.55} />)}
+          </g>
+
+          {showNow && <path d={`M${nowX.toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
+          {layers.records &&
+            checks
+              .filter((c) => inRange(c.hour))
+              .map((c, i) => (
+                <motion.circle key={`c${i}`} cx={hx(c.hour)} cy={yOf(c.energy)} r={7} fill="var(--color-surface)" stroke="var(--color-primary)" strokeWidth={4} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.7 + i * 0.08 }} />
+              ))}
+          {showNow && (
+            <motion.circle cx={nowX} cy={ey(now!.hour)} r="7.5" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 400, damping: 18 }} />
+          )}
+
+          {/* Dia i nit: franja fina sota l'eix (fosca de nit), sol a la sortida i lluna a la posta. */}
+          {layers.daynight && (
+            <g>
+              <rect x={0} y={AXIS + 12} width={W} height={4} rx={2} fill="var(--color-track)" />
+              {nights.map((n, i) => (
+                <rect key={i} x={n.x} y={AXIS + 12} width={n.w} height={4} rx={2} fill="var(--color-ink)" opacity={0.75} />
+              ))}
+            </g>
+          )}
+        </svg>
+        <div role="img" aria-label={label} className="absolute inset-0" />
+
+        {layers.daynight && inRange(sun.sunrise) && (
+          <Sun size={15} strokeWidth={2.6} className="pointer-events-none absolute -ml-[9.5px] rounded-full bg-surface p-[2px] text-[#C98A00]" style={{ left: pct(hx(sun.sunrise), W), top: pct(AXIS + 4.5, H) }} aria-hidden="true" />
+        )}
+        {layers.daynight && inRange(sun.sunset) && (
+          <Moon size={15} strokeWidth={2.6} className="pointer-events-none absolute -ml-[9.5px] rounded-full bg-surface p-[2px] text-ink" style={{ left: pct(hx(sun.sunset), W), top: pct(AXIS + 4.5, H) }} aria-hidden="true" />
+        )}
+
+        <AnimatePresence>
+          {layers.temp &&
+            temps.length > 0 &&
+            [...new Set([hMax, hMin])].map((h) => (
+              <motion.span key={`t${h}`} {...fade} className="num pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-md bg-surface/85 px-[3px] text-[13px] text-weather" style={{ left: pct(clamp(hx(h), 20, W - 20), W), top: pct(ty(h) - 4, H) }}>
+                {Math.round(interp(temps, h))}°
+              </motion.span>
+            ))}
+          {layers.temp && bigChange && inRange(hRate) && (
+            <motion.span key="chg" {...fade} className="num pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-md bg-surface/85 px-[3px] text-[13px] text-change-ink" style={{ left: pct(clamp(hx(hRate), 40, W - 40), W), top: pct(BOT - 22, H) }}>
+              {rate(hRate) > 0 ? '+' : '−'}
+              {Math.abs(Math.round(rate(hRate)))}° en 3 h
+            </motion.span>
+          )}
+        </AnimatePresence>
+
+        {showNow && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.9 }}
+            className="num pointer-events-none absolute top-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-[13px] text-surface"
+            style={{ left: pct(clamp(nowX, 30, W - 70), W) }}
+          >
+            {now!.text}
+          </motion.div>
+        )}
+
+        {layers.icons &&
+          markers.map(({ f, i, x }, k) => {
+            const c = STATUS[f.status]
+            const Icon = factorByKey[f.key].icon
+            const y = clamp(ey(xToHour(x)) - 30, TOP, BOT - 20)
+            return (
+              <motion.button
+                key={f.key}
+                aria-label={`${f.label}: ${c.say}`}
+                onClick={() => onPick(i)}
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.6 + k * 0.1 }}
+                whileTap={{ scale: 0.9 }}
+                className="absolute -ml-[22px] -mt-[22px] grid size-11 place-items-center rounded-full border-[3px] border-surface shadow-[0_2px_6px_rgb(20_48_31/0.15)]"
+                style={{ background: c.bg, color: c.fg, left: pct(x, W), top: pct(y, H) }}
+              >
+                <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
+              </motion.button>
+            )
+          })}
+
+        {ticks.map((t) => (
+          <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-sm text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>
+            {t % 24}
+          </span>
+        ))}
+
+      </div>
+
+      <div className="relative flex h-12 items-center justify-center">
+        <button onClick={onLayers} aria-label="Capes del gràfic" className="absolute right-0 top-1 grid size-11 place-items-center rounded-full bg-surface text-ink shadow-soft">
+          <LayersIcon size={20} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+        <AnimatePresence mode="wait" initial={false}>
+          {zoomed && (
+            <motion.button key="reset" {...fade} onClick={() => setRange(FULL)} className="relative h-8 rounded-2xl border-2 border-line bg-surface px-3.5 text-[13px] font-bold text-ink after:absolute after:-inset-2 after:content-['']">
+              Veure el dia sencer
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
+    </>
+  )
+}

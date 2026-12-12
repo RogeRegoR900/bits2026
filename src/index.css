@@ -37,6 +37,8 @@
   --color-change: #e08a1e;
   --color-change-ink: #9a5b00;
   --color-tick: #c9d6cd;
+  /* Corba d'energia: neutra (decisions del 12/12); el color queda per als factors. */
+  --color-curve: #3e5c4b;
 
   --radius-card: 1.5rem;
   --shadow-soft: 0 1px 3px rgb(20 48 31 / 0.08);
@@ -98,6 +100,7 @@ h3 {
     --color-change: #f0a34a;
     --color-change-ink: #f6c27d;
     --color-tick: #3a4d40;
+    --color-curve: #b5cdbe;
     color-scheme: dark;
   }
   @media (prefers-color-scheme: dark) {
@@ -126,6 +129,7 @@ h3 {
       --color-change: #f0a34a;
       --color-change-ink: #f6c27d;
       --color-tick: #3a4d40;
+      --color-curve: #b5cdbe;
     }
   }
   :root[data-contrast='high'] {

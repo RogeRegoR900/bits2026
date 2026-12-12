@@ -1,19 +1,20 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDownUp, Contrast, Lightbulb, Moon, Sun, Thermometer, Waves, type LucideIcon } from 'lucide-react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useId, useMemo, useRef, useState, type Dispatch, type PointerEvent, type SetStateAction } from 'react'
-import { Link } from 'react-router'
+import { Check, Lightbulb } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useMemo, useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { factorByKey } from '../../core/catalog'
 import { db, type WeatherHour } from '../../core/db'
 import { localDay } from '../../core/diary/day'
-import { energyCurve, type HourEnergy } from '../../core/planner/planner'
 import { usePrefs } from '../../core/prefs/prefs'
-import type { Prediction } from '../../core/predictor/types'
-import { sunTimes } from '../../core/sun'
+import { addDays, bandOf, contributions, energyCurve, marginAt, wellbeing, type Band, type HourEnergy, type Prediction } from '../../core/predictor'
+import { Sheet } from '../../ui/Sheet'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
 import { usePrediction } from '../prediction/usePrediction'
-import { STATUS, WEEKDAY, bestWindow, dateRange, dayOf, longDate, statusOf, suitability, tip, topFactors, type ShownFactor } from './forecast'
+import { EnergyChart, type Point } from './EnergyChart'
+import { STATUS, WEEKDAY, bestWindow, dayOf, explainFactor, longDate, suitability, topFactors, type ShownFactor } from './forecast'
+import { LAYERS, useLayers } from './layers'
 import { Calm, Cold, Heat, Rest, StressIcon, Walk } from './scaleIcons'
 
 type View = 'avui' | 'dema' | 'setmana'
@@ -23,83 +24,8 @@ const TABS: { key: View; label: string }[] = [
   { key: 'setmana', label: 'Setmana' },
 ]
 
-/* Geometria del gràfic (valors del prototip). */
-const W = 350
-const H = 226
-const TOP = 46
-const BOT = 196
-type Range = [number, number]
-const FULL: Range = [6, 24]
-const FULL_SPAN = FULL[1] - FULL[0]
-const MIN_SPAN = 4
-const SAMPLES = 60
-
-type Layer = 'night' | 'temp' | 'change' | 'band'
-type Layers = Record<Layer, boolean>
-const LAYERS: { key: Layer; label: string; icon: LucideIcon }[] = [
-  { key: 'night', label: 'Dia/nit', icon: Contrast },
-  { key: 'temp', label: 'Temp.', icon: Thermometer },
-  { key: 'change', label: 'Canvis', icon: ArrowDownUp },
-  { key: 'band', label: 'Marge', icon: Waves },
-]
-
-const pct = (v: number, of: number) => `${(v / of) * 100}%`
-const smooth = (t: number) => t * t * (3 - 2 * t)
-const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
-const spanOf = (len: number) => clamp(len, MIN_SPAN, FULL_SPAN)
-const rangeAt = (start: number, len: number): Range => {
-  const l = spanOf(len)
-  const s = clamp(start, FULL[0], FULL[1] - l)
-  return [s, s + l]
-}
-
-/** Valor suau entre punts horaris (mateixa interpolació que el prototip). */
-function interp(points: { hour: number; v: number }[], h: number) {
-  if (!points.length) return 0
-  if (h <= points[0].hour) return points[0].v
-  for (let i = 0; i < points.length - 1; i++) {
-    const a = points[i]
-    const b = points[i + 1]
-    if (h <= b.hour) {
-      const s = smooth((h - a.hour) / (b.hour - a.hour))
-      return a.v * (1 - s) + b.v * s
-    }
-  }
-  return points.at(-1)!.v
-}
-
-const toPath = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
-
-function weatherPoints(hours: WeatherHour[], pick: (h: WeatherHour) => number) {
-  return hours.map((h) => ({ hour: Number(h.hour.slice(11, 13)), v: pick(h) })).sort((a, b) => a.hour - b.hour)
-}
-
-/** Porta el rang visible cap al rang demanat amb una transició curta (o de cop, si cal). */
-function useTween(target: Range, instant: boolean): Range {
-  const [shown, setShown] = useState(target)
-  const cur = useRef(target)
-  useEffect(() => {
-    const from = cur.current
-    if (instant || (from[0] === target[0] && from[1] === target[1])) {
-      cur.current = target
-      setShown(target)
-      return
-    }
-    const t0 = performance.now()
-    let raf = 0
-    const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / 320)
-      const e = 1 - (1 - k) ** 3
-      const v: Range = [from[0] + (target[0] - from[0]) * e, from[1] + (target[1] - from[1]) * e]
-      cur.current = v
-      setShown(v)
-      if (k < 1) raf = requestAnimationFrame(step)
-    }
-    raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
-  }, [target, instant])
-  return shown
-}
+const BAND_COLOR: Record<Band, string> = { good: 'var(--color-good)', warn: 'var(--color-warn-ring)', bad: 'var(--color-danger)' }
+const BAND_INK: Record<Band, string> = { good: 'var(--color-good)', warn: 'var(--color-warn)', bad: 'var(--color-danger)' }
 
 function useNow() {
   const [now, setNow] = useState(() => new Date())
@@ -110,390 +36,30 @@ function useNow() {
   return now
 }
 
-interface ChartProps {
-  curve: HourEnergy[]
-  hours: WeatherHour[]
-  factors: ShownFactor[]
-  now?: { hour: number; text: string }
-  confidence: number
-  date: string
-  label: string
-  layers: Layers
-  onPick: (i: number) => void
-}
-
-/**
- * Gràfic d'energia per hores. Zoom amb dos dits (o Ctrl + roda), doble toc per ampliar o tornar,
- * i un dit per desplaçar-se quan està ampliat.
- */
-function EnergyChart({ curve, hours, factors, now, confidence, date, label, layers, onPick }: ChartProps) {
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const { location, reduceMotion } = usePrefs()
-  const osReduce = useReducedMotion()
-  const [range, setRange] = useState<Range>(FULL)
-  const [gesture, setGesture] = useState(false)
-  const [H0, H1] = useTween(range, gesture || reduceMotion || !!osReduce)
-  const span = H1 - H0
-  const zoomed = range[1] - range[0] < FULL_SPAN - 0.01
-  const hx = (h: number) => ((h - H0) / span) * W
-  const inRange = (h: number) => h >= H0 && h <= H1
-
-  // --- gestos ---
-  const box = useRef<HTMLDivElement>(null)
-  const pts = useRef(new Map<number, number>())
-  const pinch = useRef<{ d0: number; r0: Range; mid: number } | null>(null)
-  const pan = useRef<{ x0: number; r0: Range; moved: boolean } | null>(null)
-  const hadPinch = useRef(false)
-  const lastTap = useRef<{ t: number; x: number } | null>(null)
-  const swallowClick = useRef(false)
-  const rangeRef = useRef(range)
-  useEffect(() => {
-    rangeRef.current = range
-  }, [range])
-
-  const fracAt = (clientX: number) => {
-    const r = box.current!.getBoundingClientRect()
-    return clamp((clientX - r.left) / r.width, 0, 1)
-  }
-  const toggleZoomAt = (clientX: number) => {
-    if (zoomed) return setRange(FULL)
-    const h = H0 + fracAt(clientX) * span
-    setRange(rangeAt(h - 3, 6))
-  }
-
-  const down = (e: PointerEvent) => {
-    swallowClick.current = false
-    pts.current.set(e.pointerId, e.clientX)
-    if (pts.current.size === 2) {
-      const [a, b] = [...pts.current.values()]
-      pinch.current = { d0: Math.max(20, Math.abs(a - b)), r0: range, mid: (fracAt(a) + fracAt(b)) / 2 }
-      pan.current = null
-      hadPinch.current = true
-      setGesture(true)
-    } else if (pts.current.size === 1) {
-      pan.current = { x0: e.clientX, r0: range, moved: false }
-    }
-  }
-  const move = (e: PointerEvent) => {
-    if (!pts.current.has(e.pointerId)) return
-    pts.current.set(e.pointerId, e.clientX)
-    const p = pinch.current
-    if (p && pts.current.size >= 2) {
-      const [a, b] = [...pts.current.values()]
-      const len0 = p.r0[1] - p.r0[0]
-      const len = spanOf((len0 * p.d0) / Math.max(20, Math.abs(a - b)))
-      const hMid = p.r0[0] + p.mid * len0
-      setRange(rangeAt(hMid - p.mid * len, len))
-      return
-    }
-    const q = pan.current
-    if (!q || q.r0[1] - q.r0[0] >= FULL_SPAN - 0.01) return
-    const dx = e.clientX - q.x0
-    if (!q.moved && Math.abs(dx) < 8) return
-    if (!q.moved) {
-      q.moved = true
-      setGesture(true)
-    }
-    const len = q.r0[1] - q.r0[0]
-    setRange(rangeAt(q.r0[0] - (dx / box.current!.getBoundingClientRect().width) * len, len))
-  }
-  const end = (e: PointerEvent, isUp: boolean) => {
-    if (!pts.current.has(e.pointerId)) return
-    pts.current.delete(e.pointerId)
-    if (pts.current.size < 2 && pinch.current) {
-      pinch.current = null
-      setRange((r) => (r[1] - r[0] > FULL_SPAN - 1 ? FULL : r))
-    }
-    if (pts.current.size > 0) return
-    const moved = !!pan.current?.moved
-    if (moved) swallowClick.current = true
-    const tap = isUp && !moved && !hadPinch.current && !(e.target as Element).closest('button')
-    pan.current = null
-    hadPinch.current = false
-    setGesture(false)
-    if (!tap) return
-    const last = lastTap.current
-    if (last && e.timeStamp - last.t < 320 && Math.abs(e.clientX - last.x) < 30) {
-      lastTap.current = null
-      toggleZoomAt(e.clientX)
-    } else lastTap.current = { t: e.timeStamp, x: e.clientX }
-  }
-
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) return // pessigar al trackpad arriba com a Ctrl + roda
-      e.preventDefault()
-      const r = rangeRef.current
-      const len0 = r[1] - r[0]
-      const len = spanOf(len0 * Math.exp(e.deltaY * 0.01))
-      const rect = el.getBoundingClientRect()
-      const f = clamp((e.clientX - rect.left) / rect.width, 0, 1)
-      setRange(len > FULL_SPAN - 0.5 ? FULL : rangeAt(r[0] + f * len0 - f * len, len))
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [])
-
-  // --- geometria ---
-  const e = curve.map((c) => ({ hour: c.hour, v: c.energy }))
-  const ey = (h: number) => BOT - interp(e, h) * (BOT - TOP)
-  const hs = Array.from({ length: SAMPLES + 1 }, (_, i) => H0 + (span * i) / SAMPLES)
-  const line = toPath(hs.map((h) => [hx(h), ey(h)]))
-  const area = `${line} L${W} ${BOT} L0 ${BOT} Z`
-  const margin = 12 + (1 - confidence) * 12
-  const band = `${toPath(hs.map((h) => [hx(h), ey(h) - margin]))} ${toPath(hs.map((h) => [hx(h), ey(h) + margin] as [number, number]).reverse()).replace('M', 'L')} Z`
-  const ints = Array.from({ length: Math.floor(H1) - Math.ceil(H0) + 1 }, (_, i) => Math.ceil(H0) + i)
-
-  // Temperatura i canvis bruscos, normalitzats a l'alçada del gràfic (sobre tot el dia, no només el zoom).
-  const temps = weatherPoints(hours, (h) => h.temp)
-  const halfHours = Array.from({ length: FULL_SPAN * 2 + 1 }, (_, i) => FULL[0] + i / 2)
-  const tAll = halfHours.map((h) => interp(temps, h))
-  const tlo = Math.min(...tAll)
-  const thi = Math.max(...tAll)
-  const ty = (h: number) => BOT - 26 - ((interp(temps, h) - tlo) / Math.max(1, thi - tlo)) * (BOT - 26 - (TOP + 14))
-  const tempLine = temps.length ? toPath(hs.map((h) => [hx(h), ty(h)])) : ''
-  const hMax = ints.reduce((a, b) => (interp(temps, b) > interp(temps, a) ? b : a), ints[0])
-  const hMin = ints.reduce((a, b) => (interp(temps, b) <= interp(temps, a) ? b : a), ints[0])
-  const rate = (h: number) => interp(temps, h + 1.5) - interp(temps, h - 1.5)
-  const rMax = Math.max(...halfHours.map((h) => Math.abs(rate(h))))
-  const norm = Math.max(6, rMax)
-  const changeBars = ints
-    .filter((h) => Math.abs(rate(h)) >= 2)
-    .map((h) => `M${hx(h).toFixed(1)} ${BOT}V${(BOT - (Math.abs(rate(h)) / norm) * 50).toFixed(1)}`)
-    .join(' ')
-  const hRate = ints.reduce((a, b) => (Math.abs(rate(b)) > Math.abs(rate(a)) ? b : a), ints[0])
-  const changeLabel =
-    temps.length && Math.abs(rate(hRate)) >= 2
-      ? { x: clamp(hx(hRate), 30, 320), y: BOT - 54, t: `${rate(hRate) > 0 ? '+' : '−'}${Math.abs(Math.round(rate(hRate)))}° en 3 h` }
-      : { x: W / 2, y: BOT - 12, t: 'Sense canvis bruscos' }
-
-  // Dia i nit
-  const sun = sunTimes(date, location.lat, location.lon)
-  const nights = (
-    [
-      [FULL[0], sun.sunrise],
-      [sun.sunset, FULL[1]],
-    ] as Range[]
-  )
-    .filter(([a, b]) => b > H0 && a < H1)
-    .map(([a, b]) => ({ x: hx(Math.max(H0, a)), w: hx(Math.min(H1, b)) - hx(Math.max(H0, a)) }))
-  const edges = [sun.sunrise, sun.sunset].filter(inRange).map(hx)
-  const showNow = !!now && inRange(now.hour)
-  const nowX = showNow ? hx(now.hour) : -40
-  const sky: { x: number; icon: LucideIcon; color: string }[] = []
-  if (inRange((sun.sunrise + sun.sunset) / 2)) sky.push({ x: hx((sun.sunrise + sun.sunset) / 2), icon: Sun, color: '#C98A00' })
-  if (H1 > sun.sunset + 1) sky.push({ x: hx((Math.max(sun.sunset, H0) + H1) / 2), icon: Moon, color: '#5A6A9C' })
-  if (H0 < sun.sunrise - 1) sky.push({ x: hx((H0 + Math.min(sun.sunrise, H1)) / 2), icon: Moon, color: '#5A6A9C' })
-  const skyShown = sky.filter((k) => !(showNow && Math.abs(k.x - nowX) < 50))
-
-  // Marques horàries: cada 3 h, i més sovint com més s'amplia.
-  const step = span > 12 ? 3 : span > 7 ? 2 : 1
-  const ticks: number[] = []
-  for (let t = Math.ceil(H0 / step) * step; t <= H1; t += step) if (t > H0 + 0.2 && t < H1 - 0.2) ticks.push(t)
-
-  // Icones dels factors sobre la corba; si dues queden massa juntes, la segona es desplaça.
-  const markers = factors
-    .map((f, i) => ({ f, i }))
-    .filter(({ f }) => inRange(f.hour))
-    .sort((a, b) => a.f.hour - b.f.hour)
-    .reduce<{ f: ShownFactor; i: number; x: number }[]>((acc, m) => {
-      let x = clamp(hx(m.f.hour), 24, 326)
-      const prev = acc.at(-1)
-      if (prev && x - prev.x < 46) x = Math.min(326, prev.x + 46)
-      return [...acc, { ...m, x }]
-    }, [])
-  const xToHour = (x: number) => H0 + (x / W) * span
-  const markerAt = markers.map(({ x }) => ({ x, y: ey(xToHour(x)) - 30 }))
-  // Màxima i mínima; si una icona de factor tapa l'etiqueta, l'etiqueta va a sota de la línia.
-  const tempLabels = temps.length
-    ? [...new Set([hMax, hMin])].map((h) => {
-        const x = clamp(hx(h), 24, 325)
-        const blocked = markerAt.some((m) => Math.abs(m.x - x) < 34 && Math.abs(m.y - (ty(h) - 14)) < 34)
-        return { x, y: blocked ? ty(h) + 24 : ty(h) - 6, t: `${Math.round(interp(temps, h))}°` }
-      })
-    : []
-  const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-
+/** Número de benestar sobre 100 dins d'un semicercle que s'omple fins al valor. */
+function Gauge({ score }: { score: number }) {
+  const band = bandOf(score)
+  const r = 64
+  const len = Math.PI * r
   return (
-    <>
-      <div
-        ref={box}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={(ev) => end(ev, true)}
-        onPointerCancel={(ev) => end(ev, false)}
-        onPointerLeave={(ev) => end(ev, false)}
-        onClickCapture={(ev) => {
-          if (!swallowClick.current) return
-          swallowClick.current = false
-          ev.stopPropagation()
-        }}
-        className="relative mt-2.5 aspect-[350/226] touch-pan-y select-none overflow-hidden rounded-[28px] bg-surface"
-      >
-        <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden="true">
-          <defs>
-            <filter id={`${uid}soft`} x="-50%" y="0" width="200%" height="100%">
-              <feGaussianBlur stdDeviation="2.5" />
-            </filter>
-            {/* La corba es dibuixa d'esquerra a dreta en obrir el dia. */}
-            <clipPath id={`${uid}reveal`}>
-              <motion.rect x="0" y="0" height={H} initial={{ width: 0 }} animate={{ width: W }} transition={{ duration: 0.9, ease: 'easeOut' }} />
-            </clipPath>
-          </defs>
-          <AnimatePresence>
-            {layers.night && (
-              <motion.g key="night" {...fade}>
-                {nights.map((n) => (
-                  <rect key={n.x} x={n.x} y="0" width={Math.max(0, n.w)} height={BOT} fill="var(--color-night)" />
-                ))}
-                {edges.map((x) => (
-                  <path key={x} d={`M${x.toFixed(1)} 0V${BOT}`} stroke="var(--color-night-edge)" strokeWidth="4" filter={`url(#${uid}soft)`} />
-                ))}
-              </motion.g>
-            )}
-          </AnimatePresence>
-          {ticks.map((t) => (
-            <path key={t} d={`M${hx(t).toFixed(1)} ${TOP - 6}V${BOT}`} stroke="var(--color-tick)" strokeWidth="1.5" strokeDasharray="3 5" />
-          ))}
-          <path d={`M0 ${BOT}H${W}`} stroke="var(--color-line)" strokeWidth="2" />
-          <AnimatePresence>{layers.band && <motion.path key="band" d={band} fill="#BFE3CB" initial={{ opacity: 0 }} animate={{ opacity: 0.6 }} exit={{ opacity: 0 }} />}</AnimatePresence>
-          <g clipPath={`url(#${uid}reveal)`}>
-            <path d={area} fill="var(--color-primary-soft)" opacity={layers.band ? 0.6 : 1} style={{ transition: 'opacity .3s' }} />
-            <path d={line} fill="none" stroke="var(--color-primary)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-          </g>
-          <AnimatePresence>
-            {layers.change && changeBars && (
-              <motion.path key="change" d={changeBars} stroke="var(--color-change)" strokeWidth="5" strokeLinecap="round" initial={{ opacity: 0 }} animate={{ opacity: 0.75 }} exit={{ opacity: 0 }} />
-            )}
-            {layers.temp && tempLine && (
-              <motion.path
-                key="temp"
-                d={tempLine}
-                fill="none"
-                stroke="var(--color-weather)"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 0.85 }}
-                exit={{ opacity: 0 }}
-              />
-            )}
-          </AnimatePresence>
-          {showNow && (
-            <>
-              <path d={`M${nowX.toFixed(1)} 36V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />
-              <motion.circle cx={nowX} cy={ey(now.hour)} r="8" fill="#fff" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 400, damping: 18 }} />
-            </>
-          )}
-        </svg>
-        <div role="img" aria-label={label} className="absolute inset-0" />
-
-        <AnimatePresence>
-          {layers.night &&
-            skyShown.map((k) => {
-              const Icon = k.icon
-              return (
-                <motion.span key={`${k.icon === Sun ? 's' : 'm'}${k.x > W / 2 ? 'r' : 'l'}`} {...fade} className="pointer-events-none absolute top-3 -ml-[11px]" style={{ left: pct(k.x, W), color: k.color }}>
-                  <Icon size={22} strokeWidth={2} className="opacity-60" aria-hidden="true" />
-                </motion.span>
-              )
-            })}
-          {layers.temp &&
-            tempLabels.map((t, i) => (
-              <motion.span key={`t${i}`} {...fade} className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-md bg-white/85 px-[3px] text-[13px] font-bold text-weather" style={{ left: pct(t.x, W), top: pct(t.y, H) }}>
-                {t.t}
-              </motion.span>
-            ))}
-          {layers.change && temps.length > 0 && (
-            <motion.span key="cl" {...fade} className="pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-white/85 px-[3px] text-[13px] font-bold text-change-ink" style={{ left: pct(changeLabel.x, W), top: pct(changeLabel.y, H) }}>
-              {changeLabel.t}
-            </motion.span>
-          )}
-        </AnimatePresence>
-
-        {showNow && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.9 }}
-            className="pointer-events-none absolute top-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-3 py-1 text-sm font-bold text-white shadow-[0_2px_6px_rgb(20_48_31/0.25)]"
-            style={{ left: pct(clamp(nowX, 52, W - 52), W) }}
-          >
-            Ara · {now.text}
-          </motion.div>
-        )}
-
-        {markers.map(({ f, i, x }, k) => {
-          const c = STATUS[f.status]
-          const Icon = factorByKey[f.key].icon
-          return (
-            <motion.button
-              key={f.key}
-              aria-label={`${f.label}: ${c.say}`}
-              onClick={() => onPick(i)}
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.6 + k * 0.1 }}
-              whileTap={{ scale: 0.9 }}
-              className="absolute -ml-5 -mt-5 grid size-10 place-items-center rounded-full border-[3px] border-white shadow-[0_2px_6px_rgb(20_48_31/0.15)]"
-              style={{ background: c.bg, color: c.fg, left: pct(x, W), top: pct(ey(xToHour(x)) - 30, H) }}
-            >
-              <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
-            </motion.button>
-          )
-        })}
-
-        {ticks.map((t) => (
-          <span key={t} className="pointer-events-none absolute bottom-2 -translate-x-1/2 text-sm font-bold text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W) }}>
-            {t % 24}
-          </span>
-        ))}
-      </div>
-
-      <div className="mt-1 flex h-7 items-center justify-center">
-        <AnimatePresence mode="wait" initial={false}>
-          {zoomed ? (
-            <motion.button
-              key="reset"
-              {...fade}
-              onClick={() => setRange(FULL)}
-              className="relative h-8 rounded-2xl border-2 border-line bg-surface px-3.5 text-[13px] font-bold text-ink after:absolute after:-inset-2 after:content-['']"
-            >
-              Veure el dia sencer
-            </motion.button>
-          ) : (
-            <motion.span key="hint" {...fade} className="text-[13px] text-muted">
-              Pessiga per ampliar
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </div>
-    </>
-  )
-}
-
-function LayerPills({ layers, setLayers }: { layers: Layers; setLayers: Dispatch<SetStateAction<Layers>> }) {
-  return (
-    <div aria-label="Capes del gràfic" role="group" className="mt-2.5 grid grid-cols-4 gap-1.5">
-      {LAYERS.map((l) => {
-        const on = layers[l.key]
-        const Icon = l.icon
-        return (
-          <motion.button
-            key={l.key}
-            aria-pressed={on}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setLayers((s) => ({ ...s, [l.key]: !on }))}
-            className={`flex h-10 w-full items-center justify-center gap-[5px] rounded-full border-2 px-1 text-[13px] font-bold transition-colors ${on ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-muted'}`}
-          >
-            <Icon size={16} strokeWidth={2.2} aria-hidden="true" />
-            {l.label}
-          </motion.button>
-        )
-      })}
+    <div className="relative mx-auto h-[92px] w-[172px]" role="img" aria-label={`Benestar ${score} de 100`}>
+      <svg viewBox="0 0 172 92" className="absolute inset-0 size-full" aria-hidden="true">
+        <path d={`M${86 - r} 84 A${r} ${r} 0 0 1 ${86 + r} 84`} fill="none" stroke="var(--color-track)" strokeWidth="12" strokeLinecap="round" />
+        <motion.path
+          d={`M${86 - r} 84 A${r} ${r} 0 0 1 ${86 + r} 84`}
+          fill="none"
+          stroke={BAND_COLOR[band]}
+          strokeWidth="12"
+          strokeLinecap="round"
+          strokeDasharray={len}
+          initial={{ strokeDashoffset: len }}
+          animate={{ strokeDashoffset: len * (1 - score / 100) }}
+          transition={{ duration: 0.9, ease: 'easeOut' }}
+        />
+      </svg>
+      <motion.span key={score} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="num absolute inset-x-0 bottom-0 text-center text-[52px] leading-none" style={{ color: BAND_INK[band] }}>
+        {score}
+      </motion.span>
     </div>
   )
 }
@@ -503,29 +69,30 @@ const SCALE_ICONS = [
   [StressIcon, Calm],
   [Walk, Rest],
 ]
+const SCALE_SAY = ['fred o calor', 'estrès o calma', 'activitat o repòs']
 
+/** «Et convé»: només icones als extrems; la punta cap on convé anar és fosca. */
 function Suits({ p }: { p: Prediction }) {
   return (
-    <section aria-label="Et convé" className="flex min-h-[132px] flex-col gap-2 rounded-[22px] bg-surface px-3.5 py-2.5">
-      <h2 className="m-0 font-sans text-[13px] font-bold text-muted">Et convé</h2>
+    <section aria-label="Et convé" className="grid gap-2.5 rounded-[24px] bg-surface px-3 py-3">
       {suitability(p).map((s, i) => {
         const [L, R] = SCALE_ICONS[i]
+        const toRight = s.pos > 0.5
+        const end = (on: boolean) => `grid size-10 shrink-0 place-items-center rounded-full ${on ? 'bg-ink text-surface' : 'bg-bg text-muted'}`
         return (
-          <div key={s.left} role="img" aria-label={`Et convé: ${s.say}`} className="grid h-6 grid-cols-[82px_minmax(0,1fr)_82px] items-center gap-2.5">
-            <span className={`flex items-center gap-[5px] text-sm font-semibold ${s.pos < 0.5 ? 'text-ink' : 'text-muted'}`}>
+          <div key={s.left} role="img" aria-label={`Et convé (${SCALE_SAY[i]}): ${s.say}`} className="flex items-center gap-3">
+            <span className={end(!toRight)}>
               <L />
-              {s.left}
             </span>
-            <span className="relative block h-2 rounded bg-track">
+            <span className="relative block h-2 flex-1 rounded bg-track">
               <motion.span
-                className="absolute top-1/2 -ml-[11px] -mt-[11px] size-[22px] rounded-full border-[3px] border-white bg-primary shadow-[0_1px_4px_rgb(20_48_31/0.3)]"
+                className="absolute top-1/2 -ml-[12px] -mt-[12px] size-6 rounded-full border-[3px] border-surface bg-primary shadow-[0_1px_4px_rgb(20_48_31/0.3)]"
                 initial={{ left: '50%' }}
                 animate={{ left: `${Math.round(s.pos * 100)}%` }}
                 transition={{ type: 'spring', stiffness: 120, damping: 16, delay: 0.2 + i * 0.08 }}
               />
             </span>
-            <span className={`flex items-center justify-end gap-[5px] text-sm font-semibold ${s.pos > 0.5 ? 'text-ink' : 'text-muted'}`}>
-              {s.right}
+            <span className={end(toRight)}>
               <R />
             </span>
           </div>
@@ -535,92 +102,130 @@ function Suits({ p }: { p: Prediction }) {
   )
 }
 
-/** "Et convé" (o el detall del factor tocat, al mateix lloc), els tres factors i la recomanació. */
-function Panel({ p, factors, focus, setFocus, tipText }: { p: Prediction; factors: ShownFactor[]; focus: number; setFocus: (i: number) => void; tipText: string }) {
-  const f = focus >= 0 ? factors[focus] : undefined
+/** Full de capes: totes les capes del gràfic en un sol lloc. */
+function LayersSheet({ open, onClose, layers, toggle }: { open: boolean; onClose: () => void; layers: ReturnType<typeof useLayers>[0]; toggle: ReturnType<typeof useLayers>[1] }) {
   return (
-    <>
-      <div className="mt-2.5">
-        <AnimatePresence mode="wait" initial={false}>
-          {f ? (
-            <motion.div
-              key={f.key}
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.18 }}
-              className="flex min-h-[132px] flex-col gap-1.5 rounded-[22px] px-4 py-3"
-              style={{ background: STATUS[f.status].card }}
-            >
-              <p className="m-0 text-[15px] leading-[1.35] text-ink">
-                <b style={{ color: STATUS[f.status].fg }}>Per què?</b> {f.why}
-              </p>
-              <p className="m-0 text-[15px] leading-[1.35] text-ink">
-                <b style={{ color: STATUS[f.status].fg }}>Què pots fer:</b> {f.todo}
-              </p>
-            </motion.div>
-          ) : (
-            <motion.div key="suits" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.18 }}>
-              <Suits p={p} />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      <div className="mt-3 flex items-start justify-around">
-        {factors.map((x, i) => {
-          const c = STATUS[x.status]
-          const on = i === focus
-          const Icon = factorByKey[x.key].icon
+    <Sheet open={open} title="Capes" onClose={onClose}>
+      <div className="grid grid-cols-2 gap-2">
+        {LAYERS.map((l) => {
+          const on = layers[l.key]
+          const Icon = l.icon
           return (
             <motion.button
-              key={x.key}
-              aria-expanded={on}
-              onClick={() => setFocus(on ? -1 : i)}
-              whileTap={{ scale: 0.94 }}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 + i * 0.07 }}
-              className="flex w-[104px] flex-col items-center gap-[5px]"
-              style={{ color: c.fg }}
+              key={l.key}
+              aria-pressed={on}
+              whileTap={{ scale: 0.96 }}
+              onClick={() => toggle(l.key)}
+              className={`flex min-h-16 items-center gap-3 rounded-3xl border-2 px-4 text-left font-bold transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
             >
-              <motion.span className="grid size-[60px] place-items-center rounded-full" animate={{ borderWidth: on ? 4 : 2 }} style={{ background: c.bg, borderColor: c.ring, borderStyle: 'solid' }}>
-                <Icon size={28} strokeWidth={2} aria-hidden="true" />
-              </motion.span>
-              <span className="text-center text-sm font-bold">
-                {x.label}
-                <span className="sr-only">: {c.say}</span>
-              </span>
+              <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
+              <span className="flex-1">{l.label}</span>
+              {on && <Check size={18} strokeWidth={3} aria-hidden="true" />}
             </motion.button>
           )
         })}
       </div>
-
-      <div className="mt-2.5 flex items-center gap-2.5 border-t-2 border-track pt-2.5">
-        <Lightbulb size={22} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
-        <p className="m-0 text-[15px] font-semibold leading-[1.35] text-ink">{tipText}</p>
-      </div>
-    </>
+    </Sheet>
   )
 }
 
-function TitleRow({ title, best }: { title: string; best?: string }) {
+/** Detall d'un factor: número, «Per què?» i «Què pots fer». */
+function FactorSheet({ f, points, onClose }: { f?: ShownFactor; points?: number; onClose: () => void }) {
+  const c = f ? STATUS[f.status] : undefined
+  const Icon = f ? factorByKey[f.key].icon : undefined
   return (
-    <div className="flex min-h-10 items-center justify-between gap-2.5 pt-2.5">
-      <h1 className="m-0 text-2xl leading-[1.15]">{title}</h1>
-      {best && (
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-sm font-bold text-white">
-          <Sun size={16} strokeWidth={2.4} aria-hidden="true" />
-          Millor: {best}
-        </span>
+    <Sheet open={!!f} title={f?.label ?? ''} onClose={onClose}>
+      {f && c && Icon && (
+        <div className="grid gap-3">
+          <div className="flex items-center gap-4 rounded-3xl p-4" style={{ background: c.card }}>
+            <span className="grid size-14 shrink-0 place-items-center rounded-full" style={{ background: c.bg, color: c.fg }}>
+              <Icon size={28} strokeWidth={2.2} aria-hidden="true" />
+            </span>
+            <span className="flex-1 text-[15px] font-bold" style={{ color: c.fg }}>
+              {c.say}
+            </span>
+            {points !== undefined && Math.abs(points) >= 0.5 && (
+              <span className="num text-4xl" style={{ color: c.fg }}>
+                {points > 0 ? '+' : '−'}
+                {Math.abs(Math.round(points))}
+              </span>
+            )}
+          </div>
+          <p className="text-[17px] leading-snug text-ink">
+            <b>Per què? </b>
+            {f.why}
+          </p>
+          <p className="flex gap-2 rounded-3xl bg-bg p-4 text-[17px] leading-snug text-ink">
+            <Lightbulb size={22} strokeWidth={2.2} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+            {f.todo}
+          </p>
+        </div>
       )}
-    </div>
+    </Sheet>
   )
+}
+
+/** «Què m'afecta ara»: cada factor, el que t'ajuda a l'esquerra (verd) i el que et pesa a la dreta (vermell). */
+function Affects({ p, hours, best, onPick }: { p: Prediction; hours: WeatherHour[]; best: string; onPick: (f: ShownFactor, points: number) => void }) {
+  const rows = contributions(p)
+    .filter((c) => Math.abs(c.points) >= 0.5)
+    .sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
+    .slice(0, 8)
+  const max = Math.max(4, ...rows.map((r) => Math.abs(r.points)))
+  return (
+    <section aria-labelledby="affects" className="mt-6">
+      <div className="flex items-center gap-3">
+        <span className="h-0.5 flex-1 bg-line" />
+        <h2 id="affects" className="text-[15px] text-muted">
+          Què m’afecta ara
+        </h2>
+        <span className="h-0.5 flex-1 bg-line" />
+      </div>
+      <ul className="mt-3 grid gap-2">
+        {rows.map((r, i) => {
+          const f = explainFactor(p.factors.find((x) => x.key === r.key)!, hours, best)
+          const Icon = factorByKey[f.key].icon
+          const helps = r.points > 0
+          const w = `${(Math.abs(r.points) / max) * 100}%`
+          const n = `${helps ? '+' : '−'}${Math.abs(Math.round(r.points))}`
+          return (
+            <li key={r.key}>
+              <button onClick={() => onPick(f, r.points)} className="grid min-h-12 w-full grid-cols-[1fr_44px_1fr] items-center gap-2" aria-label={`${f.label}: ${n} punts`}>
+                <span className="flex justify-end">
+                  {helps && (
+                    <motion.span initial={{ width: 0 }} animate={{ width: w }} transition={{ delay: i * 0.04 }} className="num flex h-8 min-w-11 items-center justify-start rounded-full bg-good-soft px-2.5 text-[15px] text-good">
+                      {n}
+                    </motion.span>
+                  )}
+                </span>
+                <span className="grid size-11 place-items-center rounded-full bg-surface text-ink shadow-soft">
+                  <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
+                </span>
+                <span className="flex">
+                  {!helps && (
+                    <motion.span initial={{ width: 0 }} animate={{ width: w }} transition={{ delay: i * 0.04 }} className="num flex h-8 min-w-11 items-center justify-end rounded-full bg-danger-soft px-2.5 text-[15px] text-danger">
+                      {n}
+                    </motion.span>
+                  )}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/** Soroll determinista (mateix dia i hora → mateix valor). */
+const noise = (seed: string) => {
+  let h = 2166136261
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  return ((h >>> 0) % 1000) / 1000 - 0.5
 }
 
 const NO_HOURS: WeatherHour[] = []
 
-/** Dades d'un dia: meteo, corba d'energia, millor franja i els tres factors principals. */
 function useDay(date: string, prediction: Prediction) {
   const hours = useLiveQuery(() => db.weather.where('hour').startsWith(date).toArray(), [date]) ?? NO_HOURS
   const curve = useMemo(() => energyCurve(prediction.risk, hours, 6, 24), [prediction.risk, hours])
@@ -628,75 +233,139 @@ function useDay(date: string, prediction: Prediction) {
   return { hours, curve, win, factors: topFactors(prediction, hours, win.label) }
 }
 
-interface DayProps {
-  date: string
-  prediction: Prediction
-  isToday: boolean
-  layers: Layers
-  setLayers: Dispatch<SetStateAction<Layers>>
+/** Fins ara: un punt cada mitja hora del rellotge (simulat a la demo) i els «Com estic» de la persona. */
+function usePast(date: string, curve: HourEnergy[], nowHour?: number) {
+  const { wearable } = usePrefs()
+  const entries = useLiveQuery(() => db.entries.where('date').equals(date).toArray(), [date]) ?? []
+  const measured: Point[] = []
+  if (wearable && nowHour !== undefined) {
+    for (let h = 7; h <= nowHour; h += 0.5) {
+      const e = curve.find((c) => c.hour === Math.floor(h))?.energy ?? 0.6
+      measured.push({ hour: h, energy: Math.max(0.05, Math.min(0.98, e + noise(date + h) * 0.12)) })
+    }
+  }
+  const checks: Point[] = entries
+    .filter((e) => e.kind === 'fatigue' && !e.retro)
+    .map((e) => ({ hour: Number(e.at.slice(11, 13)) + Number(e.at.slice(14, 16)) / 60, energy: 1 - e.value / 10 }))
+  return { measured, checks }
 }
 
-/** Un dia per hores: data, capes, gràfic, "Et convé", factors i recomanació. */
-function DayView({ date, prediction, isToday, layers, setLayers }: DayProps) {
+function DayView({ date, prediction, isToday, showDate, onScore }: { date: string; prediction: Prediction; isToday: boolean; showDate: boolean; onScore: (n: number) => void }) {
   const { hours, curve, win, factors } = useDay(date, prediction)
-  const [focus, setFocus] = useState(-1)
+  const [layers, toggle] = useLayers()
+  const [layersOpen, setLayersOpen] = useState(false)
+  const [picked, setPicked] = useState<{ f: ShownFactor; points?: number } | null>(null)
   const now = useNow()
-  const title = longDate(date)
+  const h = now.getHours() + now.getMinutes() / 60
+  const nowHour = isToday && h >= 6 ? h : undefined
+  const { measured, checks } = usePast(date, curve, nowHour)
+  const score = wellbeing(curve, nowHour)
+  useEffect(() => onScore(score), [score, onScore])
+  const pts = contributions(prediction)
   return (
     <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
-      <TitleRow title={title} best={win.label} />
-      <LayerPills layers={layers} setLayers={setLayers} />
+      {showDate && <h1 className="mb-2 text-center text-xl">{longDate(date)}</h1>}
       <EnergyChart
         curve={curve}
         hours={hours}
         factors={factors}
-        now={isToday ? { hour: now.getHours() + now.getMinutes() / 60, text: `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}` } : undefined}
+        now={nowHour !== undefined ? { hour: nowHour, text: `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}` } : undefined}
         confidence={prediction.confidence}
         date={date}
         layers={layers}
-        label={`Energia prevista per hores, ${title}. Millor moment ${win.label}`}
-        onPick={setFocus}
+        best={win}
+        measured={measured}
+        checks={checks}
+        label={`Energia per hores, ${longDate(date)}. Millor moment ${win.label}`}
+        onPick={(i) => setPicked({ f: factors[i], points: pts.find((x) => factorKeyOf(x.key) === factors[i].key)?.points })}
+        onLayers={() => setLayersOpen(true)}
       />
-      <Panel p={prediction} factors={factors} focus={focus} setFocus={setFocus} tipText={tip(prediction.risk, win)} />
+      <Suits p={prediction} />
+      <Affects p={prediction} hours={hours} best={win.label} onPick={(f, points) => setPicked({ f, points })} />
+      <LayersSheet open={layersOpen} onClose={() => setLayersOpen(false)} layers={layers} toggle={toggle} />
+      <FactorSheet f={picked?.f} points={picked?.points} onClose={() => setPicked(null)} />
     </motion.div>
   )
 }
 
-function WeekView({ week, today, onOpen }: { week: { date: string; prediction: Prediction }[]; today: Prediction; onOpen: (i: number) => void }) {
-  const { win, factors } = useDay(week[0].date, today)
-  const [focus, setFocus] = useState(-1)
+/** Mapa variable del model → factor del catàleg (per trobar els punts d'un factor tocat al gràfic). */
+const factorKeyOf = (k: string) =>
+  ({ tempMax: 'heat', coldMin: 'cold', firstCold: 'firstCold', tempDelta24h: 'tempChange', daylight: 'daylight', humidity: 'humidity', pressureDrop24h: 'pressure', sleepHours: 'sleep', stress: 'stress', activity: 'activity', fatigue3d: 'accumulatedFatigue', daysSinceRelapse: 'recentRelapse', restingHrDelta: 'heartRate' })[k]
+
+/**
+ * Setmana de dilluns a diumenge: barres amb bigoti i color d'estat. Els dies passats es veuen
+ * apagats i ratllats i obren la fitxa del Diari; els que vénen obren el dia per hores.
+ */
+function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; onOpen: (date: string) => void; onScore: (n: number) => void }) {
+  const nav = useNavigate()
+  const today = localDay()
+  const monday = addDays(today, -((dayOf(today).getDay() + 6) % 7))
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
+  const weather = useLiveQuery(() => db.weather.where('hour').between(monday, addDays(monday, 8)).toArray(), [monday]) ?? NO_HOURS
+  const checkins = useLiveQuery(() => db.checkins.where('date').between(monday, today, true, true).toArray(), [monday, today]) ?? []
+  const rows = days.map((date, i) => {
+    const pred = week.find((w) => w.date === date)?.prediction
+    const past = date < today
+    const hours = weather.filter((h) => h.hour.startsWith(date))
+    const score = pred ? wellbeing(energyCurve(pred.risk, hours, 6, 24)) : undefined
+    const real = checkins.find((c) => c.date === date)
+    const pastScore = real ? Math.round(100 - real.fatigue * 8) : undefined
+    const m = pred ? Math.round(marginAt(pred.confidence, Math.max(0, i - days.indexOf(today)) * 24) * 100) : 0
+    const top = pred ? [...pred.factors].sort((a, b) => b.impact - a.impact)[0] : undefined
+    const f = top && top.impact > 0.1 ? explainFactor(top, hours, '') : undefined
+    return { date, past, score: past ? pastScore : score, m, f }
+  })
+  const future = rows.filter((r) => !r.past && r.score !== undefined).map((r) => r.score!)
+  const avg = future.length ? Math.round(future.reduce((a, b) => a + b, 0) / future.length) : 0
+  useEffect(() => onScore(avg), [avg, onScore])
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-      <TitleRow title={dateRange(week[0].date, week.at(-1)!.date)} />
-      <div className="mt-2.5 grid grid-cols-7 items-end gap-1 rounded-[28px] bg-surface px-2.5 py-4">
-        {week.map((d, i) => {
-          const top = [...d.prediction.factors].sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact))[0]
-          const shown = top ? topFactors({ ...d.prediction, factors: [top] }, [], '')[0] : undefined
-          const st = STATUS[top ? statusOf(top.impact) : 'ok']
-          const Icon = shown ? factorByKey[shown.key].icon : Sun
-          const energy = 1 - d.prediction.risk
-          const color = i === 0 ? 'var(--color-primary)' : energy < 0.4 ? '#A8CDB5' : '#7CC39A'
+      <div className="grid grid-cols-7 items-end gap-1 rounded-[28px] bg-surface px-2 pb-3 pt-4">
+        {rows.map((r, i) => {
+          const s = r.score ?? 0
+          const band = bandOf(s)
+          const Icon = r.f ? factorByKey[r.f.key].icon : undefined
+          const isToday = r.date === today
           return (
-            <motion.button key={d.date} aria-label={`${longDate(d.date)}. Energia ${Math.round(energy * 100)} %. Obre el dia`} onClick={() => onOpen(i)} whileTap={{ scale: 0.95 }} className="flex flex-col items-center gap-2 rounded-2xl py-1">
-              <span className="grid size-[30px] place-items-center rounded-full" style={{ background: st.bg, color: st.fg }}>
-                <Icon size={18} strokeWidth={2.2} aria-hidden="true" />
+            <motion.button
+              key={r.date}
+              onClick={() => (r.past ? nav(`/diari?dia=${r.date}`) : onOpen(r.date))}
+              whileTap={{ scale: 0.95 }}
+              aria-label={`${longDate(r.date)}. ${r.past ? 'Passat' : 'Previst'}: ${r.score ?? 'sense dades'}. Obre`}
+              className="flex flex-col items-center gap-1.5"
+            >
+              <span className="grid h-8 place-items-center">
+                {Icon && !r.past && (
+                  <span className="grid size-8 place-items-center rounded-full" style={{ background: STATUS[r.f!.status].bg, color: STATUS[r.f!.status].fg }}>
+                    <Icon size={17} strokeWidth={2.2} aria-hidden="true" />
+                  </span>
+                )}
               </span>
-              <span className="flex h-[130px] w-9 items-end overflow-hidden rounded-[18px] bg-[#EDF4EE]">
-                <motion.span
-                  className="block w-9 rounded-[18px]"
-                  style={{ background: color }}
-                  initial={{ height: 0 }}
-                  animate={{ height: Math.round(energy * 130) }}
-                  transition={{ type: 'spring', stiffness: 110, damping: 16, delay: i * 0.05 }}
-                />
+              <span className="relative flex h-[150px] w-8 items-end justify-center">
+                <span className="absolute inset-0 rounded-[16px] bg-bg" />
+                {r.score !== undefined && (
+                  <motion.span
+                    className="relative block w-8 rounded-[16px]"
+                    style={
+                      r.past
+                        ? { background: 'repeating-linear-gradient(135deg, var(--color-tick) 0 4px, transparent 4px 8px)', opacity: 0.9 }
+                        : { background: BAND_COLOR[band] }
+                    }
+                    initial={{ height: 0 }}
+                    animate={{ height: `${s}%` }}
+                    transition={{ type: 'spring', stiffness: 110, damping: 16, delay: i * 0.05 }}
+                  />
+                )}
+                {!r.past && r.score !== undefined && (
+                  <span className="absolute w-[3px] rounded bg-ink" style={{ bottom: `${Math.max(0, s - r.m)}%`, height: `${Math.min(100, 2 * r.m)}%` }} />
+                )}
               </span>
-              <span className={`text-sm text-ink ${i === 0 ? 'font-extrabold' : 'font-semibold'}`}>{WEEKDAY[dayOf(d.date).getDay()]}</span>
+              <span className={`text-sm ${isToday ? 'font-extrabold text-ink' : r.past ? 'font-semibold text-muted' : 'font-semibold text-ink'}`}>{WEEKDAY[dayOf(r.date).getDay()]}</span>
+              <span className={`num text-[13px] ${r.past ? 'text-muted' : 'text-ink'}`}>{r.score ?? '–'}</span>
             </motion.button>
           )
         })}
       </div>
-      <p className="mx-0 mt-2 text-center text-sm text-muted">Toca un dia per veure'l per hores</p>
-      <Panel p={today} factors={factors} focus={focus} setFocus={setFocus} tipText={tip(today.risk, win)} />
     </motion.div>
   )
 }
@@ -720,11 +389,11 @@ function PeriodTabs({ view, onPick }: { view: View; onPick: (v: View) => void })
 export function TodayPage() {
   const p = usePrediction()
   const [view, setView] = useState<View>('avui')
-  const [day, setDay] = useState(-1)
-  const [layers, setLayers] = useState<Layers>({ night: true, temp: false, change: false, band: false })
+  const [day, setDay] = useState<string | null>(null)
+  const [score, setScore] = useState<number | null>(null)
   const pick = (v: View) => {
     setView(v)
-    setDay(-1)
+    setDay(null)
   }
 
   const header = (
@@ -740,7 +409,7 @@ export function TodayPage() {
         {header}
         <div className="space-y-4 pt-3.5">
           <h1 className="text-[28px] leading-tight">Encara no et coneixem</h1>
-          <p className="text-muted">Anota com estàs al diari uns quants dies i aquí veuràs com et trobaràs. També pots carregar el pacient de prova a Configuració.</p>
+          <p className="text-muted">Anota com estàs uns quants dies i aquí veuràs com et trobaràs.</p>
           <Link className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 font-bold text-white" to="/diari">
             Obre el diari
           </Link>
@@ -749,23 +418,24 @@ export function TodayPage() {
     )
 
   const today = localDay()
-  const shared = { layers, setLayers }
+  const opened = day ? p.week.find((w) => w.date === day) : undefined
   const content =
-    view === 'setmana' && day < 0 ? (
-      <WeekView key="week" week={p.week} today={p.today} onOpen={setDay} />
-    ) : view === 'setmana' ? (
-      <DayView key={p.week[day].date} date={p.week[day].date} prediction={p.week[day].prediction} isToday={p.week[day].date === today} {...shared} />
+    view === 'setmana' && !opened ? (
+      <WeekView key="week" week={p.week} onOpen={setDay} onScore={setScore} />
+    ) : opened ? (
+      <DayView key={opened.date} date={opened.date} prediction={opened.prediction} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} />
     ) : view === 'dema' ? (
-      <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} isToday={false} {...shared} />
+      <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} isToday={false} showDate={false} onScore={setScore} />
     ) : (
-      <DayView key="avui" date={today} prediction={p.today} isToday {...shared} />
+      <DayView key="avui" date={today} prediction={p.today} isToday showDate={false} onScore={setScore} />
     )
 
   return (
     <>
       {header}
       <LongSymptomAlert />
-      {content}
+      <AnimatePresence>{score !== null && <Gauge score={score} />}</AnimatePresence>
+      <div className="mt-3 grid gap-3">{content}</div>
     </>
   )
 }
