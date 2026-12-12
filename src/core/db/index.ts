@@ -79,10 +79,21 @@ export interface Expense {
   category: CostCategory
   /** Hores (cura informal o feina perduda). */
   hours?: number
+  /** Feina perduda: s'ha perdut tota la jornada (`hours` en guarda la durada). */
+  fullDay?: boolean
   /** Despesa que es repeteix: compta sola fins a `until` (o avui). */
   every?: 'week' | 'month'
   until?: string
   note?: string
+}
+
+/** Quant cobra la persona, per valorar la feina perduda. Un sol registre (`id: 'me'`), xifrat. */
+export interface WorkPay {
+  id: 'me'
+  rate: number
+  unit: 'hour' | 'day'
+  /** Durada de la seva jornada, per passar d'hora a dia i al revés. */
+  dayHours: number
 }
 
 export type AidStatus = 'preparant' | 'pendent' | 'concedit' | 'denegat'
@@ -149,6 +160,7 @@ export const db = new Dexie('dema-millor') as Dexie & {
   plans: EntityTable<Plan, 'id'>
   entries: EntityTable<DiaryEntry, 'id'>
   consentLog: EntityTable<ConsentEvent, 'id'>
+  workPay: EntityTable<WorkPay, 'id'>
 }
 
 db.version(1).stores({
@@ -180,8 +192,10 @@ db.version(4)
     })
   })
 
+db.version(5).stores({ workPay: 'id' })
+
 /** Taules amb dades de salut o econòmiques: es xifren. La meteo no és personal. */
-export const ENCRYPTED_TABLES = new Set(['checkins', 'episodes', 'wearable', 'expenses', 'aids', 'consents', 'plans', 'entries', 'consentLog'])
+export const ENCRYPTED_TABLES = new Set(['checkins', 'episodes', 'wearable', 'expenses', 'aids', 'consents', 'plans', 'entries', 'consentLog', 'workPay'])
 db.use(encryptionMiddleware(ENCRYPTED_TABLES))
 
 export async function clearAll() {

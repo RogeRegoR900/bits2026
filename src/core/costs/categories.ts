@@ -1,5 +1,5 @@
 import { Briefcase, CarTaxiFront, Ellipsis, HandHeart, HeartHandshake, House, PersonWheelchair, Pill, Users, type LucideIcon } from 'lucide-react'
-import type { CostCategory } from '../db'
+import type { CostCategory, WorkPay } from '../db'
 
 export interface CategoryInfo {
   key: CostCategory
@@ -26,8 +26,17 @@ export const CATEGORIES: CategoryInfo[] = [
 
 export const categoryByKey = Object.fromEntries(CATEGORIES.map((c) => [c.key, c])) as Record<CostCategory, CategoryInfo>
 
-/** Sou brut mitjà per hora a Catalunya (ordre de magnitud) per valorar la feina perduda. Editable en el futur. */
+/** Sou brut mitjà per hora a Catalunya (ordre de magnitud): només s'usa si la persona no ha posat el seu. */
 export const WORK_RATE = 16
+export const DAY_HOURS = 8
+
+/** Valor d'una hora i d'una jornada de feina perduda. */
+export function workValue(pay?: WorkPay) {
+  const dayHours = pay?.dayHours ?? DAY_HOURS
+  const rate = pay?.rate ?? WORK_RATE
+  const perDay = pay?.unit === 'day'
+  return { dayHours, hour: perDay ? rate / dayHours : rate, day: perDay ? rate : rate * dayHours }
+}
 
 export const eur = (n: number, decimals = 0) =>
   n.toLocaleString('ca', { style: 'currency', currency: 'EUR', maximumFractionDigits: decimals, minimumFractionDigits: decimals })

@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, CircleCheck, CircleX, ExternalLink, FileCheck, Hourglass, Plus, Repeat, Send, Trash2 } from 'lucide-react'
+import { Check, CircleCheck, CircleX, ExternalLink, FileCheck, Hourglass, Minus, Pencil, Plus, Repeat, Send, Trash2 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { AID_CATALOG, aidInfo, type AidInfo } from '../../core/costs/aidCatalog'
-import { addAid, addExpense, deleteAid, updateAid } from '../../core/costs/actions'
-import { CATEGORIES, categoryByKey, eur, WORK_RATE } from '../../core/costs/categories'
-import { db, type Aid, type CostCategory } from '../../core/db'
+import { addAid, addExpense, deleteAid, saveWorkPay, updateAid } from '../../core/costs/actions'
+import { CATEGORIES, categoryByKey, eur, workValue } from '../../core/costs/categories'
+import { db, type Aid, type CostCategory, type WorkPay } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { addDays } from '../../core/predictor/features'
 import { usePrefs } from '../../core/prefs/prefs'
@@ -70,17 +70,75 @@ function WhenPicker({ date, setDate }: { date: string; setDate: (d: string) => v
 
 const EVERY_LABEL = { no: 'Un cop', month: 'Cada mes', week: 'Cada setmana' } as const
 
+/** «Quant cobres?»: per hora o per dia, i quant dura la jornada. */
+function PayForm({ pay, onDone }: { pay?: WorkPay; onDone: () => void }) {
+  const [unit, setUnit] = useState<WorkPay['unit']>(pay?.unit ?? 'hour')
+  const [value, setValue] = useState(pay ? String(pay.rate).replace('.', ',') : '')
+  const [dayHours, setDayHours] = useState(workValue(pay).dayHours)
+  const n = parseAmount(value)
+  const step = 'grid size-12 place-items-center rounded-full bg-bg text-ink disabled:text-muted'
+  return (
+    <div className="grid gap-2">
+      <p className="text-title font-bold leading-snug text-ink">Quant cobres?</p>
+      <Seg<WorkPay['unit']>
+        label="Cobres per hora o per dia"
+        value={unit}
+        onChange={(u) => {
+          if (u !== unit) setValue('')
+          setUnit(u)
+        }}
+        options={[
+          { v: 'hour', label: 'Per hora' },
+          { v: 'day', label: 'Per dia' },
+        ]}
+      />
+      <div className="flex items-end justify-center gap-2" aria-live="polite">
+        <span className="num text-display text-ink">{value || '0'}</span>
+        <span className="num mb-1 text-title text-muted">{unit === 'hour' ? '€ l’hora' : '€ al dia'}</span>
+      </div>
+      <NumPad value={value} onChange={setValue} max={unit === 'hour' ? 999 : 9999} compact />
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-caption font-bold text-muted">La teva jornada</span>
+        <span className="flex items-center gap-3">
+          <button className={step} onClick={() => setDayHours((h) => h - 0.5)} disabled={dayHours <= 1} aria-label="Mitja hora menys">
+            <Minus size={22} strokeWidth={2.6} aria-hidden="true" />
+          </button>
+          <span className="num min-w-14 text-center text-title text-ink" aria-live="polite">
+            {dayHours.toLocaleString('ca')} h
+          </span>
+          <button className={step} onClick={() => setDayHours((h) => h + 0.5)} disabled={dayHours >= 16} aria-label="Mitja hora més">
+            <Plus size={22} strokeWidth={2.6} aria-hidden="true" />
+          </button>
+        </span>
+      </div>
+      <p className="text-micro text-muted">Es desa xifrat al mòbil i no es comparteix.</p>
+      <Primary disabled={n <= 0} onClick={() => saveWorkPay({ rate: n, unit, dayHours }).then(onDone)}>
+        Desa el sou
+      </Primary>
+      <button onClick={onDone} className="min-h-12 rounded-full font-bold text-muted">
+        Enrere
+      </button>
+    </div>
+  )
+}
+
 export function ExpenseForm({ onDone }: { onDone: () => void }) {
   const { careRate } = usePrefs()
   const [cat, setCat] = useState<CostCategory | null>(null)
   const [value, setValue] = useState('')
   const [every, setEvery] = useState<'no' | 'week' | 'month'>('no')
   const [date, setDate] = useState(localDay())
+  const [fullDay, setFullDay] = useState(false)
+  const [editPay, setEditPay] = useState(false)
+  const pay = useLiveQuery(() => db.workPay.get('me'))
   const info = cat ? categoryByKey[cat] : null
   const hours = !!info?.hours
-  const n = parseAmount(value)
-  const rate = cat === 'feina' ? WORK_RATE : careRate
-  const amount = hours ? n * rate : n
+  const work = workValue(pay)
+  const wholeDay = cat === 'feina' && fullDay
+  const n = wholeDay ? work.dayHours : parseAmount(value)
+  const rate = cat === 'feina' ? work.hour : careRate
+  const amount = wholeDay ? work.day : hours ? n * rate : n
+  if (editPay) return <PayForm pay={pay} onDone={() => setEditPay(false)} />
   return (
     <div>
       <div className="grid grid-cols-3 gap-2">
@@ -107,13 +165,44 @@ export function ExpenseForm({ onDone }: { onDone: () => void }) {
         })}
       </div>
 
+      {cat === 'feina' && (
+        <div className="mt-2 grid gap-2">
+          <Seg<'hores' | 'jornada'>
+            label="Quant has perdut"
+            value={fullDay ? 'jornada' : 'hores'}
+            onChange={(v) => setFullDay(v === 'jornada')}
+            options={[
+              { v: 'hores', label: 'Unes hores' },
+              { v: 'jornada', label: 'Tota la jornada' },
+            ]}
+          />
+          <button onClick={() => setEditPay(true)} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-inner bg-bg px-3 py-1 text-left text-caption font-bold text-ink">
+            <span>
+              {pay
+                ? `El teu sou: ${eur(pay.rate, pay.rate % 1 ? 2 : 0)} ${pay.unit === 'hour' ? 'l’hora' : 'al dia'}`
+                : `Posa quant cobres (ara, mitjana de ${eur(work.hour)} l’hora)`}
+            </span>
+            <Pencil size={22} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       <div className="my-2 flex items-end justify-center gap-2" aria-live="polite">
-        <span className="num text-display text-ink">{value || '0'}</span>
-        <span className="num mb-1 text-headline text-muted">{hours ? 'h' : '€'}</span>
-        {hours && n > 0 && <span className="num mb-1 ml-2 text-title text-primary">= {eur(amount)}</span>}
+        {wholeDay ? (
+          <>
+            <span className="num text-display text-ink">{eur(amount, amount % 1 ? 2 : 0)}</span>
+            <span className="num mb-1 text-title text-muted">{work.dayHours.toLocaleString('ca')} h</span>
+          </>
+        ) : (
+          <>
+            <span className="num text-display text-ink">{value || '0'}</span>
+            <span className="num mb-1 text-headline text-muted">{hours ? 'h' : '€'}</span>
+            {hours && n > 0 && <span className="num mb-1 ml-2 text-title text-primary">= {eur(amount, amount % 1 ? 2 : 0)}</span>}
+          </>
+        )}
       </div>
 
-      <NumPad value={value} onChange={setValue} decimals={!hours} max={hours ? 24 : 99999} compact />
+      {!wholeDay && <NumPad value={value} onChange={setValue} decimals={!hours} max={hours ? 24 : 99999} compact />}
 
       <div className="mt-2 flex items-center gap-2">
         <div className="min-w-0 flex-1">
@@ -140,6 +229,7 @@ export function ExpenseForm({ onDone }: { onDone: () => void }) {
             amount: Math.round(amount * 100) / 100,
             category: cat,
             ...(hours ? { hours: n } : {}),
+            ...(wholeDay ? { fullDay: true } : {}),
             ...(every !== 'no' && !hours ? { every } : {}),
             note: info?.label,
           })

@@ -22,9 +22,9 @@ export function NumPad({ value, onChange, decimals = true, max = 99999, compact 
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', decimals ? ',' : '', '0', 'del']
   return (
     <div className="grid grid-cols-3 gap-2" role="group" aria-label="Teclat numèric">
-      {keys.map((k, i) =>
+      {keys.map((k) =>
         k === '' ? (
-          <span key={i} />
+          <span key="gap" />
         ) : (
           <motion.button
             key={k}

@@ -320,7 +320,7 @@ export function CostsPage() {
                       <span className="flex items-center gap-1 text-micro text-muted">
                         {e.every && <Repeat size={16} strokeWidth={2.6} aria-label="Es repeteix" />}
                         {e.every === 'week' ? 'cada setmana' : e.every === 'month' ? 'cada mes' : shortDate(e.date)}
-                        {e.hours ? ` · ${e.hours} h` : ''}
+                        {e.fullDay ? ' · tota la jornada' : e.hours ? ` · ${e.hours.toLocaleString('ca')} h` : ''}
                       </span>
                     </span>
                     <span className="num text-ink">{eur(e.amount, e.amount % 1 ? 2 : 0)}</span>
