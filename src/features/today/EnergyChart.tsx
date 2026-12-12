@@ -3,10 +3,12 @@ import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useRedu
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { factorByKey } from '../../core/catalog'
 import type { WeatherHour } from '../../core/db'
-import { usePrefs } from '../../core/prefs/prefs'
+import { usePrefs, useTargetScale } from '../../core/prefs/prefs'
+import { useWidth } from '../../ui/useWidth'
 import { Sheet } from '../../ui/Sheet'
 import { bandEdges, bandOf, energyAt, marginAt, type HourEnergy } from '../../core/predictor'
 import { STATUS, type ShownFactor } from './forecast'
+import { chartPlacement, layoutRecords } from './chartPlacement'
 import { LAYERS, type LayerKey, type Layers } from './layers'
 import { useFitGroup } from '../../ui/kit'
 import { POP, TAP_ROUND } from '../../ui/motion'
@@ -23,6 +25,7 @@ const MIN_SPAN = 4
 const SAMPLES = 72
 /** Color de cada «Com estic» segons com estaves (com el número de dalt). */
 const REPORT_TONE = { good: 'bg-good-soft text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-danger-soft text-danger' } as const
+const REPORT_INK = { good: 'text-good', warn: 'text-warn', bad: 'text-danger' } as const
 /** Registres teus (episodis i «Com estic»): quadrats, com una nota. Els factors són rodons: així no es confonen. */
 const BALL = "absolute -ml-[22px] -mt-[22px] grid size-11 place-items-center rounded-[14px] border-[3px] border-surface shadow-ball after:absolute after:-inset-px after:content-['']"
 
@@ -114,6 +117,10 @@ export interface Mark {
   label: string
 }
 
+type ChartRecord = Mark & { energy?: number }
+
+const recordKey = (r: ChartRecord) => `${r.energy === undefined ? 'e' : 'r'}${r.id}`
+
 interface ChartProps {
   curve: HourEnergy[]
   hours: WeatherHour[]
@@ -159,10 +166,11 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   }
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const { reduceMotion } = usePrefs()
+  const targetScale = useTargetScale()
   const osReduce = useReducedMotion()
   const instant = reduceMotion || !!osReduce
   const [range, setRange] = useState<Range>(FULL)
-  const [listed, setListed] = useState<Mark[] | null>(null)
+  const [listed, setListed] = useState<ChartRecord[] | null>(null)
   const [gesture, setGesture] = useState(false)
   const [H0, H1] = useTween(range, gesture || instant)
   const span = H1 - H0
@@ -171,7 +179,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const inRange = (h: number) => h >= H0 && h <= H1
 
   // --- gestos ---
-  const box = useRef<HTMLDivElement>(null)
+  const [box, width] = useWidth<HTMLDivElement>(0)
   const pts = useRef(new Map<number, number>())
   const pinch = useRef<{ d0: number; r0: Range; mid: number } | null>(null)
   const pan = useRef<{ x0: number; r0: Range; moved: boolean; onButton: boolean } | null>(null)
@@ -284,7 +292,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [])
+  }, [box])
 
   // --- geometria ---
   const ey = (h: number) => BOT - energyAt(curve, h) * (BOT - TOP)
@@ -314,9 +322,10 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const tAll = halfHours.map((h) => interp(temps, h))
   const tlo = Math.min(...tAll)
   const thi = Math.max(...tAll)
-  const ty = (h: number) => BOT - 18 - ((interp(temps, h) - tlo) / Math.max(1, thi - tlo)) * (BOT - 18 - (TOP + 12))
-  const hsAll = Array.from({ length: SAMPLES + 1 }, (_, i) => H0 + (span * i) / SAMPLES)
-  const tempLine = temps.length ? toPath(hsAll.map((h) => [hx(h), ty(h)])) : ''
+  let tempTop = TOP + 12
+  const ty = (h: number) => BOT - 18 - ((interp(temps, h) - tlo) / Math.max(1, thi - tlo)) * (BOT - 18 - tempTop)
+  const sampleTemp = () => all.map((h): [number, number] => [hx(h), ty(h)])
+  let tempPoints = sampleTemp()
   const ints = Array.from({ length: Math.floor(H1) - Math.ceil(H0) + 1 }, (_, i) => Math.ceil(H0) + i)
   const hMax = ints.reduce((a, b) => (interp(temps, b) > interp(temps, a) ? b : a), ints[0])
   const hMin = ints.reduce((a, b) => (interp(temps, b) <= interp(temps, a) ? b : a), ints[0])
@@ -365,16 +374,80 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
 
   // Episodis que coincideixen al gràfic (les boles es trepitjarien): van al mateix grup. En ampliar se separen.
-  const groups = [...episodes]
+  let groups = [...episodes]
     .filter((e) => inRange(e.hour))
     .sort((a, b) => a.hour - b.hour)
-    .reduce<{ x: number; items: Mark[] }[]>((acc, e) => {
+    .reduce<{ x: number; items: ChartRecord[] }[]>((acc, e) => {
       const x = clamp(hx(e.hour), 22, W - 22)
       const prev = acc.at(-1)
       if (prev && x - prev.x < 44) prev.items.push(e)
       else acc.push({ x, items: [e] })
       return acc
     }, [])
+  const extrema = [...new Set([hMax, hMin])]
+  const visibleReports = reports.filter((r) => inRange(r.hour))
+  const factorY = (x: number) => {
+    const cy = ey(xToHour(x))
+    return cy - 30 < TOP + 6 ? Math.min(BOT - 22, cy + 32) : cy - 30
+  }
+  const styles = new Map<string, { left: string; top: string; translate: string; margin: number }>()
+  const strictRecords = layers.temp && temps.length > 0
+  if (strictRecords && width > 0) {
+    const unit = W / width
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) * unit
+    const spacing = rem * 0.25 * targetScale
+    const micro = 0.8125 * rem
+    const obstacles = () => {
+      const occupied = extrema.map((h) => {
+        const x = clamp(hx(h), 20, W - 20)
+        const half = (String(Math.round(interp(temps, h))).length + 1) * micro / 2 + 3 * unit
+        const bottom = ty(h) - 4
+        return { left: x - half, right: x + half, top: bottom - micro * 1.25, bottom }
+      })
+      if (showNow) {
+        const y = ey(now!.hour)
+        const r = 9.5 // Radi del punt d'ara, inclosa la vora.
+        occupied.push({ left: nowX - r, right: nowX + r, top: y - r, bottom: y + r })
+      }
+      return occupied
+    }
+    // Reservem tota la franja de la pastilla perquè res no salti en resseguir les hores.
+    const top = micro * 1.25 + spacing * 2.5 + 2
+    const radius = 5.5 * spacing + 0.25 * unit
+    const styleAt = (x: number, y: number) => ({ left: pct(x, W), top: pct(y, H), translate: '-50% -50%', margin: 0 })
+    let occupied = obstacles()
+    if (layers.records) {
+      const records: ChartRecord[] = [
+        ...episodes.filter(e => inRange(e.hour)),
+        ...visibleReports.map(r => ({ ...r, icon: CircleCheck, label: `Com estic · ${Math.round(r.energy * 100)}` })),
+      ]
+      const anchors = records.map(record => ({ record, x: hx(record.hour), y: record.energy === undefined ? BOT - 24 : yOf(record.energy) }))
+      const arrange = () => layoutRecords(anchors, W, top, radius, tempPoints, occupied)
+      let layout = arrange()
+      if (!layout) {
+        // En ampliar una màxima plana pot no cabre ni un sol quadrat. Reservem
+        // espai dins de la mateixa escala gràfica, també per a les etiquetes.
+        tempTop = Math.min(BOT - 19, top + 2 * radius + micro * 1.25 + 8)
+        tempPoints = sampleTemp()
+        occupied = obstacles()
+        layout = arrange()
+      }
+      groups = (layout?.placed ?? []).map(({ items, x, y }) => {
+        styles.set(recordKey(items[0].record), styleAt(x, y))
+        return { x, items: items.map(item => item.record) }
+      })
+      if (layout) occupied = layout.occupied
+    }
+    if (layers.icons) {
+      const place = chartPlacement(W, top, BOT, tempPoints, occupied)
+      for (const { f } of markers) {
+        const { x, y } = place(hx(f.hour), factorY(hx(f.hour)), 6 * spacing + 0.25 * unit)
+        styles.set(f.key, styleAt(x, y))
+      }
+    }
+  }
+  const tempLine = temps.length ? toPath(tempPoints) : ''
+  const openRecord = (record: ChartRecord) => record.energy === undefined ? onEpisode?.(record.id) : onReport?.(record.id)
   const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
   return (
@@ -441,7 +514,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         <AnimatePresence>
           {layers.temp &&
             temps.length > 0 &&
-            [...new Set([hMax, hMin])].map((h) => (
+            extrema.map((h) => (
               <motion.span key={`t${h}`} {...(instant ? {} : fade)} className="num pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-inner bg-surface/85 px-[3px] text-micro text-weather" style={{ left: pct(clamp(hx(h), 20, W - 20), W), top: pct(ty(h) - 4, H) }}>
                 {Math.round(interp(temps, h))}°
               </motion.span>
@@ -469,9 +542,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         )}
 
         {/* El que has dit («Com estic»): la mateixa icona que al menú +, sobre la corba i amb el color del teu estat. */}
-        {layers.records &&
-          reports
-            .filter((r) => inRange(r.hour))
+        {layers.records && !strictRecords &&
+          visibleReports
             .map((r) => (
               <motion.button key={`r${r.id}`} {...ball} onClick={() => onReport?.(r.id)} aria-label={`Com estaves a les ${hhmm(r.hour)}: ${Math.round(r.energy * 100)}. Obre`} className={`${BALL} ${REPORT_TONE[bandOf(r.energy * 100)]}`} style={{ left: pct(hx(r.hour), W), top: pct(yOf(r.energy), H) }}>
                 <CircleCheck size={20} strokeWidth={2.4} aria-hidden="true" />
@@ -482,8 +554,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           markers.map(({ f, i, x }) => {
             const c = STATUS[f.status]
             const Icon = factorByKey[f.key].icon
-            const cy = ey(xToHour(x))
-            const y = cy - 30 < TOP + 6 ? Math.min(BOT - 22, cy + 32) : cy - 30
             return (
               <motion.button
                 key={f.key}
@@ -494,31 +564,39 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
                 transition={{ ...POP, delay: 0.25 }}
                 whileTap={TAP_ROUND}
                 className="absolute -ml-[24px] -mt-[24px] grid size-12 place-items-center rounded-full border-[3px] border-surface shadow-ball"
-                style={{ background: c.bg, color: c.fg, left: pct(x, W), top: pct(y, H) }}
+                style={{ background: c.bg, color: c.fg, left: pct(x, W), top: pct(factorY(x), H), ...styles.get(f.key) }}
               >
                 <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
               </motion.button>
             )
           })}
 
-        {layers.records &&
+        {layers.records && (!strictRecords || width > 0) &&
           groups.map((g) => {
-            // Un o dos episodis: una bola per cadascun, apilades. Més de dos: la primera i una bola «+N».
-            const many = g.items.length > 2
-            const shown = many ? g.items.slice(0, 1) : g.items
-            const at = (level: number) => ({ left: pct(g.x, W), top: pct(BOT - 24 - level * 47, H) })
+            const first = g.items[0]
+            // Amb la temperatura: una sola bola per grup amb el «+N» a la cantonada (ocupa la meitat i la línia no es toca).
+            // Sense: un o dos episodis apilats; més de dos, la primera i una bola «+N».
+            const counted = strictRecords && g.items.length > 1
+            const many = !strictRecords && g.items.length > 2
+            const shown = strictRecords || many ? g.items.slice(0, 1) : g.items
+            const at = (level: number) => styles.get(recordKey(first)) ?? ({ left: pct(g.x, W), top: pct(BOT - 24 - level * 47, H) })
             return (
-              <Fragment key={`g${g.items[0].id}`}>
+              <Fragment key={recordKey(first)}>
                 {shown.map((e, level) => {
                   const Icon = e.icon
                   return (
-                    <motion.button key={`e${e.id}`} {...ball} onClick={() => onEpisode?.(e.id)} aria-label={`${e.label}, a les ${hhmm(e.hour)}. Obre`} className={`${BALL} bg-danger-soft text-danger`} style={at(level)}>
+                    <motion.button key={recordKey(e)} {...ball} onClick={() => (counted ? setListed(g.items) : openRecord(e))} aria-label={counted ? `${g.items.length} registres a partir de les ${hhmm(e.hour)}. Obre la llista` : `${e.label}, a les ${hhmm(e.hour)}. Obre`} className={`${BALL} ${e.energy === undefined ? 'bg-danger-soft text-danger' : REPORT_TONE[bandOf(e.energy * 100)]}`} style={at(level)}>
                       <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
+                      {counted && (
+                        <span aria-hidden="true" className="num absolute -right-2 -top-2 rounded-full border-2 border-surface bg-danger px-1 text-micro font-bold text-white">
+                          +{g.items.length - 1}
+                        </span>
+                      )}
                     </motion.button>
                   )
                 })}
                 {many && (
-                  <motion.button {...ball} onClick={() => setListed(g.items)} aria-label={`${g.items.length - 1} episodis més a les ${hhmm(g.items[0].hour)}. Obre la llista`} className={`${BALL} num bg-danger text-caption font-bold text-white`} style={at(1)}>
+                  <motion.button {...ball} onClick={() => setListed(g.items)} aria-label={`${g.items.length - 1} episodis més a les ${hhmm(first.hour)}. Obre la llista`} className={`${BALL} num bg-danger text-caption font-bold text-white`} style={at(1)}>
                     +{g.items.length - 1}
                   </motion.button>
                 )}
@@ -563,20 +641,20 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         </AnimatePresence>
       </div>
 
-      <Sheet open={!!listed} title="Episodis" onClose={() => setListed(null)}>
+      <Sheet open={!!listed} title={listed?.some(r => r.energy !== undefined) ? 'Registres' : 'Episodis'} onClose={() => setListed(null)}>
         <div className="grid gap-2">
           {listed?.map((e) => {
             const Icon = e.icon
             return (
               <button
-                key={e.id}
+                key={recordKey(e)}
                 onClick={() => {
                   setListed(null)
-                  onEpisode?.(e.id)
+                  openRecord(e)
                 }}
                 className="flex min-h-14 items-center gap-3 rounded-card bg-bg px-4 text-left font-bold text-ink"
               >
-                <Icon size={22} strokeWidth={2.4} className="shrink-0 text-danger" aria-hidden="true" />
+                <Icon size={22} strokeWidth={2.4} className={`shrink-0 ${e.energy === undefined ? 'text-danger' : REPORT_INK[bandOf(e.energy * 100)]}`} aria-hidden="true" />
                 <span className="flex-1">{e.label}</span>
                 <span className="num text-caption text-muted">{hhmm(e.hour)}</span>
               </button>
