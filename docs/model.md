@@ -61,3 +61,25 @@ Un estudi amb dades de rellotge (85 persones amb EM i 255 controls, 12.317 dies)
 4. **Pesos inicials segons l'evidència**: alta, pes inicial gran; baixa, pes petit i que el decideixin les dades de la persona.
 5. **Pregunta inicial**: "La calor o el fred t'afecten?" (calor / fred / tots dos / no ho sé). Ajusta els pesos inicials amb les proporcions 58/29/13.
 6. **Confirmació al vespre**: "Com ha anat el dia?" (un toc). Dona etiquetes al model, fa que la gent continuï registrant (gamificació) i permet mesurar quantes vegades encerta.
+
+## Com està fet ara (12/12) i com canviar-lo
+
+Tot el model viu a `src/core/predictor/` i la UI només hi entra per **`src/core/predictor/index.ts`**. Es pot treballar el model en paral·lel sense tocar cap pantalla.
+
+| Fitxer | Què fa |
+|---|---|
+| `types.ts` | Llista de variables (`FEATURES`) i contracte `Predictor`. |
+| `features.ts` | Calcula les variables d'un dia a partir de meteo, rellotge i registres. |
+| `population-weights.json` | Pesos poblacionals, mitjanes i desviacions (pesos oberts). |
+| `prior.ts` | Ajusta els pesos inicials segons «Què et va pitjor?» (calor / fred / tots dos). |
+| `logistic.ts` | Regressió logística personalitzada (L2 cap als pesos poblacionals). |
+| `energy.ts` | Del risc del dia a la corba d'energia per hores, el benestar sobre 100 i els punts de cada factor. |
+| `index.ts` | Entrada única: `createModel(sensitivity)` i la resta d'utilitats. |
+
+**Variables actuals**: calor (`tempMax`), fred (`coldMin` = graus per sota de 12 °C a la mínima), primers freds (`firstCold` = baixada respecte la mitjana de les 2 setmanes anteriors), canvi brusc (`tempDelta24h`), hores de llum (`daylight`, calculades amb la latitud), humitat, baixada de pressió, son, estrès, activitat, fatiga dels 3 dies anteriors, dies des del brot i pols en repòs.
+
+**Canviar el model** (p. ex. un ONNX entrenat amb el dataset de l'organització): implementeu `Predictor` de `types.ts` i torneu-lo a `createModel` d'`index.ts`. Si canvieu variables, actualitzeu `FEATURES`, `labels.ts`, `population-weights.json` i el mapa de textos de `src/features/today/forecast.ts` (`explainFactor`).
+
+**Comprovar-lo**: `npm run check-model` genera els tres perfils demo (Marta: calor; Jordi: fred, primers freds i canvis bruscos; Núria: ELA, cansament acumulat) i mostra els pesos poblacionals → personals al costat dels reals. Resultat del 12/12: Marta calor 1,31 (real 1,1), son −0,59 (−0,7); Jordi fred 1,03 (0,8), primers freds 0,89 (0,7), canvi brusc 0,57 (0,6); Núria fatiga acumulada 0,99 (0,9).
+
+**Benestar sobre 100** (`energy.ts`): `0,2 + 0,68 · (1 − risc)` + ritme del dia (millor al matí, baixada cap a les 16 h) − calor per sobre de 27 °C. Punts d'un factor = −impacte × risc·(1−risc) × 100.
