@@ -1,7 +1,8 @@
-import { db, clearAll, type Aid, type Checkin, type Episode, type Expense, type WeatherHour, type WearableDay } from '../db'
+import { db, clearAll, type Aid, type Checkin, type DiaryEntry, type Episode, type Expense, type WeatherHour, type WearableDay } from '../db'
 import { addDays, buildSources, featuresFor, isoDay } from '../predictor/features'
 import type { FeatureKey } from '../predictor/types'
 import populationWeights from '../predictor/population-weights.json'
+import { PROFILES, type DemoProfile } from './profiles'
 
 /** PRNG determinista perquè la demo sigui reproduïble. */
 function mulberry32(seed: number) {
@@ -15,39 +16,51 @@ function mulberry32(seed: number) {
 }
 
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x))
+const HOURLY = 'temperature_2m,relative_humidity_2m,surface_pressure'
 
-/**
- * Pacient sintètic: la "veritat" d'aquesta persona és més sensible a la calor i al son
- * que la mitjana poblacional, perquè la demo mostri com el model aprèn patrons individuals.
- */
-const PERSON_WEIGHTS: Record<FeatureKey, number> = {
-  ...(populationWeights.weights as Record<FeatureKey, number>),
-  tempMax: 1.1,
-  sleepHours: -0.7,
-  stress: 0.35,
+async function openMeteo(url: string, params: Record<string, string>): Promise<WeatherHour[]> {
+  const u = new URL(url)
+  u.search = new URLSearchParams({ ...params, hourly: HOURLY, timezone: 'auto' }).toString()
+  const res = await fetch(u)
+  if (!res.ok) throw new Error(`Open-Meteo ${res.status}`)
+  const j = await res.json()
+  return j.hourly.time
+    .map((t: string, i: number) => ({
+      hour: t,
+      temp: j.hourly.temperature_2m[i],
+      humidity: j.hourly.relative_humidity_2m[i],
+      pressure: j.hourly.surface_pressure[i],
+    }))
+    .filter((h: WeatherHour) => h.temp !== null && h.pressure !== null)
 }
 
-const SYMPTOMS = ['fatiga', 'formigueig', 'visió borrosa', 'equilibri', 'dolor', 'boira mental']
+/** Meteo real de l'últim any (arxiu d'Open-Meteo) + els últims dies i la previsió. */
+export async function realWeather(lat: number, lon: number, from: string, to: string): Promise<WeatherHour[]> {
+  const coords = { latitude: String(lat), longitude: String(lon) }
+  const [archive, recent] = await Promise.all([
+    openMeteo('https://archive-api.open-meteo.com/v1/archive', { ...coords, start_date: from, end_date: addDays(to, -6) }),
+    openMeteo('https://api.open-meteo.com/v1/forecast', { ...coords, past_days: '10', forecast_days: '8' }),
+  ])
+  const byHour = new Map(archive.map((h) => [h.hour, h]))
+  for (const h of recent) byHour.set(h.hour, h)
+  return [...byHour.values()].sort((a, b) => a.hour.localeCompare(b.hour))
+}
 
-export async function generateDemoPatient({ days = 365, seed = 42 } = {}) {
-  const rnd = mulberry32(seed)
-  const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd())
-  const today = isoDay(new Date())
-  const start = addDays(today, -days)
-
-  // Meteo horària tipus Barcelona (estacionalitat + onades de calor + fronts)
-  const weather: WeatherHour[] = []
+/** Meteo inventada (si no hi ha connexió): estacionalitat + onades de calor + fronts. */
+function fakeWeather(start: string, days: number, lat: number, rnd: () => number, gauss: () => number): WeatherHour[] {
+  const out: WeatherHour[] = []
   let pressure = 1015
   let anomaly = 0
-  for (let d = 0; d <= days + 2; d++) {
+  const base = 16.5 - (lat - 41.4) * 3
+  for (let d = 0; d <= days + 8; d++) {
     const day = addDays(start, d)
     const doy = (Date.parse(day) - Date.parse(day.slice(0, 4) + '-01-01')) / 86_400_000
-    const seasonal = 16.5 + 7.5 * Math.sin(((doy - 110) / 365) * 2 * Math.PI)
+    const seasonal = base + 7.5 * Math.sin(((doy - 110) / 365) * 2 * Math.PI)
     anomaly = 0.8 * anomaly + gauss() * 1.6
-    if (rnd() < 0.03) anomaly += 5 // onada de calor
+    if (rnd() < 0.03) anomaly += 5
     pressure = clamp(pressure + gauss() * 3 - (pressure - 1015) * 0.15, 990, 1035)
     for (let h = 0; h < 24; h++) {
-      weather.push({
+      out.push({
         hour: `${day}T${String(h).padStart(2, '0')}:00`,
         temp: +(seasonal + anomaly + 4 * Math.sin(((h - 9) / 24) * 2 * Math.PI)).toFixed(1),
         humidity: Math.round(clamp(68 - 10 * Math.sin(((h - 9) / 24) * 2 * Math.PI) + gauss() * 6, 30, 98)),
@@ -55,37 +68,68 @@ export async function generateDemoPatient({ days = 365, seed = 42 } = {}) {
       })
     }
   }
+  return out
+}
 
-  // Brots (relapses) i rellotge
-  const relapseStarts = [Math.floor(days * 0.18), Math.floor(days * 0.62)].map((d) => addDays(start, d))
-  const episodes: Episode[] = relapseStarts.map((s, i) => ({
-    start: s,
-    end: addDays(s, 9 + i * 4),
-    type: 'brot',
-    intensity: 4,
-    note: i === 0 ? 'Neuritis òptica, ull esquerre' : 'Debilitat a la cama dreta',
-  }))
-  const inRelapse = (day: string) => episodes.some((e) => e.start <= day && (e.end ?? e.start) >= day)
+export interface DemoOptions {
+  days?: number
+  seed?: number
+  /** Fes servir la meteo real de la ciutat (necessita connexió). */
+  real?: boolean
+  careRate?: number
+}
 
+/** Genera un any de dades d'un perfil demo i el desa a la base de dades (substitueix el que hi hagi). */
+export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 365, seed = 42, real = true, careRate = 15 }: DemoOptions = {}) {
+  const rnd = mulberry32(seed + profile.id.length * 101)
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd())
+  const today = isoDay(new Date())
+  const start = addDays(today, -days)
+  const { lat, lon } = profile.city
+
+  let weather: WeatherHour[] = []
+  let weatherSource: 'real' | 'simulada' = 'simulada'
+  if (real) {
+    try {
+      weather = await realWeather(lat, lon, start, today)
+      weatherSource = 'real'
+    } catch {
+      weather = []
+    }
+  }
+  if (weather.length < days * 20) weather = fakeWeather(start, days, lat, rnd, gauss)
+
+  // Brots (només EM): repartits per l'any
+  const episodes: Episode[] = []
+  for (let i = 0; i < profile.relapses; i++) {
+    const s = addDays(start, Math.floor(days * (0.2 + i * 0.42)))
+    episodes.push({ start: s, end: addDays(s, 9 + i * 4), type: 'brot', intensity: 4, note: i === 0 ? 'Neuritis òptica, ull esquerre' : 'Debilitat a la cama dreta' })
+  }
+  const inRelapse = (day: string) => episodes.some((e) => e.type === 'brot' && e.start <= day && (e.end ?? e.start) >= day)
+
+  // Rellotge: son, passos i pols. A l'ELA, menys passos i més pols amb el temps.
   const wearable: WearableDay[] = []
-  const checkins: Checkin[] = []
+  const ela = profile.condition === 'ELA'
   for (let d = 0; d <= days; d++) {
     const day = addDays(start, d)
-    const sleepMin = Math.round(clamp(420 + gauss() * 70, 240, 600))
+    const progress = d / days
     wearable.push({
       date: day,
-      restingHr: Math.round(64 + gauss() * 3 + (inRelapse(day) ? 6 : 0)),
+      restingHr: Math.round(64 + gauss() * 3 + (inRelapse(day) ? 6 : 0) + (ela ? progress * 6 : 0)),
       hrv: Math.round(clamp(45 + gauss() * 10 - (inRelapse(day) ? 12 : 0), 15, 90)),
-      steps: Math.round(clamp(6500 + gauss() * 2500 - (inRelapse(day) ? 3500 : 0), 300, 18000)),
-      sleepMin,
+      steps: Math.round(clamp((ela ? 3500 - progress * 2200 : 6500) + gauss() * (ela ? 700 : 2500) - (inRelapse(day) ? 3500 : 0), 150, 18000)),
+      sleepMin: Math.round(clamp(420 + gauss() * 70, 240, 600)),
     })
   }
 
-  const sources = buildSources([], weather, wearable, episodes)
-  const pw = populationWeights as { bias: number; mean: Record<FeatureKey, number>; std: Record<FeatureKey, number> }
+  const truth: Record<FeatureKey, number> = { ...(populationWeights.weights as Record<FeatureKey, number>), ...profile.truth }
+  const sources = buildSources([], weather, wearable, episodes, profile.city)
+  const pw = populationWeights as { mean: Record<FeatureKey, number>; std: Record<FeatureKey, number> }
+  const checkins: Checkin[] = []
+  const badDays: string[] = []
   for (let d = 0; d <= days; d++) {
     const day = addDays(start, d)
-    if (rnd() < 0.08 && day !== today) continue // dies sense registre, com a la vida real
+    if (rnd() < 0.07 && day !== today) continue // dies sense registre, com a la vida real
     const wear = wearable[d]
     const base: Checkin = {
       date: day,
@@ -97,45 +141,53 @@ export async function generateDemoPatient({ days = 365, seed = 42 } = {}) {
       symptoms: [],
     }
     sources.checkins.set(day, base)
-    const f = featuresFor(day, sources)
-    let logit = pw.bias
-    for (const k of Object.keys(PERSON_WEIGHTS) as FeatureKey[]) {
-      logit += PERSON_WEIGHTS[k] * ((f[k] - pw.mean[k]) / pw.std[k])
+    if (day === today) {
+      checkins.push({ ...base, fatigue: 4, mood: 6 })
+      continue
     }
+    const f = featuresFor(day, sources)
+    let logit = profile.bias
+    for (const k of Object.keys(truth) as FeatureKey[]) logit += truth[k] * ((f[k] - pw.mean[k]) / pw.std[k])
     if (inRelapse(day)) logit += 2.5
     const bad = rnd() < 1 / (1 + Math.exp(-logit))
     base.fatigue = Math.round(bad ? clamp(8 + gauss() * 0.8, 7, 10) : clamp(3.5 + gauss() * 1.3, 0, 6))
     base.mood = Math.round(clamp(7 - base.fatigue * 0.5 + gauss(), 0, 10))
-    base.symptoms = bad ? SYMPTOMS.filter(() => rnd() < 0.3).slice(0, 3) : []
-    if (bad && !base.symptoms.length) base.symptoms = ['fatiga']
+    base.symptoms = bad ? profile.symptoms.filter(() => rnd() < 0.35).slice(0, 2) : []
+    if (bad && !base.symptoms.length) base.symptoms = [profile.symptoms[0]]
     checkins.push(base)
-    if (bad && !inRelapse(day) && rnd() < 0.35) {
+    if (bad) badDays.push(day)
+    if (bad && !inRelapse(day) && rnd() < 0.4) {
+      const h = 9 + Math.floor(rnd() * 9)
+      const dur = 2 + Math.floor(rnd() * 8)
       episodes.push({
-        start: `${day}T${String(9 + Math.floor(rnd() * 10)).padStart(2, '0')}:00`,
+        start: `${day}T${String(h).padStart(2, '0')}:00`,
+        end: `${day}T${String(Math.min(23, h + dur)).padStart(2, '0')}:00`,
         type: base.symptoms[0],
         intensity: 2 + Math.floor(rnd() * 2),
       })
     }
   }
 
-  // Cost ocult: despeses i ajuts
-  const expenses: Expense[] = []
-  for (let d = 0; d <= days; d++) {
-    const day = addDays(start, d)
-    const date = new Date(day)
-    if (date.getUTCDate() === 3) expenses.push({ date: day, amount: 48.5, category: 'medicacio', note: 'Copagament medicació' })
-    if (date.getUTCDay() === 2) expenses.push({ date: day, amount: 40, category: 'terapia', note: 'Fisioteràpia' })
-    if (date.getUTCDay() === 4 && rnd() < 0.5) expenses.push({ date: day, amount: 22, category: 'transport', note: 'Taxi a l\'hospital' })
-    if (inRelapse(day) && rnd() < 0.5) expenses.push({ date: day, amount: 60, category: 'cures', note: 'Hores de cuidadora' })
-  }
-  expenses.push({ date: addDays(start, 40), amount: 1250, category: 'adaptacions', note: 'Adaptació del bany' })
-  expenses.push({ date: addDays(start, 95), amount: 340, category: 'adaptacions', note: 'Bastó i ortesi' })
+  // Anotacions del diari d'avui (perquè el Diari no surti buit)
+  const nowH = new Date().getHours()
+  const entries: DiaryEntry[] = [{ date: today, at: `${today}T08:05`, kind: 'sleep', value: checkins.at(-1)!.sleepHours, extra: 'normal' }]
+  if (nowH >= 11) entries.push({ date: today, at: `${today}T11:20`, kind: 'fatigue', value: 3, extra: 'moment' })
+  if (nowH >= 13) entries.push({ date: today, at: `${today}T13:00`, kind: 'activity', value: 2, minutes: 30, extra: 'caminar' })
 
-  const aids: Aid[] = [
-    { name: 'Reconeixement del grau de discapacitat', appliedAt: addDays(start, 10), resolvedAt: addDays(start, 150), amount: 0, status: 'concedit' },
-    { name: "Ajut per a l'adaptació de l'habitatge", appliedAt: addDays(start, 45), amount: 900, status: 'pendent' },
-    { name: 'Prestació per dependència', appliedAt: addDays(start, 70), amount: 2400, status: 'pendent' },
-  ]
+  // Cost ocult
+  const expenses: Expense[] = []
+  for (const r of profile.recurring) expenses.push({ date: addDays(today, -r.startDaysAgo), amount: r.amount, category: r.category, every: r.every, note: r.note })
+  for (const o of profile.once) expenses.push({ date: addDays(today, -o.daysAgo), amount: o.amount, category: o.category, note: o.note })
+  for (const day of badDays) {
+    if (rnd() < 0.6) expenses.push({ date: day, amount: profile.careHoursBadDay * careRate, hours: profile.careHoursBadDay, category: 'cures', note: 'Cura familiar' })
+    if (rnd() < 0.15 && profile.condition === 'EM') expenses.push({ date: day, amount: 4 * 16, hours: 4, category: 'feina', note: 'Hores de feina perdudes' })
+  }
+  const aids: Aid[] = profile.aids.map(({ appliedDaysAgo, resolvedDaysAgo, payInDays, ...a }) => ({
+    ...a,
+    appliedAt: appliedDaysAgo !== undefined ? addDays(today, -appliedDaysAgo) : undefined,
+    resolvedAt: resolvedDaysAgo !== undefined ? addDays(today, -resolvedDaysAgo) : undefined,
+    payAt: payInDays !== undefined ? addDays(today, payInDays) : resolvedDaysAgo !== undefined ? addDays(today, -resolvedDaysAgo + 30) : undefined,
+  }))
 
   await clearAll()
   await db.transaction('rw', db.tables, async () => {
@@ -143,8 +195,12 @@ export async function generateDemoPatient({ days = 365, seed = 42 } = {}) {
     await db.wearable.bulkPut(wearable)
     await db.checkins.bulkPut(checkins)
     await db.episodes.bulkAdd(episodes)
+    await db.entries.bulkAdd(entries)
     await db.expenses.bulkAdd(expenses)
     await db.aids.bulkAdd(aids)
   })
-  return { days, checkins: checkins.length, episodes: episodes.length }
+  return { profile: profile.id, days, checkins: checkins.length, episodes: episodes.length, weather: weatherSource }
 }
+
+/** Compatibilitat: el pacient demo de sempre (Marta) amb meteo simulada. */
+export const generateDemoPatient = (o: DemoOptions = {}) => generateDemo(PROFILES[0], { real: false, ...o })

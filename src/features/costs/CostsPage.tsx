@@ -1,30 +1,348 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { ChevronRight, CircleCheck, CircleX, FileClock, Hourglass, Plus, Repeat, Scale, Trash2, Users } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
+import { useQuick } from '../../app/QuickContext'
+import { deleteExpense, stopExpense } from '../../core/costs/actions'
+import { AID_CATALOG, aidInfo } from '../../core/costs/aidCatalog'
+import { categoryByKey, eur } from '../../core/costs/categories'
+import { community, percentile, savedContribution } from '../../core/costs/community'
+import { hiddenCost, todayIso, type AidWait } from '../../core/costs/hiddenCost'
 import { db } from '../../core/db'
-import { hiddenCost } from '../../core/costs/hiddenCost'
+import { usePrefs } from '../../core/prefs/prefs'
+import { Piggy } from './Piggy'
+import { ContributeSheet } from './Contribute'
 
-const eur = (n: number) => n.toLocaleString('ca', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+const card = 'rounded-[24px] bg-surface p-4 shadow-soft'
+const shortDate = (d: string) => new Date(d + 'T12:00').toLocaleDateString('ca', { day: 'numeric', month: 'short' })
+
+/** Línia del temps d'un ajut: de la sol·licitud a avui, amb les marques de 60, 180 i 261 dies. */
+function WaitTrack({ w }: { w: AidWait }) {
+  const marks = [
+    ...(w.legalDays ? [{ d: 60, label: 'Pla Cura', soft: true }] : []),
+    ...(w.legalDays ? [{ d: w.legalDays, label: 'Llei' }] : []),
+    ...(w.realDays ? [{ d: w.realDays, label: 'Mitjana' }] : []),
+  ]
+  const max = Math.max(w.days, ...marks.map((m) => m.d)) * 1.08 || 1
+  const over = w.legalDays && w.days > w.legalDays
+  const color = !w.pending ? 'var(--color-good)' : over ? 'var(--color-danger)' : 'var(--color-warn-ring)'
+  return (
+    <div className="relative mt-3 h-10" aria-hidden="true">
+      <div className="absolute inset-x-0 top-3 h-3 rounded-full bg-track" />
+      <motion.div className="absolute left-0 top-3 h-3 rounded-full" style={{ background: color }} initial={{ width: 0 }} animate={{ width: `${(w.days / max) * 100}%` }} transition={{ duration: 0.8, ease: 'easeOut' }} />
+      {marks.map((m) => (
+        <div key={m.label} className="absolute top-0 flex -translate-x-1/2 flex-col items-center" style={{ left: `${(m.d / max) * 100}%` }}>
+          <span className={`h-[18px] w-[3px] rounded-full ${m.soft ? 'bg-muted/50' : 'bg-ink'}`} />
+          <span className="num mt-0.5 whitespace-nowrap text-[12px] text-muted">
+            {m.d}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function AidRow({ w, onOpen }: { w: AidWait; onOpen: () => void }) {
+  const info = aidInfo(w.aid.kind)
+  const Icon = info?.icon ?? FileClock
+  const over = w.legalDays && w.days > w.legalDays
+  return (
+    <button onClick={onOpen} className={`${card} w-full text-left`}>
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-bg text-primary">
+          <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-bold text-ink">{info?.short ?? w.name}</span>
+          <span className="flex items-center gap-1 text-[14px] font-semibold text-muted">
+            {w.pending ? <Hourglass size={14} strokeWidth={2.6} aria-hidden="true" /> : w.aid.status === 'denegat' ? <CircleX size={14} strokeWidth={2.6} aria-hidden="true" /> : <CircleCheck size={14} strokeWidth={2.6} aria-hidden="true" />}
+            {w.pending ? 'Esperant' : w.aid.status === 'denegat' ? 'Denegat' : 'Concedit'}
+            {w.advanced > 0 && <span className="num ml-1 text-ink">· {eur(w.advanced)}</span>}
+          </span>
+        </span>
+        <span className="text-right">
+          <span className={`num block text-2xl leading-none ${over ? 'text-danger' : 'text-ink'}`}>{w.days}</span>
+          <span className="text-[13px] font-semibold text-muted">dies</span>
+        </span>
+      </div>
+      {w.pending && w.legalDays && <WaitTrack w={w} />}
+    </button>
+  )
+}
+
+/** «Tu i la resta»: on caus dins de la comunitat (histograma d'esperes). */
+function YouAndOthers({ myWait, myAdvanced, onContribute, contributed }: { myWait: number; myAdvanced: number; onContribute: () => void; contributed: boolean }) {
+  const people = community()
+  const waits = people.map((p) => p.waitDays)
+  const bins = 18
+  const maxD = 540
+  const counts = Array.from({ length: bins }, (_, i) => waits.filter((d) => d >= (i * maxD) / bins && d < ((i + 1) * maxD) / bins).length)
+  const top = Math.max(...counts)
+  const pWait = percentile(waits, myWait)
+  const pAdv = percentile(people.map((p) => p.advanced), myAdvanced)
+  const x = (d: number) => `${(Math.min(d, maxD) / maxD) * 100}%`
+  return (
+    <section className={card} aria-labelledby="you-others">
+      <div className="flex items-center justify-between">
+        <h2 id="you-others" className="flex items-center gap-2 text-lg">
+          <Users size={20} strokeWidth={2.4} aria-hidden="true" />
+          Tu i la resta
+        </h2>
+        <Link to="/panell" className="flex min-h-11 items-center gap-1 text-[15px] font-bold text-primary">
+          Panell
+          <ChevronRight size={18} strokeWidth={2.6} aria-hidden="true" />
+        </Link>
+      </div>
+      <div className="relative mt-3 h-24" role="img" aria-label={`Esperes més que el ${pWait} % de les persones`}>
+        <div className="absolute inset-x-0 bottom-5 flex h-[72px] items-end gap-[2px]">
+          {counts.map((c, i) => (
+            <motion.div key={i} className="flex-1 rounded-t-[3px] bg-track" initial={{ height: 0 }} animate={{ height: `${(c / top) * 100}%` }} transition={{ delay: i * 0.02 }} />
+          ))}
+        </div>
+        <div className="absolute bottom-5 top-1 w-[2px] bg-ink/40" style={{ left: x(180) }} />
+        <span className="num absolute bottom-0 -translate-x-1/2 text-[12px] text-muted" style={{ left: x(180) }}>
+          180
+        </span>
+        <motion.div className="absolute bottom-5 top-0 flex w-0 flex-col items-center" initial={{ left: '0%' }} animate={{ left: x(myWait) }} transition={{ duration: 0.9, ease: 'easeOut' }}>
+          <span className="-mt-1 rounded-full bg-primary px-2 py-0.5 text-[12px] font-bold text-white">Tu</span>
+          <span className="w-[3px] flex-1 bg-primary" />
+        </motion.div>
+        <span className="num absolute bottom-0 left-0 text-[12px] text-muted">0</span>
+        <span className="num absolute bottom-0 right-0 text-[12px] text-muted">540 dies</span>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="rounded-2xl bg-bg p-3">
+          <p className="num text-2xl text-ink">{pWait} %</p>
+          <p className="text-[14px] leading-tight text-muted">espera menys que tu</p>
+        </div>
+        <div className="rounded-2xl bg-bg p-3">
+          <p className="num text-2xl text-ink">{pAdv} %</p>
+          <p className="text-[14px] leading-tight text-muted">ha avançat menys</p>
+        </div>
+      </div>
+      <button onClick={onContribute} className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-bold ${contributed ? 'bg-primary-soft text-primary' : 'bg-primary text-white'}`}>
+        {contributed ? <CircleCheck size={20} strokeWidth={2.4} aria-hidden="true" /> : <Scale size={20} strokeWidth={2.4} aria-hidden="true" />}
+        {contributed ? 'Ja hi has aportat les teves xifres' : 'Aporta les teves xifres'}
+      </button>
+    </section>
+  )
+}
 
 export function CostsPage() {
-  const data = useLiveQuery(async () => hiddenCost(await db.expenses.toArray(), await db.aids.toArray()))
-  if (!data) return null
+  const quick = useQuick()
+  const { condition } = usePrefs()
+  const [contrib, setContrib] = useState(false)
+  const [openExp, setOpenExp] = useState<number | null>(null)
+  const raw = useLiveQuery(async () => ({ expenses: await db.expenses.toArray(), aids: await db.aids.toArray() }))
+  const data = useMemo(() => (raw ? hiddenCost(raw.expenses, raw.aids) : null), [raw])
+  if (!raw || !data) return null
+
+  const today = todayIso()
+  const preparing = raw.aids.filter((a) => a.status === 'preparant')
+  const longest = data.waits.find((w) => w.pending) ?? data.waits[0]
+  const have = new Set(raw.aids.map((a) => a.kind))
+  const suggestions = AID_CATALOG.filter((a) => !have.has(a.kind) && (!a.only || a.only === condition))
+  const recent = [...raw.expenses].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8)
+  const topCat = data.byCategory.slice(0, 5)
+  const maxCat = topCat[0]?.amount ?? 1
+
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Costos i ajuts</h1>
-      <section className="rounded-2xl border border-gray-200 p-5 dark:border-gray-800">
-        <p className="text-sm text-gray-500">Cost avançat abans de rebre cap ajut</p>
-        <p className="text-5xl font-bold">{eur(data.advancedBeforeAid)}</p>
-        <p className="text-sm text-gray-500">Total gastat: {eur(data.totalSpent)} · Ajuts rebuts: {eur(data.totalAidReceived)}</p>
+    <div className="space-y-4">
+      {/* Peça principal: la guardiola */}
+      <section className={`${card} flex flex-col items-center pt-5 text-center`} aria-labelledby="piggy-title">
+        <p id="piggy-title" className="text-[15px] font-bold text-muted">
+          Has avançat mentre esperaves
+        </p>
+        <motion.p key={Math.round(data.advancedWhileWaiting)} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="num mt-1 text-5xl text-ink">
+          {eur(data.advancedWhileWaiting)}
+        </motion.p>
+        <div className="mt-2 w-full max-w-[240px]">
+          <Piggy total={data.total} recovered={data.recovered} drop={raw.expenses.length} />
+        </div>
+        <div className="mt-1 grid w-full grid-cols-2 gap-2 text-left">
+          <div className="flex items-center gap-2 rounded-2xl bg-good-soft p-3">
+            <CircleCheck size={22} strokeWidth={2.4} className="shrink-0 text-good" aria-hidden="true" />
+            <span>
+              <span className="num block text-xl text-ink">{eur(data.recovered)}</span>
+              <span className="text-[13px] font-semibold text-muted">t’han tornat</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-2 rounded-2xl bg-danger-soft p-3">
+            <CircleX size={22} strokeWidth={2.4} className="shrink-0 text-danger" aria-hidden="true" />
+            <span>
+              <span className="num block text-xl text-ink">{eur(data.neverBack)}</span>
+              <span className="text-[13px] font-semibold text-muted">no tornarà</span>
+            </span>
+          </div>
+        </div>
+        <div className="mt-3 grid w-full grid-cols-2 gap-2">
+          <button onClick={() => quick.open({ kind: 'expense' })} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary font-bold text-white">
+            <Plus size={20} strokeWidth={2.6} aria-hidden="true" />
+            Despesa
+          </button>
+          <button onClick={() => quick.open({ kind: 'aid' })} className="flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-primary font-bold text-primary">
+            <Plus size={20} strokeWidth={2.6} aria-hidden="true" />
+            Ajut
+          </button>
+        </div>
       </section>
-      <section>
-        <h2 className="text-lg font-semibold">Ajuts</h2>
-        <ul className="mt-2 space-y-1 text-sm">
+
+      {/* Ajuts */}
+      {(data.waits.length > 0 || preparing.length > 0) && (
+        <section className="space-y-2" aria-labelledby="aids-title">
+          <h2 id="aids-title" className="px-1 text-lg">
+            Ajuts
+          </h2>
+          {data.nextPayment && (
+            <div className="flex items-center gap-3 rounded-[24px] bg-good-card p-4">
+              <CircleCheck size={24} strokeWidth={2.4} className="shrink-0 text-good" aria-hidden="true" />
+              <span className="flex-1 font-bold text-ink">{aidInfo(data.nextPayment.aid.kind)?.short ?? data.nextPayment.aid.name}</span>
+              <span className="text-right">
+                <span className="num block text-lg text-ink">{eur(data.nextPayment.amount)}</span>
+                <span className="text-[13px] font-semibold text-muted">{shortDate(data.nextPayment.date)}</span>
+              </span>
+            </div>
+          )}
           {data.waits.map((w) => (
-            <li key={w.name}>
-              {w.name}: {w.days} dies {w.pending ? "d'espera (pendent)" : 'fins a la resolució'}
-            </li>
+            <AidRow key={w.aid.id} w={w} onOpen={() => quick.open({ kind: 'aidEdit', id: w.aid.id })} />
           ))}
-        </ul>
-      </section>
+          {preparing.map((a) => {
+            const info = aidInfo(a.kind)
+            const Icon = info?.icon ?? FileClock
+            const done = a.docs?.length ?? 0
+            const total = info?.docs.length ?? 0
+            return (
+              <button key={a.id} onClick={() => quick.open({ kind: 'aidEdit', id: a.id })} className={`${card} flex w-full items-center gap-3 text-left`}>
+                <span className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-dashed border-line text-muted">
+                  <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold text-ink">{info?.short ?? a.name}</span>
+                  <span className="text-[14px] font-semibold text-muted">Per demanar</span>
+                </span>
+                {total > 0 && (
+                  <span className="num text-lg text-ink">
+                    {done}/{total}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </section>
+      )}
+
+      {longest && <YouAndOthers myWait={longest.days} myAdvanced={data.advancedWhileWaiting} onContribute={() => setContrib(true)} contributed={!!savedContribution()} />}
+
+      {/* On van els diners */}
+      {topCat.length > 0 && (
+        <section className={card} aria-labelledby="cats-title">
+          <h2 id="cats-title" className="text-lg">
+            On van els diners
+          </h2>
+          <ul className="mt-3 space-y-2.5">
+            {topCat.map((c, i) => {
+              const info = categoryByKey[c.category]
+              const Icon = info.icon
+              return (
+                <li key={c.category} className="flex items-center gap-3">
+                  <Icon size={22} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex justify-between text-[15px]">
+                      <span className="font-semibold text-ink">{info.label}</span>
+                      <span className="num text-ink">{eur(c.amount)}</span>
+                    </div>
+                    <div className="mt-1 h-2.5 rounded-full bg-track">
+                      <motion.div className="h-full rounded-full bg-primary" initial={{ width: 0 }} animate={{ width: `${(c.amount / maxCat) * 100}%` }} transition={{ delay: i * 0.06 }} />
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="mt-3 text-[15px] text-muted">
+            Ara mateix, <span className="num text-ink">{eur(data.monthlyNow)}</span> al mes.
+          </p>
+        </section>
+      )}
+
+      {/* Ajuts que pots demanar */}
+      {suggestions.length > 0 && (
+        <section aria-labelledby="catalog-title">
+          <h2 id="catalog-title" className="px-1 text-lg">
+            Pots demanar
+          </h2>
+          <div className="-mx-5 mt-2 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-2">
+            {suggestions.map((a) => {
+              const Icon = a.icon
+              return (
+                <button key={a.kind} onClick={() => quick.open({ kind: 'aid', aidKind: a.kind })} className="flex w-36 shrink-0 snap-start flex-col items-start gap-2 rounded-[24px] bg-surface p-4 text-left shadow-soft">
+                  <span className="grid size-10 place-items-center rounded-full bg-primary-soft text-primary">
+                    <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
+                  </span>
+                  <span className="font-bold leading-tight text-ink">{a.short}</span>
+                  {a.typical && (
+                    <span className="num text-[14px] text-muted">
+                      fins a {eur(a.typical)}
+                      {a.period === 'month' ? '/mes' : ''}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Últimes despeses */}
+      {recent.length > 0 && (
+        <section className={card} aria-labelledby="recent-title">
+          <h2 id="recent-title" className="text-lg">
+            Últimes despeses
+          </h2>
+          <ul className="mt-2 divide-y divide-line">
+            {recent.map((e) => {
+              const info = categoryByKey[e.category] ?? categoryByKey.altres
+              const Icon = info.icon
+              const open = openExp === e.id
+              return (
+                <li key={e.id}>
+                  <button onClick={() => setOpenExp(open ? null : e.id!)} className="flex min-h-14 w-full items-center gap-3 text-left">
+                    <Icon size={22} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-ink">{e.note ?? info.label}</span>
+                      <span className="flex items-center gap-1 text-[13px] text-muted">
+                        {e.every && <Repeat size={13} strokeWidth={2.6} aria-label="Es repeteix" />}
+                        {e.every === 'week' ? 'cada setmana' : e.every === 'month' ? 'cada mes' : shortDate(e.date)}
+                        {e.hours ? ` · ${e.hours} h` : ''}
+                      </span>
+                    </span>
+                    <span className="num text-ink">{eur(e.amount, e.amount % 1 ? 2 : 0)}</span>
+                  </button>
+                  <AnimatePresence>
+                    {open && (
+                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="flex gap-2 overflow-hidden pb-3">
+                        {e.every && !e.until && (
+                          <button onClick={() => stopExpense(e.id!, today)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-bg font-bold text-ink">
+                            <Repeat size={16} strokeWidth={2.6} aria-hidden="true" />
+                            Atura-la
+                          </button>
+                        )}
+                        <button onClick={() => deleteExpense(e.id!)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-danger-soft font-bold text-danger">
+                          <Trash2 size={16} strokeWidth={2.6} aria-hidden="true" />
+                          Esborra
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+
+      <ContributeSheet open={contrib} onClose={() => setContrib(false)} waits={data.waits} advanced={data.advancedWhileWaiting} />
     </div>
   )
 }

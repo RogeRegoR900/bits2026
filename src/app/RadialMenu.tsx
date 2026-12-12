@@ -40,7 +40,8 @@ export function RadialMenu() {
     if (key === 'estic') quick.open({ kind: 'hub' })
     if (key === 'episodi') quick.open({ kind: 'symptom' })
     if (key === 'pla') nav('/planifica')
-    if (key === 'despesa' || key === 'ajut') nav('/costos')
+    if (key === 'despesa') quick.open({ kind: 'expense' })
+    if (key === 'ajut') quick.open({ kind: 'aid' })
   }
 
   return (

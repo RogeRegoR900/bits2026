@@ -20,6 +20,7 @@ import {
 import { LevelBars } from '../../ui/LevelBars'
 import { Sheet } from '../../ui/Sheet'
 import { HUB, type SheetKind, type SheetState } from './hub'
+import { AidEdit, AidForm, ExpenseForm } from '../costs/CostSheets'
 
 
 const TITLES: Record<SheetKind, string> = {
@@ -30,6 +31,9 @@ const TITLES: Record<SheetKind, string> = {
   fatigue: 'Quanta fatiga tens?',
   symptom: 'Què notes?',
   relapse: 'Crec que tinc un brot',
+  expense: 'Nova despesa',
+  aid: 'Ajut o beca',
+  aidEdit: 'Ajut',
 }
 
 /** Pastilla seleccionable. La seleccionada porta fons verd i una marca, no només color. */
@@ -87,6 +91,9 @@ export function QuickSheet({ state, date, onClose, onOpen }: { state: SheetState
       {state?.kind === 'activity' && <ActivityForm date={date} onDone={onClose} />}
       {(state?.kind === 'stress' || state?.kind === 'fatigue') && <ScaleForm kind={state.kind} initialScope={state.scope} date={date} onDone={onClose} />}
       {(state?.kind === 'symptom' || state?.kind === 'relapse') && <EpisodeForm relapse={state.kind === 'relapse'} date={date} onDone={onClose} onOpen={onOpen} />}
+      {state?.kind === 'expense' && <ExpenseForm onDone={onClose} />}
+      {state?.kind === 'aid' && <AidForm initialKind={state.aidKind} onDone={onClose} />}
+      {state?.kind === 'aidEdit' && state.id !== undefined && <AidEdit id={state.id} onDone={onClose} />}
     </Sheet>
   )
 }
@@ -112,7 +119,7 @@ function Hub({ onPick }: { onPick: (s: SheetState) => void }) {
               <Icon size={26} strokeWidth={2.2} aria-hidden="true" />
             </span>
             <span>
-              <span className="block font-display text-xl font-semibold">{t.title}</span>
+              <span className="block text-xl font-bold">{t.title}</span>
               <span className="block text-sm text-muted">{t.hint}</span>
             </span>
           </motion.button>
@@ -139,7 +146,7 @@ function SleepForm({ date, onDone }: FormProps) {
         <button aria-label="Mitja hora menys" onClick={() => setHours((h) => Math.max(0, h - 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
           <Minus size={24} strokeWidth={2.6} aria-hidden="true" />
         </button>
-        <motion.output key={hours} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} className="font-display text-5xl font-semibold tabular-nums" aria-live="polite">
+        <motion.output key={hours} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} className="num text-5xl tabular-nums" aria-live="polite">
           {hours.toString().replace('.', ',')} h
         </motion.output>
         <button aria-label="Mitja hora més" onClick={() => setHours((h) => Math.min(14, h + 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">

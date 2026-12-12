@@ -1,10 +1,13 @@
 import { BatteryLow, CloudLightning, Moon, PersonStanding, type LucideIcon } from 'lucide-react'
 
-export type SheetKind = 'hub' | 'sleep' | 'activity' | 'stress' | 'fatigue' | 'symptom' | 'relapse'
+export type SheetKind = 'hub' | 'sleep' | 'activity' | 'stress' | 'fatigue' | 'symptom' | 'relapse' | 'expense' | 'aid' | 'aidEdit'
 export interface SheetState {
   kind: SheetKind
   /** Per a estrès i fatiga: anotació d'un moment o resum de tot el dia (abans d'anar a dormir). */
   scope?: 'moment' | 'dia'
+  /** Per a 'aid': ajut del catàleg ja triat. Per a 'aidEdit': id de l'ajut. */
+  aidKind?: string
+  id?: number
 }
 
 /** Les quatre anotacions de "Com estic", amb la seva icona. */
