@@ -1,4 +1,4 @@
-import { Activity, Apple, ArrowDownUp, Check, CircleOff, Droplets, Footprints, LoaderCircle, LocateFixed, MapPin, Search, Snowflake, Sun, UserRound, Watch, type LucideIcon } from 'lucide-react'
+import { Activity, Apple, ArrowDownUp, Check, CircleOff, Droplets, Footprints, LoaderCircle, LocateFixed, MapPin, Search, Snowflake, Sun, Thermometer, UserRound, Watch, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { getPrefs, setPrefs, usePrefs, type Condition, type Prefs, type Sensitivity, type WearableKind } from '../../core/prefs/prefs'
@@ -6,6 +6,7 @@ import { setConsent } from '../../core/privacy/consent'
 import { SimulatedWearable } from '../../core/sources/simulatedWearable'
 import { loadDemo } from '../../core/synthetic/loadDemo'
 import { PROFILES } from '../../core/synthetic/profiles'
+import { Dropdown } from '../../ui/kit'
 import { TAP } from '../../ui/motion'
 
 /** Peces compartides entre la Benvinguda i Ajustos: una sola manera de triar cada cosa. */
@@ -51,24 +52,11 @@ export const SENSITIVITY: { key: Sensitivity; label: string; icon: (size: number
   { key: 'none', label: 'No m’afecta', icon: (s) => <CircleOff size={s} strokeWidth={2.2} className="text-muted" aria-hidden="true" /> },
 ]
 
-/** «No m'afecta» és el valor de qui no respon. */
+/** El mateix desplegable que a Ajustos. «No m'afecta» és el valor de qui no respon. */
 export function SensitivityPicker({ value, onChange }: { value: Sensitivity; onChange: (s: Sensitivity) => void }) {
   return (
-    <div role="radiogroup" aria-label="Què del clima t’afecta?" className="grid grid-cols-3 gap-3">
-      {SENSITIVITY.map((s) => {
-        const on = value === s.key
-        return (
-          <motion.button key={s.key} role="radio" aria-checked={on} whileTap={TAP} onClick={() => onChange(s.key)} className={`${tile} min-h-28 px-1 py-3 ${on ? tileOn : tileOff}`}>
-            {s.icon(36)}
-            <span className="text-center text-caption leading-tight">{s.label}</span>
-            {on && (
-              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-surface">
-                <Check size={16} strokeWidth={3} aria-hidden="true" />
-              </motion.span>
-            )}
-          </motion.button>
-        )
-      })}
+    <div className="rounded-card bg-surface px-4 shadow-soft">
+      <Dropdown icon={Thermometer} title="Què del clima t’afecta?" value={value} onChange={onChange} options={SENSITIVITY.map((s) => ({ key: s.key, label: s.label, icon: s.icon(22) }))} />
     </div>
   )
 }

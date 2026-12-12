@@ -164,6 +164,34 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
 }
 
 /**
+ * Com `Fit`, però per a un grup: tots els textos marcats amb `data-fit` dins de `ref` agafen la mateixa mida,
+ * la que fa cabre el més llarg. Així botons iguals tenen la lletra igual.
+ */
+export function useFitGroup<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  useLayoutEffect(() => {
+    const box = ref.current
+    if (!box) return
+    const fit = () => {
+      const els = [...box.querySelectorAll<HTMLElement>('[data-fit]')]
+      els.forEach((el) => (el.style.fontSize = ''))
+      const k = Math.min(1, ...els.map((el) => el.clientWidth / Math.max(1, el.scrollWidth)))
+      if (k >= 1 || !els.length) return
+      const px = Math.max(0.7, k * 0.98) * parseFloat(getComputedStyle(els[0]).fontSize)
+      els.forEach((el) => (el.style.fontSize = `${px}px`))
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(box)
+    const mo = new MutationObserver(fit)
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-font', 'style'] })
+    document.fonts?.ready.then(fit)
+    return () => (ro.disconnect(), mo.disconnect())
+  })
+  return ref
+}
+
+/**
  * Text d'una línia que s'encongeix (fins al 70 %, i després passa a dues línies) si no hi cap, en lloc de tallar-se. Serveix per a
  * xifres i etiquetes curtes en caixes d'alçada fixa, amb qualsevol lletra (OpenDyslexic és molt ampla).
  */

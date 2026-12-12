@@ -8,7 +8,7 @@ import { Sheet } from '../../ui/Sheet'
 import { bandEdges, bandOf, energyAt, marginAt, type HourEnergy } from '../../core/predictor'
 import { STATUS, type ShownFactor } from './forecast'
 import { LAYERS, type LayerKey, type Layers } from './layers'
-import { Fit } from '../../ui/kit'
+import { useFitGroup } from '../../ui/kit'
 import { POP, TAP_ROUND } from '../../ui/motion'
 
 /* Geometria del gràfic. */
@@ -297,6 +297,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const hMax = ints.reduce((a, b) => (interp(temps, b) > interp(temps, a) ? b : a), ints[0])
   const hMin = ints.reduce((a, b) => (interp(temps, b) <= interp(temps, a) ? b : a), ints[0])
 
+  const chipsRef = useFitGroup<HTMLDivElement>()
   const shownLayers = LAYERS.filter((l) => !chips || chips.includes(l.key))
   // Resum per a lectors de pantalla: el que la corba diu a qui la veu (tot el dia, encara que estigui ampliat).
   const score = (h: number) => Math.round(energyAt(curve, h) * 100)
@@ -510,8 +511,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
       </div>
 
       {/* Capes: totes en una línia, mateixa amplada (icona a sobre, nom a sota). */}
-      {/* En una fila, cadascuna amb l'amplada del seu nom; si no hi caben (mòbil estret o text gran), 2 × 2. */}
-      {onToggle && <div className="@container mt-2"><div role="group" aria-label="Capes del gràfic" className="grid grid-cols-2 gap-1.5 @min-[19.5rem]:flex">
+      {/* Quatre iguals en una fila, amb la mateixa lletra (la que fa cabre «Temperatura»); amb text gran o mòbil estret, 2 × 2. */}
+      {onToggle && <div className="@container mt-2"><div ref={chipsRef} role="group" aria-label="Capes del gràfic" className="grid grid-cols-2 gap-1.5 @min-[19.5rem]:grid-cols-4">
         {shownLayers.map((l) => {
           const on = layers[l.key]
           const Icon = l.icon
@@ -520,10 +521,10 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
               key={l.key}
               aria-pressed={on}
               onClick={() => onToggle(l.key)}
-              className={`flex min-h-14 min-w-0 flex-auto flex-col items-center justify-center gap-0.5 rounded-card border-2 px-1.5 text-micro font-bold tracking-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
+              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-card border-2 px-1 text-micro font-bold tracking-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
             >
               <Icon size={20} strokeWidth={2.4} aria-hidden="true" className={`transition-opacity ${on ? 'text-primary' : 'opacity-50'}`} />
-              <Fit className="w-full text-center">{l.label}</Fit>
+              <span data-fit className="block w-full truncate text-center">{l.label}</span>
             </button>
           )
         })}

@@ -31,7 +31,7 @@ import { POP, TAP, TAP_ROUND } from '../../ui/motion'
 const STRESS: { value: number; label: string; icon: LucideIcon }[] = [
   { value: 2, label: 'Calma', icon: Feather },
   { value: 5, label: 'Normal', icon: Meh },
-  { value: 8, label: 'Molt', icon: Stressed },
+  { value: 8, label: 'Estrès', icon: Stressed },
 ]
 const MINUTES = [0, 15, 30, 60, 90]
 
@@ -75,8 +75,8 @@ async function loadPastDay(date: string): Promise<Defaults> {
 
 /** Les mateixes preguntes, en passat quan s'anota un altre dia. */
 const ASK = {
-  now: { sleep: 'Quantes hores has dormit?', fatigue: 'Quanta fatiga tens ara?', stress: 'Quin estrès tens?', minutes: 'Quants minuts t’has mogut?' },
-  past: { sleep: 'Quantes hores vas dormir?', fatigue: 'Quanta fatiga vas tenir?', stress: 'Quin estrès vas tenir?', minutes: 'Quants minuts et vas moure?' },
+  now: { sleep: 'Quantes hores has dormit?', fatigue: 'Quanta fatiga tens ara?', stress: 'En quin estat estàs?', minutes: 'Quants minuts t’has mogut?' },
+  past: { sleep: 'Quantes hores vas dormir?', fatigue: 'Quanta fatiga vas tenir?', stress: 'En quin estat vas estar?', minutes: 'Quants minuts et vas moure?' },
 }
 
 /** Valors proposats: el que ja s'ha anotat avui, si no el rellotge, si no l'últim dia registrat. */
@@ -210,7 +210,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
       }
       setStep('confirm')
       const stressName = STRESS.find((x) => x.value === v.stress)?.label.toLowerCase()
-      const heard = await say(`${askSleep ? `${fmtHours(v.sleep)} hores de son, ` : ''}fatiga ${v.fatigue}, estrès ${stressName}${askMinutes ? `, ${v.minutes} minuts` : ''}. Ho deso?`)
+      const heard = await say(`${askSleep ? `${fmtHours(v.sleep)} hores de son, ` : ''}fatiga ${v.fatigue}, ${stressName}${askMinutes ? `, ${v.minutes} minuts` : ''}. Ho deso?`)
       if (!heard) return
       if (firstParsed(heard, parseYesNo)) {
         setStep(null)
@@ -342,7 +342,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
 
       <Part on={step === 'stress'}>
       <Q>{ask.stress}</Q>
-      <div role="radiogroup" aria-label="Estrès" className="grid grid-cols-3 gap-2">
+      <div role="radiogroup" aria-label="Estat" className="grid grid-cols-3 gap-2">
         {STRESS.map((s) => {
           const on = stress === s.value
           const Icon = s.icon

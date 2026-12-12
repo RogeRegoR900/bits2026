@@ -99,8 +99,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
               <>
                 <div className="flex flex-1 flex-col justify-center pb-10">
                   <NameField value={prefs.name} />
-                  <h1 className="mt-8 text-center text-headline leading-tight">Què del clima t’afecta?</h1>
-                  <div className="mt-6">
+                  <div className="mt-8">
                     <SensitivityPicker value={prefs.sensitivity} onChange={(s) => setPrefs({ sensitivity: s })} />
                   </div>
                   <div className="mt-8 border-t border-line pt-6">
