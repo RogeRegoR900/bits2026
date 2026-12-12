@@ -31,9 +31,9 @@ export function NumPad({ value, onChange, decimals = true, max = 99999, compact 
             whileTap={{ scale: 0.92 }}
             onClick={() => press(k)}
             aria-label={k === 'del' ? 'Esborra' : k === ',' ? 'Coma' : k}
-            className={`num grid place-items-center rounded-2xl bg-bg text-2xl text-ink ${compact ? 'h-12' : 'h-14'}`}
+            className={`num grid place-items-center rounded-inner bg-bg text-headline text-ink ${compact ? 'h-12' : 'h-14'}`}
           >
-            {k === 'del' ? <Delete size={24} strokeWidth={2.2} aria-hidden="true" /> : k}
+            {k === 'del' ? <Delete size={22} strokeWidth={2.2} aria-hidden="true" /> : k}
           </motion.button>
         ),
       )}

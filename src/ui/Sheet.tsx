@@ -31,7 +31,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
           >
             <div className="mx-auto -mt-2 mb-3 h-1.5 w-10 rounded-full bg-track" aria-hidden="true" />
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 className="text-2xl">{title}</h2>
+              <h2 className="text-headline">{title}</h2>
               <button ref={closeRef} onClick={onClose} className="grid size-12 shrink-0 place-items-center rounded-full bg-bg text-ink" aria-label="Tanca">
                 <X size={22} strokeWidth={2.4} aria-hidden="true" />
               </button>

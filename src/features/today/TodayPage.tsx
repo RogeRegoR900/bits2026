@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, Coins, Lightbulb, Moon, Trophy, X, Zap } from 'lucide-react'
+import { BatteryLow, CalendarCheck, Coins, Lightbulb, Moon, Trophy, X, Zap } from 'lucide-react'
+import { SECTION_TITLE, StatTile } from '../../ui/kit'
 import { eur } from '../../core/costs/categories'
 import { expand } from '../../core/costs/hiddenCost'
 import { AnimatePresence, motion } from 'motion/react'
@@ -46,11 +47,11 @@ const SCALE_SAY = ['fred o calor', 'estrès o calma', 'activitat o repòs']
 /** «Et convé»: només icones als extrems; la punta cap on convé anar és fosca. */
 function Suits({ p }: { p: Prediction }) {
   return (
-    <section aria-label="Et convé" className="grid gap-2.5 rounded-[24px] bg-surface px-3 py-3">
+    <section aria-label="Et convé" className="grid gap-2.5 rounded-card bg-surface px-3 py-3">
       {suitability(p).map((s, i) => {
         const [L, R] = SCALE_ICONS[i]
         const toRight = s.pos > 0.5
-        const end = (on: boolean) => `grid size-10 shrink-0 place-items-center rounded-full ${on ? 'bg-ink text-surface' : 'bg-bg text-muted'}`
+        const end = (on: boolean) => `grid size-12 shrink-0 place-items-center rounded-full ${on ? 'bg-ink text-surface' : 'bg-bg text-muted'}`
         return (
           <div key={s.left} role="img" aria-label={`Et convé (${SCALE_SAY[i]}): ${s.say}`} className="flex items-center gap-3">
             <span className={end(!toRight)}>
@@ -82,25 +83,25 @@ function FactorSheet({ f, points, onClose }: { f?: ShownFactor; points?: number;
     <Sheet open={!!f} title={f?.label ?? ''} onClose={onClose}>
       {f && c && Icon && (
         <div className="grid gap-3">
-          <div className="flex items-center gap-4 rounded-3xl p-4" style={{ background: c.card }}>
+          <div className="flex items-center gap-4 rounded-card p-4" style={{ background: c.card }}>
             <span className="grid size-14 shrink-0 place-items-center rounded-full" style={{ background: c.bg, color: c.fg }}>
               <Icon size={28} strokeWidth={2.2} aria-hidden="true" />
             </span>
-            <span className="flex-1 text-[15px] font-bold" style={{ color: c.fg }}>
+            <span className="flex-1 text-caption font-bold" style={{ color: c.fg }}>
               {c.say}
             </span>
             {points !== undefined && Math.abs(points) >= 0.5 && (
-              <span className="num text-4xl" style={{ color: c.fg }}>
+              <span className="num text-display" style={{ color: c.fg }}>
                 {points > 0 ? '+' : '−'}
                 {Math.abs(Math.round(points))}
               </span>
             )}
           </div>
-          <p className="text-[17px] leading-snug text-ink">
+          <p className="text-body leading-snug text-ink">
             <b>Per què? </b>
             {f.why}
           </p>
-          <p className="flex gap-2 rounded-3xl bg-bg p-4 text-[17px] leading-snug text-ink">
+          <p className="flex gap-2 rounded-card bg-bg p-4 text-body leading-snug text-ink">
             <Lightbulb size={22} strokeWidth={2.2} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
             {f.todo}
           </p>
@@ -119,14 +120,10 @@ function Affects({ p, hours, best, onPick }: { p: Prediction; hours: WeatherHour
   const max = Math.max(4, ...rows.map((r) => Math.abs(r.points)))
   return (
     <section aria-labelledby="affects" className="mt-6">
-      <div className="flex items-center gap-3">
-        <span className="h-0.5 flex-1 bg-line" />
-        <h2 id="affects" className="text-[15px] text-muted">
-          Què m’afecta ara
-        </h2>
-        <span className="h-0.5 flex-1 bg-line" />
-      </div>
-      <ul className="mt-3 grid gap-2">
+      <h2 id="affects" className={SECTION_TITLE}>
+        Què m’afecta ara
+      </h2>
+      <ul className="grid gap-2">
         {rows.map((r, i) => {
           const f = explainFactor(p.factors.find((x) => x.key === r.key)!, hours, best)
           const Icon = factorByKey[f.key].icon
@@ -137,20 +134,20 @@ function Affects({ p, hours, best, onPick }: { p: Prediction; hours: WeatherHour
             <li key={r.key}>
               <button onClick={() => onPick(f, r.points)} className="grid min-h-12 w-full grid-cols-[1fr_44px_1fr] items-center gap-2" aria-label={`${f.label}: ${n} punts`}>
                 <span className="flex items-center justify-end gap-2">
-                  {!helps && <span className="truncate text-[14px] font-semibold text-muted">{f.label}</span>}
+                  {!helps && <span className="truncate text-caption font-semibold text-muted">{f.label}</span>}
                   {helps && (
-                    <motion.span initial={{ width: 0 }} animate={{ width: w }} transition={{ delay: i * 0.04 }} className="num flex h-8 min-w-11 items-center justify-start rounded-full bg-good-soft px-2.5 text-[15px] text-good">
+                    <motion.span initial={{ width: 0 }} animate={{ width: w }} transition={{ delay: i * 0.04 }} className="num flex h-8 min-w-11 items-center justify-start rounded-full bg-good-soft px-2.5 text-caption text-good">
                       {n}
                     </motion.span>
                   )}
                 </span>
-                <span className="grid size-11 place-items-center rounded-full bg-surface text-ink shadow-soft">
-                  <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
+                <span className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
+                  <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
                 </span>
                 <span className="flex items-center gap-2">
-                  {helps && <span className="truncate text-[14px] font-semibold text-muted">{f.label}</span>}
+                  {helps && <span className="truncate text-caption font-semibold text-muted">{f.label}</span>}
                   {!helps && (
-                    <motion.span initial={{ width: 0 }} animate={{ width: w }} transition={{ delay: i * 0.04 }} className="num flex h-8 min-w-11 items-center justify-end rounded-full bg-danger-soft px-2.5 text-[15px] text-danger">
+                    <motion.span initial={{ width: 0 }} animate={{ width: w }} transition={{ delay: i * 0.04 }} className="num flex h-8 min-w-11 items-center justify-end rounded-full bg-danger-soft px-2.5 text-caption text-danger">
                       {n}
                     </motion.span>
                   )}
@@ -212,7 +209,7 @@ function DayView({ date, prediction, isToday, showDate, onScore }: { date: strin
   const pts = contributions(prediction)
   return (
     <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
-      {showDate && <h1 className="mb-2 text-center text-xl">{longDate(date)}</h1>}
+      {showDate && <h1 className="mb-2 text-center text-title">{longDate(date)}</h1>}
       <EnergyChart
         curve={curve}
         hours={hours}
@@ -268,7 +265,7 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
   useEffect(() => onScore(avg, 'de mitjana'), [avg, onScore])
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-      <div className="grid grid-cols-7 items-end gap-1 rounded-[28px] bg-surface px-2 pb-3 pt-4">
+      <div className="grid grid-cols-7 items-end gap-1 rounded-card bg-surface px-2 pb-3 pt-4">
         {rows.map((r, i) => {
           const s = r.score ?? 0
           const band = bandOf(s)
@@ -285,15 +282,15 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
               <span className="grid h-8 place-items-center">
                 {Icon && !r.past && (
                   <span className="grid size-8 place-items-center rounded-full" style={{ background: STATUS[r.f!.status].bg, color: STATUS[r.f!.status].fg }}>
-                    <Icon size={17} strokeWidth={2.2} aria-hidden="true" />
+                    <Icon size={16} strokeWidth={2.2} aria-hidden="true" />
                   </span>
                 )}
               </span>
               <span className="relative flex h-[150px] w-8 items-end justify-center">
-                <span className="absolute inset-0 rounded-[16px] bg-bg" />
+                <span className="absolute inset-0 rounded-inner bg-bg" />
                 {r.score !== undefined && (
                   <motion.span
-                    className="relative block w-8 rounded-[16px]"
+                    className="relative block w-8 rounded-inner"
                     style={
                       r.past
                         ? { background: 'repeating-linear-gradient(135deg, var(--color-tick) 0 4px, transparent 4px 8px)', opacity: 0.9 }
@@ -308,8 +305,8 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
                   <span className="absolute w-[3px] rounded bg-ink" style={{ bottom: `${Math.max(0, s - r.m)}%`, height: `${Math.min(100, 2 * r.m)}%` }} />
                 )}
               </span>
-              <span className={`text-sm ${isToday ? 'font-extrabold text-ink' : r.past ? 'font-semibold text-muted' : 'font-semibold text-ink'}`}>{WEEKDAY[dayOf(r.date).getDay()]}</span>
-              <span className={`num text-[13px] ${r.past ? 'text-muted' : 'text-ink'}`}>{r.score ?? '–'}</span>
+              <span className={`text-caption ${isToday ? 'font-extrabold text-ink' : r.past ? 'font-semibold text-muted' : 'font-semibold text-ink'}`}>{WEEKDAY[dayOf(r.date).getDay()]}</span>
+              <span className={`num text-micro ${r.past ? 'text-muted' : 'text-ink'}`}>{r.score ?? '–'}</span>
             </motion.button>
           )
         })}
@@ -345,47 +342,26 @@ function WeekRecap({ monday, today, rows }: { monday: string; today: string; row
   const fmt = (n: number) => n.toFixed(1).replace('.', ',')
   const delta = (d: number, unit: string, goodUp: boolean) =>
     Math.abs(d) < 0.05 ? null : (
-      <span className={`num text-[13px] ${(d > 0) === goodUp ? 'text-good' : 'text-danger'}`}>
+      <span className={`num text-micro ${(d > 0) === goodUp ? 'text-good' : 'text-danger'}`}>
         {d > 0 ? '+' : '−'}
-        {unit === 'h' ? fmt(Math.abs(d)) : Math.abs(Math.round(d))}
+        {unit === 'h' || !Number.isInteger(d) ? fmt(Math.abs(d)) : Math.abs(d)}
         {unit}
       </span>
     )
-  const tiles = [
-    { icon: CalendarCheck, value: `${thisW.length}/${rows.filter((r) => r.date <= today).length}`, label: 'dies registrats' },
-    { icon: Moon, value: `${fmt(sleep)} h`, label: 'de son de mitjana', extra: prevW.length ? delta(sleep - sleepPrev, 'h', true) : null },
-    { icon: Zap, value: `${eps}`, label: eps === 1 ? 'episodi' : 'episodis', extra: delta(eps - epsPrev, '', false) },
-    { icon: Coins, value: eur(spent), label: 'gastats', to: '/costos' },
-    ...(best ? [{ icon: Trophy, value: WEEKDAY_LONG[dayOf(best.date).getDay()], label: 'el teu millor dia', small: true }] : []),
-  ]
+  const fatigue = avg(thisW.map((c) => c.fatigue))
+  const fatiguePrev = avg(prevW.map((c) => c.fatigue))
   return (
-    <section aria-labelledby="recap" className="mt-4">
-      <h2 id="recap" className="px-1 text-lg">
+    <section aria-labelledby="recap" className="mt-6">
+      <h2 id="recap" className={SECTION_TITLE}>
         Aquesta setmana
       </h2>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        {tiles.map((t, i) => {
-          const Icon = t.icon
-          const body = (
-            <>
-              <Icon size={22} strokeWidth={2.2} className="text-primary" aria-hidden="true" />
-              <p className={`num mt-1.5 text-ink ${'small' in t && t.small ? 'text-xl' : 'text-2xl'}`}>{t.value}</p>
-              <p className="flex items-center gap-1.5 text-[14px] leading-tight text-muted">
-                {t.label}
-                {'extra' in t && t.extra}
-              </p>
-            </>
-          )
-          return 'to' in t && t.to ? (
-            <Link key={i} to={t.to} className="rounded-[24px] bg-surface p-4 shadow-soft">
-              {body}
-            </Link>
-          ) : (
-            <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.05 }} className="rounded-[24px] bg-surface p-4 shadow-soft">
-              {body}
-            </motion.div>
-          )
-        })}
+      <div className="grid grid-cols-2 gap-2">
+        <StatTile icon={CalendarCheck} value={`${thisW.length}/${rows.filter((r) => r.date <= today).length}`} label="dies registrats" />
+        <StatTile icon={Trophy} value={best ? WEEKDAY_LONG[dayOf(best.date).getDay()] : '–'} label="el teu millor dia" />
+        <StatTile icon={Moon} value={`${fmt(sleep)} h`} label="son de mitjana" corner={prevW.length ? delta(sleep - sleepPrev, 'h', true) : null} />
+        <StatTile icon={BatteryLow} value={`${fmt(fatigue)}`} label="fatiga de mitjana" corner={prevW.length ? delta(fatigue - fatiguePrev, '', false) : null} />
+        <StatTile icon={Zap} value={`${eps}`} label={eps === 1 ? 'episodi' : 'episodis'} corner={delta(eps - epsPrev, '', false)} />
+        <StatTile icon={Coins} value={eur(spent)} label="gastats" to="/costos" />
       </div>
     </section>
   )
@@ -393,12 +369,12 @@ function WeekRecap({ monday, today, rows }: { monday: string; today: string; row
 
 function PeriodTabs({ view, onPick }: { view: View; onPick: (v: View) => void }) {
   return (
-    <div role="tablist" aria-label="Període" className="flex gap-0.5 rounded-3xl bg-track p-1">
+    <div role="tablist" aria-label="Període" className="flex gap-0.5 rounded-card bg-track p-1">
       {TABS.map((t) => {
         const on = t.key === view
         return (
-          <button key={t.key} role="tab" aria-selected={on} onClick={() => onPick(t.key)} className={`relative min-h-10 rounded-[20px] px-3 text-[15px] font-bold ${on ? 'text-ink' : 'text-muted'}`}>
-            {on && <motion.span layoutId="period-pill" className="absolute inset-0 rounded-[20px] bg-surface shadow-[0_1px_3px_rgb(20_48_31/0.12)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+          <button key={t.key} role="tab" aria-selected={on} onClick={() => onPick(t.key)} className={`relative min-h-10 rounded-card px-3 text-caption font-bold ${on ? 'text-ink' : 'text-muted'}`}>
+            {on && <motion.span layoutId="period-pill" className="absolute inset-0 rounded-card bg-surface shadow-[0_1px_3px_rgb(20_48_31/0.12)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
             <span className="relative">{t.label}</span>
           </button>
         )
@@ -434,7 +410,7 @@ export function TodayPage() {
       <>
         {header}
         <div className="space-y-4 pt-3.5">
-          <h1 className="text-[28px] leading-tight">Encara no et coneixem</h1>
+          <h1 className="text-headline leading-tight">Encara no et coneixem</h1>
           <p className="text-muted">Anota com estàs uns quants dies i aquí veuràs com et trobaràs.</p>
           <Link className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 font-bold text-white" to="/diari">
             Obre el diari
@@ -463,12 +439,12 @@ export function TodayPage() {
       <AnimatePresence>{score !== null && <Gauge score={score} />}</AnimatePresence>
       <div className="flex h-9 items-center justify-center">
         {shown?.reset ? (
-          <button onClick={shown.reset} className="flex h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-[15px] font-bold text-primary">
+          <button onClick={shown.reset} className="flex h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-caption font-bold text-primary">
             <span className="num">{shown.caption}</span>
             <X size={16} strokeWidth={2.6} aria-label="Torna a ara" />
           </button>
         ) : (
-          <span className="text-[15px] font-semibold text-muted">{shown?.caption}</span>
+          <span className="text-caption font-semibold text-muted">{shown?.caption}</span>
         )}
       </div>
       <div className="mt-3 min-w-0">{content}</div>

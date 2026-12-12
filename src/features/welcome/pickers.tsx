@@ -9,7 +9,7 @@ import { PROFILES } from '../../core/synthetic/profiles'
 
 /** Peces compartides entre la Benvinguda i Ajustos: una sola manera de triar cada cosa. */
 
-const tile = 'relative flex flex-col items-center justify-center gap-2 rounded-[24px] border-2 font-bold transition-colors'
+const tile = 'relative flex flex-col items-center justify-center gap-2 rounded-card border-2 font-bold transition-colors'
 const tileOn = 'border-primary bg-primary-soft text-ink'
 const tileOff = 'border-transparent bg-surface text-ink shadow-soft'
 
@@ -38,10 +38,10 @@ export function SensitivityPicker({ value, onChange }: { value: Sensitivity; onC
           return (
             <motion.button key={s.key} role="radio" aria-checked={on} whileTap={{ scale: 0.95 }} onClick={() => onChange(s.key)} className={`${tile} aspect-square ${on ? tileOn : tileOff}`}>
               {s.icon(40)}
-              <span className="text-[15px]">{s.label}</span>
+              <span className="text-caption">{s.label}</span>
               {on && (
                 <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-white">
-                  <Check size={15} strokeWidth={3} aria-hidden="true" />
+                  <Check size={16} strokeWidth={3} aria-hidden="true" />
                 </motion.span>
               )}
             </motion.button>
@@ -52,9 +52,9 @@ export function SensitivityPicker({ value, onChange }: { value: Sensitivity; onC
         role="radio"
         aria-checked={value === 'unknown'}
         onClick={() => onChange('unknown')}
-        className={`mx-auto mt-2 flex min-h-12 items-center gap-2 rounded-full px-4 text-[15px] font-bold ${value === 'unknown' ? 'bg-primary-soft text-ink' : 'text-muted'}`}
+        className={`mx-auto mt-2 flex min-h-12 items-center gap-2 rounded-full px-4 text-caption font-bold ${value === 'unknown' ? 'bg-primary-soft text-ink' : 'text-muted'}`}
       >
-        <CircleHelp size={20} strokeWidth={2.2} aria-hidden="true" />
+        <CircleHelp size={22} strokeWidth={2.2} aria-hidden="true" />
         No ho sé
       </button>
     </div>
@@ -78,9 +78,9 @@ export function ConditionPicker({ value, onChange }: { value: Condition; onChang
             aria-checked={on}
             title={title}
             onClick={() => onChange(k)}
-            className={`flex min-h-12 min-w-24 items-center justify-center gap-1.5 rounded-full border-2 px-5 text-[17px] font-bold transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
+            className={`flex min-h-12 min-w-24 items-center justify-center gap-1.5 rounded-full border-2 px-5 text-body font-bold transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
           >
-            {on && <Check size={18} strokeWidth={3} aria-hidden="true" />}
+            {on && <Check size={22} strokeWidth={3} aria-hidden="true" />}
             {k}
           </button>
         )
@@ -153,31 +153,31 @@ export function CityPicker({ value, onPick }: { value: Prefs['location']; onPick
 
   return (
     <div className="space-y-2">
-      <div className="flex min-h-14 items-center gap-3 rounded-[24px] bg-primary-soft px-4">
+      <div className="flex min-h-14 items-center gap-3 rounded-card bg-primary-soft px-4">
         <MapPin size={22} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate text-[17px] font-bold">{value.name}</span>
+        <span className="min-w-0 flex-1 truncate text-body font-bold">{value.name}</span>
         <Check size={22} strokeWidth={2.6} className="shrink-0 text-primary" aria-label="Triada" />
       </div>
-      <label className="flex min-h-14 items-center gap-3 rounded-[24px] bg-surface px-4 shadow-soft focus-within:ring-2 focus-within:ring-primary">
+      <label className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 shadow-soft focus-within:ring-2 focus-within:ring-primary">
         <Search size={22} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Cerca la ciutat"
           aria-label="Cerca la ciutat"
-          className="min-w-0 flex-1 bg-transparent text-[17px] font-semibold text-ink outline-none placeholder:text-muted"
+          className="min-w-0 flex-1 bg-transparent text-body font-semibold text-ink outline-none placeholder:text-muted"
         />
       </label>
       <AnimatePresence initial={false}>
         {shown.length > 0 && (
-          <motion.ul initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="overflow-hidden rounded-[24px] bg-surface shadow-soft">
+          <motion.ul initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="overflow-hidden rounded-card bg-surface shadow-soft">
             {shown.map((r) => (
               <li key={r.id} className="border-b border-line last:border-0">
                 <button onClick={() => pick({ lat: Math.round(r.latitude * 100) / 100, lon: Math.round(r.longitude * 100) / 100, name: r.name })} className="flex min-h-14 w-full items-center gap-3 px-4 text-left">
-                  <MapPin size={18} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
+                  <MapPin size={22} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{r.name}</span>
-                    <span className="block truncate text-[14px] text-muted">{[r.admin1, r.country].filter(Boolean).join(', ')}</span>
+                    <span className="block truncate text-caption text-muted">{[r.admin1, r.country].filter(Boolean).join(', ')}</span>
                   </span>
                 </button>
               </li>
@@ -185,11 +185,11 @@ export function CityPicker({ value, onPick }: { value: Prefs['location']; onPick
           </motion.ul>
         )}
       </AnimatePresence>
-      <button onClick={locate} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-[16px] font-bold text-primary">
-        {locating ? <LoaderCircle size={20} strokeWidth={2.4} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={20} strokeWidth={2.4} aria-hidden="true" />}
+      <button onClick={locate} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-caption font-bold text-primary">
+        {locating ? <LoaderCircle size={22} strokeWidth={2.4} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={22} strokeWidth={2.4} aria-hidden="true" />}
         Fes servir la meva ubicació
       </button>
-      {geoError && <p className="text-center text-[14px] text-muted">No s'ha pogut saber on ets. Cerca la ciutat.</p>}
+      {geoError && <p className="text-center text-caption text-muted">No s'ha pogut saber on ets. Cerca la ciutat.</p>}
     </div>
   )
 }
@@ -234,10 +234,10 @@ export function WatchPicker() {
               await Promise.all([connectWatch(w.key), new Promise((r) => setTimeout(r, 700))])
               setBusy(null)
             }}
-            className={`${tile} min-h-20 flex-row justify-start px-4 text-left text-[15px] leading-tight ${on ? tileOn : tileOff}`}
+            className={`${tile} min-h-20 flex-row justify-start px-4 text-left text-caption leading-tight ${on ? tileOn : tileOff}`}
           >
-            <span className={`grid size-10 shrink-0 place-items-center rounded-full ${on ? 'bg-primary text-white' : 'bg-bg text-primary'}`}>
-              {loading ? <LoaderCircle size={20} strokeWidth={2.4} className="animate-spin" aria-hidden="true" /> : on ? <Check size={20} strokeWidth={3} aria-hidden="true" /> : <w.icon size={20} strokeWidth={2.2} aria-hidden="true" />}
+            <span className={`grid size-12 shrink-0 place-items-center rounded-full ${on ? 'bg-primary text-white' : 'bg-bg text-primary'}`}>
+              {loading ? <LoaderCircle size={22} strokeWidth={2.4} className="animate-spin" aria-hidden="true" /> : on ? <Check size={22} strokeWidth={3} aria-hidden="true" /> : <w.icon size={22} strokeWidth={2.2} aria-hidden="true" />}
             </span>
             {w.label}
           </motion.button>
@@ -272,21 +272,21 @@ export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
               setBusy(null)
               onLoaded?.()
             }}
-            className={`relative flex min-h-24 w-full items-center gap-4 overflow-hidden rounded-[24px] bg-surface p-4 text-left shadow-soft ${demo === p.id ? 'ring-2 ring-primary' : ''} ${busy && !loading ? 'opacity-50' : ''}`}
+            className={`relative flex min-h-24 w-full items-center gap-4 overflow-hidden rounded-card bg-surface p-4 text-left shadow-soft ${demo === p.id ? 'ring-2 ring-primary' : ''} ${busy && !loading ? 'opacity-50' : ''}`}
           >
-            <span className={`grid size-14 shrink-0 place-items-center rounded-full text-2xl font-bold ${AVATAR[p.id]}`} aria-hidden="true">
+            <span className={`grid size-14 shrink-0 place-items-center rounded-full text-headline font-bold ${AVATAR[p.id]}`} aria-hidden="true">
               {p.name[0]}
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline gap-2">
-                <span className="text-[20px] font-bold text-ink">{p.name}</span>
-                <span className="num text-[15px] text-muted">{p.age}</span>
+                <span className="text-title font-bold text-ink">{p.name}</span>
+                <span className="num text-caption text-muted">{p.age}</span>
               </span>
-              <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[14px] font-bold text-muted">
+              <span className="mt-1 flex flex-wrap items-center gap-1.5 text-caption font-bold text-muted">
                 <span className="rounded-full bg-ink px-2 py-0.5 text-surface">{p.condition}</span>
                 {sens && <span className="grid size-7 place-items-center rounded-full bg-bg" title={sens.label}>{sens.icon(17)}</span>}
                 <span className="flex items-center gap-1">
-                  <MapPin size={15} strokeWidth={2.4} aria-hidden="true" />
+                  <MapPin size={16} strokeWidth={2.4} aria-hidden="true" />
                   {p.city.name}
                 </span>
               </span>
@@ -301,7 +301,7 @@ export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
             </AnimatePresence>
             {demo === p.id && !loading && (
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-white">
-                <Check size={18} strokeWidth={3} aria-label="Carregat" />
+                <Check size={22} strokeWidth={3} aria-label="Carregat" />
               </span>
             )}
           </motion.button>

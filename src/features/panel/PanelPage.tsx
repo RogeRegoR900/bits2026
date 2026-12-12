@@ -19,15 +19,15 @@ const KIND_LABEL: Record<CommunityRecord['kind'], string> = {
   habitatge: 'Adaptar casa',
 }
 
-const card = 'rounded-[24px] bg-surface p-5 shadow-soft'
+const card = 'rounded-card bg-surface p-5 shadow-soft'
 type Filter = 'tots' | 'EM' | 'ELA'
 
 function Kpi({ icon: Icon, value, label, tone }: { icon: typeof Hourglass; value: string; label: string; tone?: 'danger' }) {
   return (
     <div className={card}>
       <Icon size={22} strokeWidth={2.4} className={tone === 'danger' ? 'text-danger' : 'text-primary'} aria-hidden="true" />
-      <p className="num mt-2 text-4xl text-ink">{value}</p>
-      <p className="text-[15px] leading-snug text-muted">{label}</p>
+      <p className="num mt-2 text-display text-ink">{value}</p>
+      <p className="text-caption leading-snug text-muted">{label}</p>
     </div>
   )
 }
@@ -189,8 +189,8 @@ export function PanelPage() {
           <ArrowLeft size={22} strokeWidth={2.4} aria-hidden="true" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl leading-tight sm:text-3xl">Cost ocult de l’EM i l’ELA</h1>
-          <p className="flex items-center gap-1.5 text-[15px] font-bold text-warn">
+          <h1 className="text-headline leading-tight sm:text-headline">Cost ocult de l’EM i l’ELA</h1>
+          <p className="flex items-center gap-1.5 text-caption font-bold text-warn">
             <FlaskConical size={16} strokeWidth={2.6} aria-hidden="true" />
             Dades simulades · {rows.length} persones
           </p>
@@ -199,7 +199,7 @@ export function PanelPage() {
 
       <div role="radiogroup" aria-label="Malaltia" className="flex w-fit rounded-full bg-surface p-1 shadow-soft">
         {(['tots', 'EM', 'ELA'] as Filter[]).map((f) => (
-          <button key={f} role="radio" aria-checked={filter === f} onClick={() => setFilter(f)} className={`min-h-11 rounded-full px-5 font-bold ${filter === f ? 'bg-primary text-white' : 'text-muted'}`}>
+          <button key={f} role="radio" aria-checked={filter === f} onClick={() => setFilter(f)} className={`min-h-12 rounded-full px-5 font-bold ${filter === f ? 'bg-primary text-white' : 'text-muted'}`}>
             {f === 'tots' ? 'Totes' : f}
           </button>
         ))}
@@ -212,12 +212,12 @@ export function PanelPage() {
       </div>
 
       <section className={card}>
-        <h2 className="text-lg">Quant s’espera</h2>
-        <p className="text-[15px] text-muted">Les barres vermelles superen el termini legal.</p>
+        <h2 className="text-title">Quant s’espera</h2>
+        <p className="text-caption text-muted">Les barres vermelles superen el termini legal.</p>
         <div className="mt-3">
           <WaitHistogram rows={rows} you={rows.filter((r) => r.you).map((r) => r.waitDays)} />
         </div>
-        <p className="num mt-2 flex flex-wrap gap-x-4 text-[14px] text-muted">
+        <p className="num mt-2 flex flex-wrap gap-x-4 text-caption text-muted">
           <span>60 · objectiu Pla Cura</span>
           <span>180 · termini legal</span>
           <span>261 · mitjana real</span>
@@ -225,19 +225,19 @@ export function PanelPage() {
       </section>
 
       <section className={card}>
-        <h2 className="text-lg">Com més espera, més paga</h2>
-        <p className="text-[15px] text-muted">Cada punt és una família. Gris fosc: ELA. Verd: tu.</p>
+        <h2 className="text-title">Com més espera, més paga</h2>
+        <p className="text-caption text-muted">Cada punt és una família. Gris fosc: ELA. Verd: tu.</p>
         <div className="mt-3">
           <Scatter rows={rows} />
         </div>
       </section>
 
       <section className={card}>
-        <h2 className="text-lg">Per tipus d’ajut</h2>
+        <h2 className="text-title">Per tipus d’ajut</h2>
         <ul className="mt-3 space-y-3">
           {kinds.map((k) => (
             <li key={k.k}>
-              <div className="flex justify-between text-[15px]">
+              <div className="flex justify-between text-caption">
                 <span className="font-semibold text-ink">{KIND_LABEL[k.k]}</span>
                 <span className="num text-ink">
                   {Math.round(k.wait)} d · {eur(k.adv)}
@@ -252,10 +252,10 @@ export function PanelPage() {
       </section>
 
       <button onClick={csv} className="flex min-h-12 items-center gap-2 rounded-full bg-surface px-5 font-bold text-ink shadow-soft">
-        <Download size={20} strokeWidth={2.4} aria-hidden="true" />
+        <Download size={22} strokeWidth={2.4} aria-hidden="true" />
         Descarrega les dades (CSV)
       </button>
-      <p className="text-[14px] text-muted">Calibrat amb: espera mitjana de la dependència a Catalunya de 261 dies (Observatori Estatal de la Dependència, 2026) i despesa familiar de 7.000 a 18.000 € l’any (SEN, 2025).</p>
+      <p className="text-caption text-muted">Calibrat amb: espera mitjana de la dependència a Catalunya de 261 dies (Observatori Estatal de la Dependència, 2026) i despesa familiar de 7.000 a 18.000 € l’any (SEN, 2025).</p>
     </div>
   )
 }

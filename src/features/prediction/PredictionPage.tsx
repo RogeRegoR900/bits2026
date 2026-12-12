@@ -10,9 +10,9 @@ export function PredictionPage() {
   const pop = p.model.getPopulationWeights()
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-bold">Què m'afecta</h1>
-      <p className="text-sm text-gray-500">Model obert · après de {mine.trainedOn.days} dies</p>
-      <table className="w-full text-sm">
+      <h1 className="text-headline font-bold">Què m'afecta</h1>
+      <p className="text-caption text-gray-500">Model obert · après de {mine.trainedOn.days} dies</p>
+      <table className="w-full text-caption">
         <thead>
           <tr className="text-left text-gray-500"><th>Factor</th><th>Tu</th><th>Mitjana</th></tr>
         </thead>

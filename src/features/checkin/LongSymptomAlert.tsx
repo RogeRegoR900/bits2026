@@ -22,12 +22,12 @@ export function LongSymptomAlert() {
   if (!long.length) return null
   const names = long.map((e) => (e.type === 'brot' ? 'els símptomes del brot' : episodeLabel(e.type).toLowerCase())).join(', ')
   return (
-    <motion.section role="alert" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="mt-3.5 space-y-3 rounded-[22px] border-2 border-danger bg-danger-card p-4 text-ink">
-      <h2 className="flex items-center gap-2 text-lg text-danger">
+    <motion.section role="alert" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="mt-3.5 space-y-3 rounded-card border-2 border-danger bg-danger-card p-4 text-ink">
+      <h2 className="flex items-center gap-2 text-title text-danger">
         <TriangleAlert size={22} strokeWidth={2.4} aria-hidden="true" />
         Fa més de 24 hores
       </h2>
-      <p className="text-[15px] leading-snug">
+      <p className="text-caption leading-snug">
         Portes més d’un dia amb {names}. Quan dura tant, <b>pot ser un brot</b>. Parla amb el teu equip clínic perquè ho miri. L’app no pot fer aquest diagnòstic.
       </p>
       <div className="flex flex-wrap gap-2">

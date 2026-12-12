@@ -42,19 +42,19 @@ function Brand() {
   return (
     <div className="flex h-16 items-center gap-2 pt-[env(safe-area-inset-top)]">
       <img src="/favicon.svg" alt="" className="size-8" />
-      <span className="text-lg font-bold text-ink">Clariana</span>
+      <span className="text-title font-bold text-ink">Clariana</span>
     </div>
   )
 }
 
 function Empty({ title, text }: { title: string; text: string }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-10 flex flex-col items-center gap-4 rounded-[28px] bg-surface p-8 text-center shadow-soft">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-10 flex flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-soft">
       <span className="grid size-16 place-items-center rounded-full bg-bg text-muted">
-        <Link2Off size={30} strokeWidth={2.2} aria-hidden="true" />
+        <Link2Off size={28} strokeWidth={2.2} aria-hidden="true" />
       </span>
-      <h1 className="text-2xl">{title}</h1>
-      <p className="text-[17px] text-muted">{text}</p>
+      <h1 className="text-headline">{title}</h1>
+      <p className="text-body text-muted">{text}</p>
     </motion.div>
   )
 }
@@ -75,15 +75,15 @@ function FactorInfo({ f, onClose }: { f?: ShownFactor; onClose: () => void }) {
     <Sheet open={!!f} title={f?.label ?? ''} onClose={onClose}>
       {f && c && Icon && (
         <div className="grid gap-3">
-          <div className="flex items-center gap-4 rounded-3xl p-4" style={{ background: c.card }}>
+          <div className="flex items-center gap-4 rounded-card p-4" style={{ background: c.card }}>
             <span className="grid size-14 shrink-0 place-items-center rounded-full" style={{ background: c.bg, color: c.fg }}>
               <Icon size={28} strokeWidth={2.2} aria-hidden="true" />
             </span>
-            <span className="text-lg font-bold" style={{ color: c.fg }}>
+            <span className="text-title font-bold" style={{ color: c.fg }}>
               {FRIEND_SAY[f.status]}
             </span>
           </div>
-          <p className="text-[17px] leading-snug text-ink">{f.why}</p>
+          <p className="text-body leading-snug text-ink">{f.why}</p>
         </div>
       )}
     </Sheet>
@@ -94,7 +94,7 @@ function FactorInfo({ f, onClose }: { f?: ShownFactor; onClose: () => void }) {
 function DayTabs({ days, picked, today, onPick }: { days: { d: string; score: number }[]; picked: number; today: string; onPick: (i: number) => void }) {
   const label = (d: string) => (d === today ? 'Avui' : d === addDays(today, 1) ? 'Demà' : WEEKDAY[dayOf(d).getDay()])
   return (
-    <div role="tablist" aria-label="Dia" className="mb-4 flex gap-1 rounded-3xl bg-track p-1">
+    <div role="tablist" aria-label="Dia" className="mb-4 flex gap-1 rounded-card bg-track p-1">
       {days.map((d, i) => {
         const on = i === picked
         return (
@@ -104,12 +104,12 @@ function DayTabs({ days, picked, today, onPick }: { days: { d: string; score: nu
             aria-selected={on}
             aria-label={`${longDate(d.d)}: ${d.score}`}
             onClick={() => onPick(i)}
-            className={`relative flex min-h-12 flex-1 flex-col items-center justify-center rounded-[20px] text-[15px] font-bold ${on ? 'text-ink' : 'text-muted'}`}
+            className={`relative flex min-h-12 flex-1 flex-col items-center justify-center rounded-card text-caption font-bold ${on ? 'text-ink' : 'text-muted'}`}
           >
-            {on && <motion.span layoutId="shared-day" className="absolute inset-0 rounded-[20px] bg-surface shadow-soft" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+            {on && <motion.span layoutId="shared-day" className="absolute inset-0 rounded-card bg-surface shadow-soft" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
             <span className="relative leading-tight">{label(d.d)}</span>
             {days.length > 2 && (
-              <span className="num relative text-[13px] leading-tight" style={{ color: BAND_INK[bandOf(d.score)] }}>
+              <span className="num relative text-micro leading-tight" style={{ color: BAND_INK[bandOf(d.score)] }}>
                 {d.score}
               </span>
             )}
@@ -152,7 +152,7 @@ function Status({ s }: { s: SharedLink }) {
 
   return (
     <>
-      <h1 className="text-[28px] leading-tight">{s.n ? `Com està ${s.n}` : 'Com està avui'}</h1>
+      <h1 className="text-headline leading-tight">{s.n ? `Com està ${s.n}` : 'Com està avui'}</h1>
       <p className="mb-4 text-muted">{isToday ? (nowHour !== undefined ? `Ara, ${hhmm(now)}` : 'Avui') : longDate(day.d)}</p>
       {days.length > 1 && <DayTabs days={scores} picked={i} today={today} onPick={setPicked} />}
       <Gauge score={score} />
@@ -182,12 +182,12 @@ function Status({ s }: { s: SharedLink }) {
             const Icon = factorByKey[f.key].icon
             return (
               <li key={f.key}>
-                <button onClick={() => setFactor(f)} className="flex min-h-14 w-full items-center gap-3 rounded-[24px] bg-surface px-3 text-left shadow-soft">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full" style={{ background: c.bg, color: c.fg }}>
-                    <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
+                <button onClick={() => setFactor(f)} className="flex min-h-14 w-full items-center gap-3 rounded-card bg-surface px-3 text-left shadow-soft">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full" style={{ background: c.bg, color: c.fg }}>
+                    <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
                   </span>
                   <span className="flex-1 font-bold text-ink">{f.label}</span>
-                  <span className="rounded-full px-3 py-1 text-[15px] font-bold" style={{ background: c.bg, color: c.fg }}>
+                  <span className="rounded-full px-3 py-1 text-caption font-bold" style={{ background: c.bg, color: c.fg }}>
                     {FRIEND_SAY[f.status]}
                   </span>
                 </button>
@@ -197,14 +197,14 @@ function Status({ s }: { s: SharedLink }) {
         </ul>
       )}
 
-      <p className="mt-4 flex items-center justify-center gap-2 text-[15px] text-muted">
+      <p className="mt-4 flex items-center justify-center gap-2 text-caption text-muted">
         <Clock size={16} strokeWidth={2.4} aria-hidden="true" />
         Previsió de les {hhmm(new Date(s.t))} · {untilText(s.x, now)}
       </p>
 
       <Faq condition={s.cond} />
 
-      <p className="mt-8 flex items-center justify-center gap-2 text-[15px] text-muted">
+      <p className="mt-8 flex items-center justify-center gap-2 text-caption text-muted">
         <LockKeyhole size={16} strokeWidth={2.4} aria-hidden="true" />
         Les dades viuen dins de l’enllaç
       </p>

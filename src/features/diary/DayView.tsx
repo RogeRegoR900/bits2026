@@ -132,13 +132,13 @@ function useDay(date: string) {
 
 function Tile({ icon: Icon, tone, value, unit, label }: { icon: LucideIcon; tone: Tone; value?: string; unit?: string; label: string }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-[20px] bg-surface p-3 shadow-soft" role="group" aria-label={`${label}: ${value ?? 'sense dades'} ${unit ?? ''}`}>
+    <div className="flex flex-col gap-1.5 rounded-card bg-surface p-3 shadow-soft" role="group" aria-label={`${label}: ${value ?? 'sense dades'} ${unit ?? ''}`}>
       <span className={`grid size-9 place-items-center rounded-full ${BUBBLE[value === undefined ? 'neutral' : tone]}`}>
-        <Icon size={19} strokeWidth={2.3} aria-hidden="true" />
+        <Icon size={22} strokeWidth={2.3} aria-hidden="true" />
       </span>
-      <span className={`num text-2xl leading-none ${value === undefined ? 'text-muted' : 'text-ink'}`} aria-hidden="true">
+      <span className={`num text-headline leading-none ${value === undefined ? 'text-muted' : 'text-ink'}`} aria-hidden="true">
         {value ?? '–'}
-        {value !== undefined && unit && <span className="ml-0.5 text-[15px] text-muted">{unit}</span>}
+        {value !== undefined && unit && <span className="ml-0.5 text-caption text-muted">{unit}</span>}
       </span>
     </div>
   )
@@ -146,8 +146,8 @@ function Tile({ icon: Icon, tone, value, unit, label }: { icon: LucideIcon; tone
 
 function Pill({ icon: Icon, cls, children }: { icon: LucideIcon; cls: string; children: ReactNode }) {
   return (
-    <span className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold ${cls}`}>
-      <Icon size={18} strokeWidth={2.4} aria-hidden="true" />
+    <span className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-caption font-bold ${cls}`}>
+      <Icon size={22} strokeWidth={2.4} aria-hidden="true" />
       {children}
     </span>
   )
@@ -239,7 +239,7 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
       className="touch-pan-y space-y-4"
     >
       <HeaderCenter>
-        <h1 className="truncate text-center text-[19px] leading-tight">{shortDate(date)}</h1>
+        <h1 className="truncate text-center text-title leading-tight">{shortDate(date)}</h1>
       </HeaderCenter>
 
       <div className="flex items-center justify-between gap-2">
@@ -258,13 +258,13 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
         </div>
         <nav aria-label="Dies" className="flex shrink-0 items-center rounded-full bg-surface shadow-soft">
           <button onClick={() => onDay(addDays(date, -1))} aria-label="Dia anterior" className="grid size-12 place-items-center rounded-full text-ink">
-            <ChevronLeft size={24} strokeWidth={2.4} aria-hidden="true" />
+            <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
           </button>
           <button onClick={onBack} aria-label="Torna al calendari" className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary">
             <CalendarDays size={22} strokeWidth={2.2} aria-hidden="true" />
           </button>
           <button onClick={() => onDay(addDays(date, 1))} aria-label="Dia següent" className="grid size-12 place-items-center rounded-full text-ink">
-            <ChevronRight size={24} strokeWidth={2.4} aria-hidden="true" />
+            <ChevronRight size={22} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </nav>
       </div>
@@ -278,7 +278,7 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
       )}
 
       {all.length > 0 && (
-        <ol className="relative space-y-1 rounded-[24px] bg-surface py-3 pl-3 pr-2 shadow-soft">
+        <ol className="relative space-y-1 rounded-card bg-surface py-3 pl-3 pr-2 shadow-soft">
           <span aria-hidden="true" className="absolute bottom-6 left-[calc(5.5rem-1.5px)] top-6 w-[3px] rounded-full bg-line" />
           <AnimatePresence initial={false}>
             {all.map((it) => {
@@ -292,25 +292,25 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
                     className="flex min-h-12 w-full items-center gap-2 text-left"
                     disabled={!it.onDelete}
                   >
-                    <time className="num w-12 shrink-0 text-right text-[14px] text-muted">{it.time}</time>
-                    <span className={`relative z-10 grid size-10 shrink-0 place-items-center rounded-full ring-4 ring-surface ${BUBBLE[it.tone]}`}>
-                      <Icon size={19} strokeWidth={2.3} aria-hidden="true" />
+                    <time className="num w-12 shrink-0 text-right text-caption text-muted">{it.time}</time>
+                    <span className={`relative z-10 grid size-12 shrink-0 place-items-center rounded-full ring-4 ring-surface ${BUBBLE[it.tone]}`}>
+                      <Icon size={22} strokeWidth={2.3} aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1 pl-1">
                       <span className="block truncate font-bold text-ink">{it.title}</span>
                       {it.aid && (
-                        <span className="inline-flex items-center gap-1 text-[13px] font-bold text-warn">
-                          <HandCoins size={14} strokeWidth={2.4} aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 text-micro font-bold text-warn">
+                          <HandCoins size={16} strokeWidth={2.4} aria-hidden="true" />
                           Ajut
                         </span>
                       )}
                     </span>
-                    {it.value && <span className="num shrink-0 pr-1 text-[17px] text-ink">{it.value}</span>}
+                    {it.value && <span className="num shrink-0 pr-1 text-body text-ink">{it.value}</span>}
                   </button>
                   {it.ongoing && (
-                    <div className="mb-1 ml-[6.25rem] flex flex-wrap items-center gap-2 text-[14px] font-bold text-muted">
+                    <div className="mb-1 ml-[6.25rem] flex flex-wrap items-center gap-2 text-caption font-bold text-muted">
                       <span className="num">{it.ongoing.hours} h</span>
-                      <button onClick={() => endEpisode(it.ongoing!.id)} className="min-h-11 rounded-full bg-primary-soft px-4 text-primary">
+                      <button onClick={() => endEpisode(it.ongoing!.id)} className="min-h-12 rounded-full bg-primary-soft px-4 text-primary">
                         Ja m’ha passat
                       </button>
                     </div>
@@ -318,8 +318,8 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
                   <AnimatePresence>
                     {isOpen && it.onDelete && (
                       <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                        <button onClick={it.onDelete} className="mb-1 ml-[6.25rem] flex min-h-11 items-center gap-2 rounded-full bg-danger-soft px-4 font-bold text-danger">
-                          <Trash2 size={18} strokeWidth={2.3} aria-hidden="true" />
+                        <button onClick={it.onDelete} className="mb-1 ml-[6.25rem] flex min-h-12 items-center gap-2 rounded-full bg-danger-soft px-4 font-bold text-danger">
+                          <Trash2 size={22} strokeWidth={2.3} aria-hidden="true" />
                           Esborra
                         </button>
                       </motion.div>
@@ -334,13 +334,13 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
 
       {spent > 0 && (
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-[24px] bg-surface p-4 shadow-soft">
-            <p className="num text-3xl text-ink">{eur(spent)}</p>
-            <p className="text-[14px] font-semibold text-muted">{future ? 'previst' : 'ha costat'}</p>
+          <div className="rounded-card bg-surface p-4 shadow-soft">
+            <p className="num text-headline text-ink">{eur(spent)}</p>
+            <p className="text-caption font-semibold text-muted">{future ? 'previst' : 'ha costat'}</p>
           </div>
-          <div className="rounded-[24px] bg-surface p-4 shadow-soft">
-            <p className={`num text-3xl ${pending ? 'text-warn' : 'text-muted'}`}>{eur(pending)}</p>
-            <p className="text-[14px] font-semibold text-muted">pendent d’ajut</p>
+          <div className="rounded-card bg-surface p-4 shadow-soft">
+            <p className={`num text-headline ${pending ? 'text-warn' : 'text-muted'}`}>{eur(pending)}</p>
+            <p className="text-caption font-semibold text-muted">pendent d’ajut</p>
           </div>
         </div>
       )}
@@ -350,9 +350,9 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
           {HUB.map((a) => {
             const Icon = a.icon
             return (
-              <motion.button key={a.title} whileTap={{ scale: 0.92 }} onClick={() => quick.open(a.state, date)} className="flex flex-col items-center gap-1 text-[13px] font-bold text-muted">
+              <motion.button key={a.title} whileTap={{ scale: 0.92 }} onClick={() => quick.open(a.state, date)} className="flex flex-col items-center gap-1 text-micro font-bold text-muted">
                 <span className="grid size-14 place-items-center rounded-full border-2 border-dashed border-line text-primary">
-                  <Icon size={24} strokeWidth={2.2} aria-hidden="true" />
+                  <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
                 </span>
                 {a.title}
               </motion.button>

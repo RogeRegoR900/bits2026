@@ -72,7 +72,7 @@ export function RadialMenu() {
                 <motion.button
                   key={it.key}
                   onClick={() => choose(it.key)}
-                  className="absolute left-1/2 top-1/2 flex w-[84px] flex-col items-center gap-1.5 text-sm font-bold text-white"
+                  className="absolute left-1/2 top-1/2 flex w-[84px] flex-col items-center gap-1.5 text-caption font-bold text-white"
                   style={{ marginLeft: -42, marginTop: -30, zIndex: ITEMS.length - i }}
                   initial={{ x: 0, y: 0, opacity: 0, scale: 0.3 }}
                   animate={{ x: p.x, y: p.y, opacity: 1, scale: 1 }}
@@ -80,7 +80,7 @@ export function RadialMenu() {
                   transition={{ type: 'spring', stiffness: 460, damping: 28, delay: i * 0.035 }}
                 >
                   <span className="grid size-[60px] place-items-center rounded-full shadow-[0_6px_16px_rgb(0_0_0/0.18)]" style={{ background: it.bg, color: it.fg }}>
-                    <Icon size={26} strokeWidth={2.2} aria-hidden="true" />
+                    <Icon size={28} strokeWidth={2.2} aria-hidden="true" />
                   </span>
                   {it.label}
                 </motion.button>
@@ -95,7 +95,7 @@ export function RadialMenu() {
           className="relative grid size-[70px] place-items-center rounded-full bg-primary text-white shadow-[0_8px_20px_rgb(47_122_79/0.35)]"
         >
           <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ type: 'spring', stiffness: 320, damping: 20 }} className="grid">
-            <Plus size={32} strokeWidth={2.6} aria-hidden="true" />
+            <Plus size={28} strokeWidth={2.6} aria-hidden="true" />
           </motion.span>
         </motion.button>
       </div>

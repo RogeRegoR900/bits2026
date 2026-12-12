@@ -22,7 +22,7 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
           role="radio"
           aria-checked={value === o.v}
           onClick={() => onChange(o.v)}
-          className={`min-h-11 flex-1 rounded-full px-2 text-[15px] font-bold transition-colors ${value === o.v ? 'bg-surface text-ink shadow-soft' : 'text-muted'}`}
+          className={`min-h-12 flex-1 rounded-full px-2 text-caption font-bold transition-colors ${value === o.v ? 'bg-surface text-ink shadow-soft' : 'text-muted'}`}
         >
           {o.label}
         </button>
@@ -36,7 +36,7 @@ const Primary = ({ onClick, disabled, children }: { onClick: () => void; disable
     whileTap={{ scale: 0.97 }}
     disabled={disabled}
     onClick={onClick}
-    className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-lg font-bold text-white disabled:opacity-40"
+    className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-white disabled:opacity-40"
   >
     {children}
   </motion.button>
@@ -59,7 +59,7 @@ function WhenPicker({ date, setDate }: { date: string; setDate: (d: string) => v
         ]}
       />
       {when === 'altre' && (
-        <input type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} className="min-h-12 rounded-2xl border-2 border-line bg-surface px-2 text-ink" aria-label="Dia" />
+        <input type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} className="min-h-12 rounded-inner border-2 border-line bg-surface px-2 text-ink" aria-label="Dia" />
       )}
     </div>
   )
@@ -95,11 +95,11 @@ export function ExpenseForm({ onDone }: { onDone: () => void }) {
                 setCat(c.key)
                 if (!!c.hours !== hours) setValue('')
               }}
-              className={`flex min-h-[62px] flex-col items-center justify-center gap-0.5 rounded-3xl border-2 text-[13px] font-bold leading-tight transition-colors ${
+              className={`flex min-h-[62px] flex-col items-center justify-center gap-0.5 rounded-card border-2 text-micro font-bold leading-tight transition-colors ${
                 on ? 'border-primary bg-primary-soft text-ink' : 'border-transparent bg-bg text-ink'
               }`}
             >
-              <Icon size={24} strokeWidth={2.2} className={on ? 'text-primary' : 'text-muted'} aria-hidden="true" />
+              <Icon size={22} strokeWidth={2.2} className={on ? 'text-primary' : 'text-muted'} aria-hidden="true" />
               {c.label}
             </motion.button>
           )
@@ -107,9 +107,9 @@ export function ExpenseForm({ onDone }: { onDone: () => void }) {
       </div>
 
       <div className="my-2 flex items-end justify-center gap-2" aria-live="polite">
-        <span className="num text-5xl text-ink">{value || '0'}</span>
-        <span className="num mb-1 text-2xl text-muted">{hours ? 'h' : '€'}</span>
-        {hours && n > 0 && <span className="num mb-1 ml-2 text-xl text-primary">= {eur(amount)}</span>}
+        <span className="num text-display text-ink">{value || '0'}</span>
+        <span className="num mb-1 text-headline text-muted">{hours ? 'h' : '€'}</span>
+        {hours && n > 0 && <span className="num mb-1 ml-2 text-title text-primary">= {eur(amount)}</span>}
       </div>
 
       <NumPad value={value} onChange={setValue} decimals={!hours} max={hours ? 24 : 99999} compact />
@@ -122,9 +122,9 @@ export function ExpenseForm({ onDone }: { onDone: () => void }) {
           <button
             onClick={() => setEvery((e) => (e === 'no' ? 'month' : e === 'month' ? 'week' : 'no'))}
             aria-label={`Es repeteix: ${EVERY_LABEL[every]}`}
-            className={`flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-bold transition-colors ${every === 'no' ? 'border-2 border-transparent bg-bg text-muted' : 'border-2 border-primary bg-primary-soft text-primary'}`}
+            className={`flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-4 text-caption font-bold transition-colors ${every === 'no' ? 'border-2 border-transparent bg-bg text-muted' : 'border-2 border-primary bg-primary-soft text-primary'}`}
           >
-            <Repeat size={18} strokeWidth={2.6} aria-hidden="true" />
+            <Repeat size={22} strokeWidth={2.6} aria-hidden="true" />
             {EVERY_LABEL[every]}
           </button>
         )}
@@ -145,7 +145,7 @@ export function ExpenseForm({ onDone }: { onDone: () => void }) {
           onDone()
         }}
       >
-        {every !== 'no' && !hours && <Repeat size={20} strokeWidth={2.6} aria-hidden="true" />}
+        {every !== 'no' && !hours && <Repeat size={22} strokeWidth={2.6} aria-hidden="true" />}
         {!cat ? 'Tria què és' : n <= 0 ? (hours ? 'Quantes hores?' : 'Quant ha costat?') : `Desa ${eur(amount, amount % 1 ? 2 : 0)}`}
       </Primary>
     </div>
@@ -169,16 +169,16 @@ function AidGrid({ onPick }: { onPick: (a: AidInfo | null) => void }) {
             transition={{ delay: i * 0.025 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => onPick(a)}
-            className="flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-3xl bg-bg px-1 text-center text-[13px] font-bold leading-tight text-ink"
+            className="flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-card bg-bg px-1 text-center text-micro font-bold leading-tight text-ink"
           >
-            <span className="grid size-10 place-items-center rounded-full bg-surface text-primary">
+            <span className="grid size-12 place-items-center rounded-full bg-surface text-primary">
               <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
             </span>
             {a.short}
           </motion.button>
         )
       })}
-      <motion.button whileTap={{ scale: 0.95 }} onClick={() => onPick(null)} className="flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-3xl border-2 border-dashed border-line text-[13px] font-bold text-muted">
+      <motion.button whileTap={{ scale: 0.95 }} onClick={() => onPick(null)} className="flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-card border-2 border-dashed border-line text-micro font-bold text-muted">
         <Plus size={22} strokeWidth={2.4} aria-hidden="true" />
         Un altre
       </motion.button>
@@ -194,7 +194,7 @@ function DocsChecklist({ info, done, onToggle }: { info: AidInfo; done: string[]
         const on = done.includes(d.id)
         return (
           <li key={d.id}>
-            <button onClick={() => onToggle(d.id)} aria-pressed={on} className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-bg px-3 text-left text-[15px] font-semibold text-ink">
+            <button onClick={() => onToggle(d.id)} aria-pressed={on} className="flex min-h-12 w-full items-center gap-3 rounded-inner bg-bg px-3 text-left text-caption font-semibold text-ink">
               <span className={`grid size-7 shrink-0 place-items-center rounded-full border-2 ${on ? 'border-primary bg-primary text-white' : 'border-line bg-surface'}`}>
                 {on && <Check size={16} strokeWidth={3} aria-hidden="true" />}
               </span>
@@ -225,21 +225,21 @@ export function AidForm({ initialKind, onDone }: { initialKind?: string; onDone:
   return (
     <div className="grid gap-3">
       {info ? (
-        <div className="flex items-start gap-3 rounded-3xl bg-primary-soft p-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-primary">
-            <info.icon size={24} strokeWidth={2.2} aria-hidden="true" />
+        <div className="flex items-start gap-3 rounded-card bg-primary-soft p-4">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-primary">
+            <info.icon size={22} strokeWidth={2.2} aria-hidden="true" />
           </span>
           <div>
             <p className="font-bold leading-snug text-ink">{info.name}</p>
-            <p className="mt-1 text-[15px] leading-snug text-muted">{info.what}</p>
-            <a href={info.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-primary">
-              <ExternalLink size={18} strokeWidth={2.4} aria-hidden="true" />
+            <p className="mt-1 text-caption leading-snug text-muted">{info.what}</p>
+            <a href={info.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-12 items-center gap-1.5 font-bold text-primary">
+              <ExternalLink size={22} strokeWidth={2.4} aria-hidden="true" />
               Tràmit oficial
             </a>
           </div>
         </div>
       ) : (
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom de l'ajut o la beca" className="min-h-14 rounded-2xl border-2 border-line bg-surface px-4 text-lg text-ink placeholder:text-muted" />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom de l'ajut o la beca" className="min-h-14 rounded-inner border-2 border-line bg-surface px-4 text-title text-ink placeholder:text-muted" />
       )}
 
       <Seg<Stage>
@@ -256,26 +256,26 @@ export function AidForm({ initialKind, onDone }: { initialKind?: string; onDone:
       {stage === 'preparant' && info && <DocsChecklist info={info} done={docs} onToggle={(id) => setDocs((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]))} />}
 
       {stage !== 'preparant' && (
-        <label className="flex min-h-12 items-center justify-between gap-3 text-[15px] font-bold text-muted">
+        <label className="flex min-h-12 items-center justify-between gap-3 text-caption font-bold text-muted">
           <span className="flex items-center gap-2">
-            <Send size={18} strokeWidth={2.4} aria-hidden="true" />
+            <Send size={22} strokeWidth={2.4} aria-hidden="true" />
             Demanat el
           </span>
-          <input type="date" value={applied} max={localDay()} onChange={(e) => e.target.value && setApplied(e.target.value)} className="min-h-12 rounded-2xl border-2 border-line bg-surface px-2 text-ink" />
+          <input type="date" value={applied} max={localDay()} onChange={(e) => e.target.value && setApplied(e.target.value)} className="min-h-12 rounded-inner border-2 border-line bg-surface px-2 text-ink" />
         </label>
       )}
       {stage === 'concedit' && (
         <>
-          <label className="flex min-h-12 items-center justify-between gap-3 text-[15px] font-bold text-muted">
+          <label className="flex min-h-12 items-center justify-between gap-3 text-caption font-bold text-muted">
             <span className="flex items-center gap-2">
-              <CircleCheck size={18} strokeWidth={2.4} aria-hidden="true" />
+              <CircleCheck size={22} strokeWidth={2.4} aria-hidden="true" />
               Concedit el
             </span>
-            <input type="date" value={resolved} min={applied} max={localDay()} onChange={(e) => e.target.value && setResolved(e.target.value)} className="min-h-12 rounded-2xl border-2 border-line bg-surface px-2 text-ink" />
+            <input type="date" value={resolved} min={applied} max={localDay()} onChange={(e) => e.target.value && setResolved(e.target.value)} className="min-h-12 rounded-inner border-2 border-line bg-surface px-2 text-ink" />
           </label>
           <div className="flex items-end justify-center gap-2">
-            <span className="num text-4xl text-ink">{value || '0'}</span>
-            <span className="num mb-1 text-xl text-muted">{period === 'month' ? '€ al mes' : '€'}</span>
+            <span className="num text-display text-ink">{value || '0'}</span>
+            <span className="num mb-1 text-title text-muted">{period === 'month' ? '€ al mes' : '€'}</span>
           </div>
           <NumPad value={value} onChange={setValue} />
         </>
@@ -298,7 +298,7 @@ export function AidForm({ initialKind, onDone }: { initialKind?: string; onDone:
           onDone()
         }}
       >
-        <FileCheck size={20} strokeWidth={2.4} aria-hidden="true" />
+        <FileCheck size={22} strokeWidth={2.4} aria-hidden="true" />
         Desa
       </Primary>
     </div>
@@ -319,17 +319,17 @@ export function AidEdit({ id, onDone }: { id: number; onDone: () => void }) {
 
   return (
     <div className="grid gap-3">
-      <p className="text-lg font-bold leading-snug text-ink">{aid.name}</p>
+      <p className="text-title font-bold leading-snug text-ink">{aid.name}</p>
 
       {aid.status === 'preparant' && info && (
         <>
           <DocsChecklist info={info} done={aid.docs ?? []} onToggle={(d) => updateAid(id, { docs: (aid.docs ?? []).includes(d) ? (aid.docs ?? []).filter((x) => x !== d) : [...(aid.docs ?? []), d] })} />
           <a href={info.url} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-primary font-bold text-primary">
-            <ExternalLink size={18} strokeWidth={2.4} aria-hidden="true" />
+            <ExternalLink size={22} strokeWidth={2.4} aria-hidden="true" />
             Obre el tràmit oficial
           </a>
           <Primary onClick={() => save({ status: 'pendent', appliedAt: localDay() })}>
-            <Send size={20} strokeWidth={2.4} aria-hidden="true" />
+            <Send size={22} strokeWidth={2.4} aria-hidden="true" />
             L'he demanat avui
           </Primary>
         </>
@@ -349,12 +349,12 @@ export function AidEdit({ id, onDone }: { id: number; onDone: () => void }) {
           {answer === 'concedit' && (
             <>
               <div className="flex items-end justify-center gap-2">
-                <span className="num text-4xl text-ink">{value || '0'}</span>
-                <span className="num mb-1 text-xl text-muted">{aid.period === 'month' ? '€ al mes' : '€'}</span>
+                <span className="num text-display text-ink">{value || '0'}</span>
+                <span className="num mb-1 text-title text-muted">{aid.period === 'month' ? '€ al mes' : '€'}</span>
               </div>
               <NumPad value={value} onChange={setValue} />
-              <p className="flex items-center gap-2 text-[15px] font-bold text-muted">
-                <Hourglass size={18} strokeWidth={2.4} aria-hidden="true" />
+              <p className="flex items-center gap-2 text-caption font-bold text-muted">
+                <Hourglass size={22} strokeWidth={2.4} aria-hidden="true" />
                 Quan el cobraràs?
               </p>
               <Seg
@@ -379,7 +379,7 @@ export function AidEdit({ id, onDone }: { id: number; onDone: () => void }) {
                 )
               }
             >
-              {answer === 'concedit' ? <CircleCheck size={20} strokeWidth={2.4} aria-hidden="true" /> : <CircleX size={20} strokeWidth={2.4} aria-hidden="true" />}
+              {answer === 'concedit' ? <CircleCheck size={22} strokeWidth={2.4} aria-hidden="true" /> : <CircleX size={22} strokeWidth={2.4} aria-hidden="true" />}
               Desa la resposta
             </Primary>
           )}
@@ -387,7 +387,7 @@ export function AidEdit({ id, onDone }: { id: number; onDone: () => void }) {
       )}
 
       <button onClick={() => deleteAid(id).then(onDone)} className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-full font-bold text-danger">
-        <Trash2 size={18} strokeWidth={2.4} aria-hidden="true" />
+        <Trash2 size={22} strokeWidth={2.4} aria-hidden="true" />
         Esborra
       </button>
     </div>

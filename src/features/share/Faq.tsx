@@ -38,7 +38,7 @@ function ChartHelp() {
   return (
     <ul className="grid gap-3">
       {row(
-        <span className="num text-xl" style={{ color: 'var(--color-good)' }}>
+        <span className="num text-title" style={{ color: 'var(--color-good)' }}>
           72
         </span>,
         'El número és com està ara, sobre 100. Verd: bé. Groc: a mig gas. Vermell: dia dur.',
@@ -59,7 +59,7 @@ function ChartHelp() {
       {row(<span className="h-7 w-[3px] rounded bg-ink" />, 'La ratlla fosca és ara mateix. Es mou sola.')}
       {row(
         <span className="grid size-7 place-items-center rounded-full bg-danger-soft text-danger">
-          <BatteryLow size={15} strokeWidth={2.4} />
+          <BatteryLow size={16} strokeWidth={2.4} />
         </span>,
         'Si hi ha icones, és el que més li afecta. Toca-les per saber-ne més.',
       )}
@@ -182,12 +182,12 @@ function Row({ item, open, onToggle }: { item: Item; open: boolean; onToggle: ()
   const id = useId()
   const Icon = item.icon
   return (
-    <li className="rounded-[24px] bg-surface shadow-soft">
+    <li className="rounded-card bg-surface shadow-soft">
       <button aria-expanded={open} aria-controls={id} onClick={onToggle} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
           <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
         </span>
-        <span className="flex-1 text-[17px] font-bold leading-snug text-ink">{item.q}</span>
+        <span className="flex-1 text-body font-bold leading-snug text-ink">{item.q}</span>
         <motion.span animate={{ rotate: open ? 180 : 0 }} className="text-muted">
           <ChevronDown size={22} strokeWidth={2.4} aria-hidden="true" />
         </motion.span>
@@ -195,7 +195,7 @@ function Row({ item, open, onToggle }: { item: Item; open: boolean; onToggle: ()
       <AnimatePresence initial={false}>
         {open && (
           <motion.div id={id} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }} className="overflow-hidden">
-            <div className="px-4 pb-4 text-[17px] leading-relaxed text-ink">{item.a}</div>
+            <div className="px-4 pb-4 text-body leading-relaxed text-ink">{item.a}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -208,7 +208,7 @@ export function Faq({ condition }: { condition: Condition }) {
   const items = FAQ[condition] ?? FAQ.EM
   return (
     <section aria-labelledby="faq" className="mt-8">
-      <h2 id="faq" className="mb-3 text-xl">
+      <h2 id="faq" className="mb-3 text-title">
         Preguntes freqüents
       </h2>
       <ul className="grid gap-2.5">

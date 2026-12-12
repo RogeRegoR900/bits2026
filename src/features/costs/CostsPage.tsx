@@ -1,3 +1,4 @@
+import { SECTION_TITLE } from '../../ui/kit'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, CircleCheck, CircleX, FileClock, Hourglass, Plus, Repeat, Scale, Trash2, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -14,7 +15,7 @@ import { usePrefs } from '../../core/prefs/prefs'
 import { Piggy } from './Piggy'
 import { ContributeSheet } from './Contribute'
 
-const card = 'rounded-[24px] bg-surface p-4 shadow-soft'
+const card = 'rounded-card bg-surface p-4 shadow-soft'
 const shortDate = (d: string) => new Date(d + 'T12:00').toLocaleDateString('ca', { day: 'numeric', month: 'short' })
 
 /** Línia del temps d'un ajut: de la sol·licitud a avui, amb les marques de 60, 180 i 261 dies. */
@@ -34,7 +35,7 @@ function WaitTrack({ w }: { w: AidWait }) {
       {marks.map((m) => (
         <div key={m.label} className="absolute top-0 flex -translate-x-1/2 flex-col items-center" style={{ left: `${(m.d / max) * 100}%` }}>
           <span className={`h-[18px] w-[3px] rounded-full ${m.soft ? 'bg-muted/50' : 'bg-ink'}`} />
-          <span className="num mt-0.5 whitespace-nowrap text-[12px] text-muted">
+          <span className="num mt-0.5 whitespace-nowrap text-micro text-muted">
             {m.d}
           </span>
         </div>
@@ -50,20 +51,20 @@ function AidRow({ w, onOpen }: { w: AidWait; onOpen: () => void }) {
   return (
     <button onClick={onOpen} className={`${card} w-full text-left`}>
       <div className="flex items-center gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-bg text-primary">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-bg text-primary">
           <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-bold text-ink">{info?.short ?? w.name}</span>
-          <span className="flex items-center gap-1 text-[14px] font-semibold text-muted">
-            {w.pending ? <Hourglass size={14} strokeWidth={2.6} aria-hidden="true" /> : w.aid.status === 'denegat' ? <CircleX size={14} strokeWidth={2.6} aria-hidden="true" /> : <CircleCheck size={14} strokeWidth={2.6} aria-hidden="true" />}
+          <span className="flex items-center gap-1 text-caption font-semibold text-muted">
+            {w.pending ? <Hourglass size={16} strokeWidth={2.6} aria-hidden="true" /> : w.aid.status === 'denegat' ? <CircleX size={16} strokeWidth={2.6} aria-hidden="true" /> : <CircleCheck size={16} strokeWidth={2.6} aria-hidden="true" />}
             {w.pending ? 'Esperant' : w.aid.status === 'denegat' ? 'Denegat' : 'Concedit'}
             {w.advanced > 0 && <span className="num ml-1 text-ink">· {eur(w.advanced)}</span>}
           </span>
         </span>
         <span className="text-right">
-          <span className={`num block text-2xl leading-none ${over ? 'text-danger' : 'text-ink'}`}>{w.days}</span>
-          <span className="text-[13px] font-semibold text-muted">dies</span>
+          <span className={`num block text-headline leading-none ${over ? 'text-danger' : 'text-ink'}`}>{w.days}</span>
+          <span className="text-micro font-semibold text-muted">dies</span>
         </span>
       </div>
       {w.pending && w.legalDays && <WaitTrack w={w} />}
@@ -85,13 +86,13 @@ function YouAndOthers({ myWait, myAdvanced, onContribute, contributed }: { myWai
   return (
     <section className={card} aria-labelledby="you-others">
       <div className="flex items-center justify-between">
-        <h2 id="you-others" className="flex items-center gap-2 text-lg">
-          <Users size={20} strokeWidth={2.4} aria-hidden="true" />
+        <h2 id="you-others" className="flex items-center gap-2 text-title">
+          <Users size={22} strokeWidth={2.4} aria-hidden="true" />
           Tu i la resta
         </h2>
-        <Link to="/panell" className="flex min-h-11 items-center gap-1 text-[15px] font-bold text-primary">
+        <Link to="/panell" className="flex min-h-12 items-center gap-1 text-caption font-bold text-primary">
           Panell
-          <ChevronRight size={18} strokeWidth={2.6} aria-hidden="true" />
+          <ChevronRight size={22} strokeWidth={2.6} aria-hidden="true" />
         </Link>
       </div>
       <div className="relative mt-3 h-24" role="img" aria-label={`Esperes més que el ${pWait} % de les persones`}>
@@ -101,28 +102,28 @@ function YouAndOthers({ myWait, myAdvanced, onContribute, contributed }: { myWai
           ))}
         </div>
         <div className="absolute bottom-5 top-1 w-[2px] bg-ink/40" style={{ left: x(180) }} />
-        <span className="num absolute bottom-0 -translate-x-1/2 text-[12px] text-muted" style={{ left: x(180) }}>
+        <span className="num absolute bottom-0 -translate-x-1/2 text-micro text-muted" style={{ left: x(180) }}>
           180
         </span>
         <motion.div className="absolute bottom-5 top-0 flex w-0 flex-col items-center" initial={{ left: '0%' }} animate={{ left: x(myWait) }} transition={{ duration: 0.9, ease: 'easeOut' }}>
-          <span className="-mt-1 rounded-full bg-primary px-2 py-0.5 text-[12px] font-bold text-white">Tu</span>
+          <span className="-mt-1 rounded-full bg-primary px-2 py-0.5 text-micro font-bold text-white">Tu</span>
           <span className="w-[3px] flex-1 bg-primary" />
         </motion.div>
-        <span className="num absolute bottom-0 left-0 text-[12px] text-muted">0</span>
-        <span className="num absolute bottom-0 right-0 text-[12px] text-muted">540 dies</span>
+        <span className="num absolute bottom-0 left-0 text-micro text-muted">0</span>
+        <span className="num absolute bottom-0 right-0 text-micro text-muted">540 dies</span>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <div className="rounded-2xl bg-bg p-3">
-          <p className="num text-2xl text-ink">{pWait} %</p>
-          <p className="text-[14px] leading-tight text-muted">espera menys que tu</p>
+        <div className="h-[5.25rem] min-w-0 rounded-inner bg-bg p-3">
+          <p className="num truncate text-headline text-ink">{pWait} %</p>
+          <p className="truncate text-caption text-muted">esperen menys</p>
         </div>
-        <div className="rounded-2xl bg-bg p-3">
-          <p className="num text-2xl text-ink">{pAdv} %</p>
-          <p className="text-[14px] leading-tight text-muted">ha avançat menys</p>
+        <div className="h-[5.25rem] min-w-0 rounded-inner bg-bg p-3">
+          <p className="num truncate text-headline text-ink">{pAdv} %</p>
+          <p className="truncate text-caption text-muted">han avançat menys</p>
         </div>
       </div>
       <button onClick={onContribute} className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-bold ${contributed ? 'bg-primary-soft text-primary' : 'bg-primary text-white'}`}>
-        {contributed ? <CircleCheck size={20} strokeWidth={2.4} aria-hidden="true" /> : <Scale size={20} strokeWidth={2.4} aria-hidden="true" />}
+        {contributed ? <CircleCheck size={22} strokeWidth={2.4} aria-hidden="true" /> : <Scale size={22} strokeWidth={2.4} aria-hidden="true" />}
         {contributed ? 'Ja hi has aportat les teves xifres' : 'Aporta les teves xifres'}
       </button>
     </section>
@@ -151,38 +152,38 @@ export function CostsPage() {
     <div className="space-y-4">
       {/* Peça principal: la guardiola */}
       <section className={`${card} flex flex-col items-center pt-5 text-center`} aria-labelledby="piggy-title">
-        <p id="piggy-title" className="text-[15px] font-bold text-muted">
+        <p id="piggy-title" className="text-caption font-bold text-muted">
           Has avançat mentre esperaves
         </p>
-        <motion.p key={Math.round(data.advancedWhileWaiting)} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="num mt-1 text-5xl text-ink">
+        <motion.p key={Math.round(data.advancedWhileWaiting)} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="num mt-1 text-display text-ink">
           {eur(data.advancedWhileWaiting)}
         </motion.p>
         <div className="mt-2 w-full max-w-[240px]">
           <Piggy total={data.total} recovered={data.recovered} drop={raw.expenses.length} />
         </div>
         <div className="mt-1 grid w-full grid-cols-2 gap-2 text-left">
-          <div className="flex items-center gap-2 rounded-2xl bg-good-soft p-3">
+          <div className="flex items-center gap-2 rounded-inner bg-good-soft p-3">
             <CircleCheck size={22} strokeWidth={2.4} className="shrink-0 text-good" aria-hidden="true" />
             <span>
-              <span className="num block text-xl text-ink">{eur(data.recovered)}</span>
-              <span className="text-[13px] font-semibold text-muted">t’han tornat</span>
+              <span className="num block text-title text-ink">{eur(data.recovered)}</span>
+              <span className="text-micro font-semibold text-muted">t’han tornat</span>
             </span>
           </div>
-          <div className="flex items-center gap-2 rounded-2xl bg-danger-soft p-3">
+          <div className="flex items-center gap-2 rounded-inner bg-danger-soft p-3">
             <CircleX size={22} strokeWidth={2.4} className="shrink-0 text-danger" aria-hidden="true" />
             <span>
-              <span className="num block text-xl text-ink">{eur(data.neverBack)}</span>
-              <span className="text-[13px] font-semibold text-muted">no tornarà</span>
+              <span className="num block text-title text-ink">{eur(data.neverBack)}</span>
+              <span className="text-micro font-semibold text-muted">no tornarà</span>
             </span>
           </div>
         </div>
         <div className="mt-3 grid w-full grid-cols-2 gap-2">
           <button onClick={() => quick.open({ kind: 'expense' })} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary font-bold text-white">
-            <Plus size={20} strokeWidth={2.6} aria-hidden="true" />
+            <Plus size={22} strokeWidth={2.6} aria-hidden="true" />
             Despesa
           </button>
           <button onClick={() => quick.open({ kind: 'aid' })} className="flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-primary font-bold text-primary">
-            <Plus size={20} strokeWidth={2.6} aria-hidden="true" />
+            <Plus size={22} strokeWidth={2.6} aria-hidden="true" />
             Ajut
           </button>
         </div>
@@ -191,16 +192,16 @@ export function CostsPage() {
       {/* Ajuts */}
       {(data.waits.length > 0 || preparing.length > 0) && (
         <section className="space-y-2" aria-labelledby="aids-title">
-          <h2 id="aids-title" className="px-1 text-lg">
+          <h2 id="aids-title" className={SECTION_TITLE}>
             Ajuts
           </h2>
           {data.nextPayment && (
-            <div className="flex items-center gap-3 rounded-[24px] bg-good-card p-4">
-              <CircleCheck size={24} strokeWidth={2.4} className="shrink-0 text-good" aria-hidden="true" />
+            <div className="flex items-center gap-3 rounded-card bg-good-card p-4">
+              <CircleCheck size={22} strokeWidth={2.4} className="shrink-0 text-good" aria-hidden="true" />
               <span className="flex-1 font-bold text-ink">{aidInfo(data.nextPayment.aid.kind)?.short ?? data.nextPayment.aid.name}</span>
               <span className="text-right">
-                <span className="num block text-lg text-ink">{eur(data.nextPayment.amount)}</span>
-                <span className="text-[13px] font-semibold text-muted">{shortDate(data.nextPayment.date)}</span>
+                <span className="num block text-title text-ink">{eur(data.nextPayment.amount)}</span>
+                <span className="text-micro font-semibold text-muted">{shortDate(data.nextPayment.date)}</span>
               </span>
             </div>
           )}
@@ -214,15 +215,15 @@ export function CostsPage() {
             const total = info?.docs.length ?? 0
             return (
               <button key={a.id} onClick={() => quick.open({ kind: 'aidEdit', id: a.id })} className={`${card} flex w-full items-center gap-3 text-left`}>
-                <span className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-dashed border-line text-muted">
+                <span className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-dashed border-line text-muted">
                   <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-bold text-ink">{info?.short ?? a.name}</span>
-                  <span className="text-[14px] font-semibold text-muted">Per demanar</span>
+                  <span className="text-caption font-semibold text-muted">Per demanar</span>
                 </span>
                 {total > 0 && (
-                  <span className="num text-lg text-ink">
+                  <span className="num text-title text-ink">
                     {done}/{total}
                   </span>
                 )}
@@ -237,7 +238,7 @@ export function CostsPage() {
       {/* On van els diners */}
       {topCat.length > 0 && (
         <section className={card} aria-labelledby="cats-title">
-          <h2 id="cats-title" className="text-lg">
+          <h2 id="cats-title" className="text-title">
             On van els diners
           </h2>
           <ul className="mt-3 space-y-2.5">
@@ -248,7 +249,7 @@ export function CostsPage() {
                 <li key={c.category} className="flex items-center gap-3">
                   <Icon size={22} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex justify-between text-[15px]">
+                    <div className="flex justify-between text-caption">
                       <span className="font-semibold text-ink">{info.label}</span>
                       <span className="num text-ink">{eur(c.amount)}</span>
                     </div>
@@ -260,7 +261,7 @@ export function CostsPage() {
               )
             })}
           </ul>
-          <p className="mt-3 text-[15px] text-muted">
+          <p className="mt-3 text-caption text-muted">
             Ara mateix, <span className="num text-ink">{eur(data.monthlyNow)}</span> al mes.
           </p>
         </section>
@@ -269,20 +270,20 @@ export function CostsPage() {
       {/* Ajuts que pots demanar */}
       {suggestions.length > 0 && (
         <section aria-labelledby="catalog-title">
-          <h2 id="catalog-title" className="px-1 text-lg">
+          <h2 id="catalog-title" className={SECTION_TITLE}>
             Pots demanar
           </h2>
           <div className="-mx-5 mt-2 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-2">
             {suggestions.map((a) => {
               const Icon = a.icon
               return (
-                <button key={a.kind} onClick={() => quick.open({ kind: 'aid', aidKind: a.kind })} className="flex w-36 shrink-0 snap-start flex-col items-start gap-2 rounded-[24px] bg-surface p-4 text-left shadow-soft">
-                  <span className="grid size-10 place-items-center rounded-full bg-primary-soft text-primary">
+                <button key={a.kind} onClick={() => quick.open({ kind: 'aid', aidKind: a.kind })} className="flex w-36 shrink-0 snap-start flex-col items-start gap-2 rounded-card bg-surface p-4 text-left shadow-soft">
+                  <span className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary">
                     <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
                   </span>
                   <span className="font-bold leading-tight text-ink">{a.short}</span>
                   {a.typical && (
-                    <span className="num text-[14px] text-muted">
+                    <span className="num text-caption text-muted">
                       fins a {eur(a.typical)}
                       {a.period === 'month' ? '/mes' : ''}
                     </span>
@@ -297,7 +298,7 @@ export function CostsPage() {
       {/* Últimes despeses */}
       {recent.length > 0 && (
         <section className={card} aria-labelledby="recent-title">
-          <h2 id="recent-title" className="text-lg">
+          <h2 id="recent-title" className="text-title">
             Últimes despeses
           </h2>
           <ul className="mt-2 divide-y divide-line">
@@ -311,8 +312,8 @@ export function CostsPage() {
                     <Icon size={22} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-ink">{e.note ?? info.label}</span>
-                      <span className="flex items-center gap-1 text-[13px] text-muted">
-                        {e.every && <Repeat size={13} strokeWidth={2.6} aria-label="Es repeteix" />}
+                      <span className="flex items-center gap-1 text-micro text-muted">
+                        {e.every && <Repeat size={16} strokeWidth={2.6} aria-label="Es repeteix" />}
                         {e.every === 'week' ? 'cada setmana' : e.every === 'month' ? 'cada mes' : shortDate(e.date)}
                         {e.hours ? ` · ${e.hours} h` : ''}
                       </span>
@@ -323,12 +324,12 @@ export function CostsPage() {
                     {open && (
                       <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="flex gap-2 overflow-hidden pb-3">
                         {e.every && !e.until && (
-                          <button onClick={() => stopExpense(e.id!, today)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-bg font-bold text-ink">
+                          <button onClick={() => stopExpense(e.id!, today)} className="flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-bg font-bold text-ink">
                             <Repeat size={16} strokeWidth={2.6} aria-hidden="true" />
                             Atura-la
                           </button>
                         )}
-                        <button onClick={() => deleteExpense(e.id!)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-danger-soft font-bold text-danger">
+                        <button onClick={() => deleteExpense(e.id!)} className="flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-danger-soft font-bold text-danger">
                           <Trash2 size={16} strokeWidth={2.6} aria-hidden="true" />
                           Esborra
                         </button>

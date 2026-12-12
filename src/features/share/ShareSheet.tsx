@@ -41,8 +41,8 @@ const untilShort = (x: number | null) => {
 function Group({ icon: Icon, label, children }: { icon: typeof Eye; label: string; children: ReactNode }) {
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-2 flex items-center gap-1.5 text-[15px] font-bold text-muted">
-        <Icon size={17} strokeWidth={2.4} aria-hidden="true" />
+      <legend className="mb-2 flex items-center gap-1.5 text-caption font-bold text-muted">
+        <Icon size={16} strokeWidth={2.4} aria-hidden="true" />
         {label}
       </legend>
       {children}
@@ -75,9 +75,9 @@ function Choice<T extends string | number>({
             aria-checked={on}
             whileTap={{ scale: 0.96 }}
             onClick={() => onChange(o.v)}
-            className={`flex min-h-12 items-center justify-center gap-2 rounded-full border-2 px-3 text-[15px] font-bold leading-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-transparent bg-bg text-muted'}`}
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-full border-2 px-3 text-caption font-bold leading-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-transparent bg-bg text-muted'}`}
           >
-            {Icon && <Icon size={19} strokeWidth={2.4} className={on ? 'text-primary' : ''} aria-hidden="true" />}
+            {Icon && <Icon size={22} strokeWidth={2.4} className={on ? 'text-primary' : ''} aria-hidden="true" />}
             {o.label}
           </motion.button>
         )
@@ -102,10 +102,10 @@ function Preview({ link }: { link: SharedLink }) {
   const path = curve.map((c, i) => `${i ? 'L' : 'M'}${x(c.hour).toFixed(1)} ${y(c.energy).toFixed(1)}`).join(' ')
   const factors = link.k ? factorsOf(d) : []
   return (
-    <div className="rounded-[24px] border-2 border-line bg-bg p-3" aria-label="Vista prèvia del que veurà" role="img">
+    <div className="rounded-card border-2 border-line bg-bg p-3" aria-label="Vista prèvia del que veurà" role="img">
       <div className="flex items-center gap-2 pb-1">
         <Eye size={16} strokeWidth={2.4} className="text-muted" aria-hidden="true" />
-        <span className="flex-1 truncate text-[15px] font-bold text-ink">{link.n ? `Com està ${link.n}` : 'Com està avui'}</span>
+        <span className="flex-1 truncate text-caption font-bold text-ink">{link.n ? `Com està ${link.n}` : 'Com està avui'}</span>
         <span className="flex gap-1" aria-hidden="true">
           {days.slice(0, 7).map((dd, i) => (
             <span key={dd.d} className={`h-1.5 w-3 rounded-full ${i === 0 ? 'bg-ink' : 'bg-tick'}`} />
@@ -145,16 +145,16 @@ function Preview({ link }: { link: SharedLink }) {
 function Sent({ link, result, onCopy }: { link: SharedLink; result: string; onCopy: () => void }) {
   const url = linkUrl(link)
   return (
-    <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="grid justify-items-center gap-3 rounded-[24px] bg-bg p-4">
-      <span className="flex items-center gap-2 text-lg font-bold text-good">
+    <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="grid justify-items-center gap-3 rounded-card bg-bg p-4">
+      <span className="flex items-center gap-2 text-title font-bold text-good">
         <Check size={22} strokeWidth={3} aria-hidden="true" />
         {result === 'copied' ? 'Enllaç copiat' : result === 'shared' ? 'Enllaç enviat' : 'Enllaç a punt'}
       </span>
-      <div className="rounded-2xl bg-white p-3">
+      <div className="rounded-inner bg-white p-3">
         <QRCodeSVG value={url} size={176} level="L" aria-label="Codi QR de l'enllaç" />
       </div>
       <button onClick={onCopy} className="flex min-h-12 items-center gap-2 rounded-full bg-surface px-5 font-bold text-ink shadow-soft">
-        <Copy size={19} strokeWidth={2.4} aria-hidden="true" />
+        <Copy size={22} strokeWidth={2.4} aria-hidden="true" />
         Copia l’enllaç
       </button>
     </motion.div>
@@ -163,14 +163,14 @@ function Sent({ link, result, onCopy }: { link: SharedLink; result: string; onCo
 
 function LinkRow({ l }: { l: ActiveLink }) {
   return (
-    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -24 }} className="flex min-h-16 items-center gap-3 rounded-[24px] bg-bg py-2 pl-3 pr-2">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-primary">
-        <Link2 size={20} strokeWidth={2.4} aria-hidden="true" />
+    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -24 }} className="flex min-h-16 items-center gap-3 rounded-card bg-bg py-2 pl-3 pr-2">
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-primary">
+        <Link2 size={22} strokeWidth={2.4} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold text-ink">{l.label || 'Sense nom'}</span>
-        <span className="flex items-center gap-1.5 text-[15px] text-muted">
-          {l.k && <Shapes size={14} strokeWidth={2.4} aria-label="amb causes" />}
+        <span className="flex items-center gap-1.5 text-caption text-muted">
+          {l.k && <Shapes size={16} strokeWidth={2.4} aria-label="amb causes" />}
           {spanLabel(l.s)} · {untilShort(l.x)}
         </span>
       </span>
@@ -179,7 +179,7 @@ function LinkRow({ l }: { l: ActiveLink }) {
         aria-label={`Atura l’enllaç ${l.label || 'sense nom'}`}
         className="flex min-h-12 items-center gap-1.5 rounded-full bg-surface px-4 font-bold text-danger shadow-soft"
       >
-        <X size={18} strokeWidth={2.8} aria-hidden="true" />
+        <X size={22} strokeWidth={2.8} aria-hidden="true" />
         Atura
       </button>
     </motion.li>
@@ -235,18 +235,18 @@ function ShareBody({ onClose }: { onClose: () => void }) {
       </Group>
 
       <label className="flex min-h-14 items-center gap-3 rounded-full border-2 border-line bg-surface px-4 focus-within:border-primary">
-        <Tag size={19} strokeWidth={2.4} className="shrink-0 text-muted" aria-hidden="true" />
+        <Tag size={22} strokeWidth={2.4} className="shrink-0 text-muted" aria-hidden="true" />
         <span className="sr-only">Nom de l’enllaç</span>
         <input
           value={o.label}
           onChange={(e) => set({ label: e.target.value.slice(0, 24) })}
           placeholder="Nom (opcional): Mare, Feina…"
-          className="min-w-0 flex-1 bg-transparent text-[17px] text-ink outline-none placeholder:text-muted"
+          className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-muted"
         />
       </label>
 
-      <p className="flex gap-2 text-[15px] leading-snug text-muted">
-        <Info size={18} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
+      <p className="flex gap-2 text-caption leading-snug text-muted">
+        <Info size={22} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
         Sense servidor: aturar-lo el treu d’aquí, però qui ja el té el veu fins que caduca.
       </p>
 
@@ -257,17 +257,17 @@ function ShareBody({ onClose }: { onClose: () => void }) {
           whileTap={{ scale: 0.97 }}
           disabled={!ready}
           onClick={share}
-          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-lg font-bold text-white disabled:opacity-40"
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-white disabled:opacity-40"
         >
-          <Share size={21} strokeWidth={2.4} aria-hidden="true" />
+          <Share size={22} strokeWidth={2.4} aria-hidden="true" />
           Comparteix
         </motion.button>
       )}
 
       {links.length > 0 && (
         <section aria-labelledby="active-links" className="grid gap-2">
-          <h3 id="active-links" className="flex items-center gap-1.5 text-[15px] font-bold text-muted">
-            <Link2 size={17} strokeWidth={2.4} aria-hidden="true" />
+          <h3 id="active-links" className="flex items-center gap-1.5 text-caption font-bold text-muted">
+            <Link2 size={16} strokeWidth={2.4} aria-hidden="true" />
             Enllaços actius
           </h3>
           <ul className="grid gap-2">
@@ -285,12 +285,12 @@ function ShareBody({ onClose }: { onClose: () => void }) {
           onClose()
           nav('/informe')
         }}
-        className="flex min-h-16 items-center gap-3 rounded-[24px] border-2 border-line bg-surface px-4 text-left"
+        className="flex min-h-16 items-center gap-3 rounded-card border-2 border-line bg-surface px-4 text-left"
       >
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
           <Stethoscope size={22} strokeWidth={2.2} aria-hidden="true" />
         </span>
-        <span className="flex-1 text-[17px] font-bold text-ink">Informe per al metge</span>
+        <span className="flex-1 text-body font-bold text-ink">Informe per al metge</span>
       </button>
     </div>
   )

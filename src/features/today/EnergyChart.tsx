@@ -298,7 +298,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
           swallowClick.current = false
           ev.stopPropagation()
         }}
-        className="relative aspect-[350/230] touch-pan-y select-none overflow-hidden rounded-[28px] bg-surface"
+        className="relative aspect-[350/230] touch-pan-y select-none overflow-hidden rounded-card bg-surface"
       >
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden="true">
           <defs>
@@ -365,17 +365,17 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
         <div role="img" aria-label={label} className="absolute inset-0" />
 
         {layers.daynight && inRange(sun.sunrise) && (
-          <Sun size={15} strokeWidth={2.6} className="pointer-events-none absolute -ml-[9.5px] rounded-full bg-surface p-[2px] text-[#C98A00]" style={{ left: pct(hx(sun.sunrise), W), top: pct(AXIS + 4.5, H) }} aria-hidden="true" />
+          <Sun size={16} strokeWidth={2.6} className="pointer-events-none absolute -ml-[9.5px] rounded-full bg-surface p-[2px] text-[#C98A00]" style={{ left: pct(hx(sun.sunrise), W), top: pct(AXIS + 4.5, H) }} aria-hidden="true" />
         )}
         {layers.daynight && inRange(sun.sunset) && (
-          <Moon size={15} strokeWidth={2.6} className="pointer-events-none absolute -ml-[9.5px] rounded-full bg-surface p-[2px] text-ink" style={{ left: pct(hx(sun.sunset), W), top: pct(AXIS + 4.5, H) }} aria-hidden="true" />
+          <Moon size={16} strokeWidth={2.6} className="pointer-events-none absolute -ml-[9.5px] rounded-full bg-surface p-[2px] text-ink" style={{ left: pct(hx(sun.sunset), W), top: pct(AXIS + 4.5, H) }} aria-hidden="true" />
         )}
 
         <AnimatePresence>
           {layers.temp &&
             temps.length > 0 &&
             [...new Set([hMax, hMin])].map((h) => (
-              <motion.span key={`t${h}`} {...fade} className="num pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-md bg-surface/85 px-[3px] text-[13px] text-weather" style={{ left: pct(clamp(hx(h), 20, W - 20), W), top: pct(ty(h) - 4, H) }}>
+              <motion.span key={`t${h}`} {...fade} className="num pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-inner bg-surface/85 px-[3px] text-micro text-weather" style={{ left: pct(clamp(hx(h), 20, W - 20), W), top: pct(ty(h) - 4, H) }}>
                 {Math.round(interp(temps, h))}°
               </motion.span>
             ))}
@@ -383,7 +383,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
 
         {showScrub && (
           <div
-            className="num pointer-events-none absolute top-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-[13px] text-white"
+            className="num pointer-events-none absolute top-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-micro text-white"
             style={{ left: pct(clamp(scrubX, 30, W - 30), W) }}
           >
             {hhmm(scrub!)}
@@ -394,7 +394,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.9 }}
-            className="num pointer-events-none absolute top-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-[13px] text-surface"
+            className="num pointer-events-none absolute top-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-micro text-surface"
             style={{ left: pct(clamp(nowX, 30, W - 70), W) }}
           >
             {now!.text}
@@ -416,16 +416,16 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.6 + k * 0.1 }}
                 whileTap={{ scale: 0.9 }}
-                className="absolute -ml-[22px] -mt-[22px] grid size-11 place-items-center rounded-full border-[3px] border-surface shadow-[0_2px_6px_rgb(20_48_31/0.15)]"
+                className="absolute -ml-[24px] -mt-[24px] grid size-12 place-items-center rounded-full border-[3px] border-surface shadow-[0_2px_6px_rgb(20_48_31/0.15)]"
                 style={{ background: c.bg, color: c.fg, left: pct(x, W), top: pct(y, H) }}
               >
-                <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
+                <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
               </motion.button>
             )
           })}
 
         {ticks.map((t) => (
-          <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-sm text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>
+          <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-caption text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>
             {t % 24}
           </span>
         ))}
@@ -441,7 +441,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
               key={l.key}
               aria-pressed={on}
               onClick={() => onToggle(l.key)}
-              className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-3 text-[14px] font-bold transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
+              className={`flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border-2 px-3 text-caption font-bold transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
             >
               <Icon size={16} strokeWidth={2.4} aria-hidden="true" />
               {l.label}
@@ -452,7 +452,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
       <div className="flex h-10 items-center justify-center">
         <AnimatePresence mode="wait" initial={false}>
           {zoomed && (
-            <motion.button key="reset" {...fade} onClick={() => setRange(FULL)} className="relative h-8 rounded-2xl border-2 border-line bg-surface px-3.5 text-[13px] font-bold text-ink after:absolute after:-inset-2 after:content-['']">
+            <motion.button key="reset" {...fade} onClick={() => setRange(FULL)} className="relative h-8 rounded-inner border-2 border-line bg-surface px-3.5 text-micro font-bold text-ink after:absolute after:-inset-2 after:content-['']">
               Veure el dia sencer
             </motion.button>
           )}

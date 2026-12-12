@@ -34,7 +34,7 @@ export function WelcomeGate({ children }: { children: ReactNode }) {
 
 type Step = 0 | 1 | 2
 
-const primaryBtn = 'flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-[18px] font-bold text-white shadow-soft'
+const primaryBtn = 'flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-body font-bold text-white shadow-soft'
 
 function Welcome({ onDone }: { onDone: () => void }) {
   const prefs = usePrefs()
@@ -71,7 +71,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
             ))}
           </div>
           {step > 0 ? (
-            <button onClick={() => (step === 2 ? finish() : go((step + 1) as Step))} className="min-h-12 rounded-full px-3 text-[16px] font-bold text-muted">
+            <button onClick={() => (step === 2 ? finish() : go((step + 1) as Step))} className="min-h-12 rounded-full px-3 text-caption font-bold text-muted">
               Salta
             </button>
           ) : (
@@ -97,7 +97,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
             ) : step === 1 ? (
               <>
                 <div className="flex flex-1 flex-col justify-center pb-10">
-                  <h1 className="text-center text-[30px] leading-tight">Què et va pitjor?</h1>
+                  <h1 className="text-center text-headline leading-tight">Què et va pitjor?</h1>
                   <div className="mt-6">
                     <SensitivityPicker value={prefs.sensitivity} onChange={(s) => setPrefs({ sensitivity: s })} />
                   </div>
@@ -112,26 +112,26 @@ function Welcome({ onDone }: { onDone: () => void }) {
               </>
             ) : (
               <>
-                <h1 className="mt-6 text-center text-[30px] leading-tight">On vius?</h1>
+                <h1 className="mt-6 text-center text-headline leading-tight">On vius?</h1>
                 <div className="mt-5">
                   <CityPicker value={prefs.location} onPick={(l) => setPrefs({ location: l })} />
                 </div>
-                <h2 className="mt-6 flex items-center gap-2 text-[20px]">
+                <h2 className="mt-6 flex items-center gap-2 text-title">
                   <Watch size={22} strokeWidth={2.4} aria-hidden="true" />
                   Rellotge
                 </h2>
                 <div className="mt-3">
                   <WatchPicker />
                 </div>
-                <div className="mt-6 flex items-center gap-3 rounded-[24px] bg-surface py-2 pl-4 pr-2 shadow-soft">
-                  <CloudSun size={24} strokeWidth={2.2} className="shrink-0 text-weather" aria-hidden="true" />
+                <div className="mt-6 flex items-center gap-3 rounded-card bg-surface py-2 pl-4 pr-2 shadow-soft">
+                  <CloudSun size={22} strokeWidth={2.2} className="shrink-0 text-weather" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold">Meteo de la teva ciutat</span>
-                    <span className="block text-[14px] leading-snug text-muted">Només la ciutat, mai on ets.</span>
+                    <span className="block text-caption leading-snug text-muted">Només la ciutat, mai on ets.</span>
                   </span>
                   <Switch on={weather} onChange={setWeather} label="Meteo de la teva ciutat" />
                 </div>
-                <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[14px] text-muted">
+                <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-caption text-muted">
                   <SlidersHorizontal size={16} strokeWidth={2.4} aria-hidden="true" />
                   Recerca i amics: quan vulguis, a Ajustos.
                 </p>
@@ -169,24 +169,24 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
           animate={{ scale: 1, rotate: 0, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 140, damping: 16 }}
         />
-        <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="mt-6 text-[40px] leading-none">
+        <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="mt-6 text-display leading-none">
           Clariana
         </motion.h1>
         <div className="mt-8 grid w-full grid-cols-3 gap-2">
           {PROMISES.map((p, i) => (
-            <motion.div key={p.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.08 }} className="flex flex-col items-center gap-2 rounded-[24px] bg-surface px-1 py-4 shadow-soft">
+            <motion.div key={p.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.08 }} className="flex flex-col items-center gap-2 rounded-card bg-surface px-1 py-4 shadow-soft">
               <span className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary">
-                <p.icon size={24} strokeWidth={2.4} aria-hidden="true" />
+                <p.icon size={22} strokeWidth={2.4} aria-hidden="true" />
               </span>
-              <span className="text-[15px] font-bold leading-tight">{p.label}</span>
+              <span className="text-caption font-bold leading-tight">{p.label}</span>
             </motion.div>
           ))}
         </div>
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-4 flex w-full items-center gap-3 rounded-[24px] bg-primary-soft px-4 py-3 text-left">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-4 flex w-full items-center gap-3 rounded-card bg-primary-soft px-4 py-3 text-left">
           <ShieldCheck size={28} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
           <span>
             <span className="block font-bold">Al teu mòbil, xifrat</span>
-            <span className="block text-[14px] leading-snug text-muted">No surt res sense el teu permís.</span>
+            <span className="block text-caption leading-snug text-muted">No surt res sense el teu permís.</span>
           </span>
         </motion.div>
       </div>
@@ -195,7 +195,7 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
           Comença
           <ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" />
         </button>
-        <button onClick={onDemo} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full text-[17px] font-bold text-primary">
+        <button onClick={onDemo} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full text-body font-bold text-primary">
           <CirclePlay size={22} strokeWidth={2.4} aria-hidden="true" />
           Prova un perfil demo
         </button>
@@ -207,7 +207,7 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
 function DemoStep({ onLoaded }: { onLoaded: () => void }) {
   return (
     <>
-      <h1 className="mt-6 text-center text-[30px] leading-tight">Tria una persona</h1>
+      <h1 className="mt-6 text-center text-headline leading-tight">Tria una persona</h1>
       <p className="mt-1 text-center text-muted">Inventada, amb un any de dades i meteo real.</p>
       <div className="mt-6">
         <DemoPicker onLoaded={onLoaded} />

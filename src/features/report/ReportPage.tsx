@@ -40,9 +40,9 @@ const PRINT_CSS = `
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <section className="rounded-[24px] bg-surface p-5 shadow-soft print:rounded-xl print:p-4">
-      <h2 className="text-lg">{title}</h2>
-      {note && <p className="mb-3 text-[13px] text-muted">{note}</p>}
+    <section className="rounded-card bg-surface p-5 shadow-soft print:rounded-inner print:p-4">
+      <h2 className="text-title">{title}</h2>
+      {note && <p className="mb-3 text-micro text-muted">{note}</p>}
       {!note && <div className="mb-3" />}
       {children}
     </section>
@@ -51,9 +51,9 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 
 function Tile({ value, label }: { value: ReactNode; label: string }) {
   return (
-    <div className="rounded-[20px] bg-surface p-4 shadow-soft print:border print:border-line print:shadow-none">
-      <div className="num text-[28px] leading-none text-ink">{value}</div>
-      <div className="mt-1.5 text-[13px] text-muted">{label}</div>
+    <div className="rounded-card bg-surface p-4 shadow-soft print:border print:border-line print:shadow-none">
+      <div className="num text-headline leading-none text-ink">{value}</div>
+      <div className="mt-1.5 text-micro text-muted">{label}</div>
     </div>
   )
 }
@@ -137,7 +137,7 @@ function WeeksChart({ r }: { r: ReportData }) {
           ))}
         </svg>
       </div>
-      <figcaption className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
+      <figcaption className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-micro text-muted">
         <span className="flex items-center gap-1.5">
           <span className="inline-block size-3 rounded-sm bg-curve opacity-90" /> Observats
         </span>
@@ -169,9 +169,9 @@ function WeightsPlot({ r }: { r: ReportData }) {
   const x = (v: number) => 50 + (v / lim) * 46
   return (
     <div>
-      <div className="grid grid-cols-[minmax(0,7.5rem)_1fr] sm:grid-cols-[minmax(0,10rem)_1fr_6.5rem] items-center gap-x-3 text-[13px] text-muted">
+      <div className="grid grid-cols-[minmax(0,7.5rem)_1fr] sm:grid-cols-[minmax(0,10rem)_1fr_6.5rem] items-center gap-x-3 text-micro text-muted">
         <span />
-        <span className="flex justify-between whitespace-nowrap text-[12px] sm:text-[13px]">
+        <span className="flex justify-between whitespace-nowrap text-micro sm:text-micro">
           <span>← protegeix</span>
           <span>més risc →</span>
         </span>
@@ -184,8 +184,8 @@ function WeightsPlot({ r }: { r: ReportData }) {
           const m = r.personal.weights[k]
           return (
             <li key={k} className="grid min-h-8 grid-cols-[minmax(0,7.5rem)_1fr] sm:grid-cols-[minmax(0,10rem)_1fr_6.5rem] items-center gap-x-3 border-b border-line last:border-0">
-              <span className="flex items-center gap-2 py-1 text-[13px] leading-tight text-ink sm:text-[14px]">
-                <Icon size={15} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
+              <span className="flex items-center gap-2 py-1 text-micro leading-tight text-ink sm:text-caption">
+                <Icon size={16} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
                 {featureLabel(k)}
               </span>
               <span className="relative h-5" role="img" aria-label={`${featureLabel(k)}: majoria ${n2(p)}, pacient ${n2(m)}`}>
@@ -200,14 +200,14 @@ function WeightsPlot({ r }: { r: ReportData }) {
                 <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-muted bg-surface" style={{ left: `${x(p)}%` }} />
                 <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-curve ring-2 ring-surface" style={{ left: `${x(m)}%` }} />
               </span>
-              <span className="num hidden whitespace-nowrap text-right text-[13px] text-ink sm:block">
+              <span className="num hidden whitespace-nowrap text-right text-micro text-ink sm:block">
                 <span className="text-muted">{n2(p)}</span> → {n2(m)}
               </span>
             </li>
           )
         })}
       </ul>
-      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-micro text-muted">
         <span className="flex items-center gap-1.5">
           <span className="inline-block size-3 rounded-full border-2 border-muted bg-surface" /> Majoria (literatura)
         </span>
@@ -220,14 +220,14 @@ function WeightsPlot({ r }: { r: ReportData }) {
 }
 
 function Triggers({ r }: { r: ReportData }) {
-  if (!r.triggers.length) return <p className="text-[15px] text-muted">Encara no hi ha prou dies per destacar-ne cap.</p>
+  if (!r.triggers.length) return <p className="text-caption text-muted">Encara no hi ha prou dies per destacar-ne cap.</p>
   return (
     <ul className="grid gap-3">
       {r.triggers.map((t) => {
         const Icon = factorByKey[FEATURE_FACTOR[t.key]].icon
         return (
           <li key={t.key} className="grid grid-cols-[minmax(0,7.5rem)_1fr_5.5rem] sm:grid-cols-[minmax(0,10rem)_1fr_5.5rem] items-center gap-3">
-            <span className="flex items-center gap-2 text-[14px] font-bold text-ink">
+            <span className="flex items-center gap-2 text-caption font-bold text-ink">
               <Icon size={16} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
               {featureLabel(t.key)}
             </span>
@@ -235,7 +235,7 @@ function Triggers({ r }: { r: ReportData }) {
               <span className="absolute inset-y-0 left-0 rounded-full bg-curve" style={{ width: `${t.rate * 100}%` }} />
               <span className="absolute -inset-y-1 w-0.5 bg-ink" style={{ left: `${t.base * 100}%` }} title="Taxa habitual" />
             </span>
-            <span className="num text-right text-[13px] text-ink">
+            <span className="num text-right text-micro text-ink">
               {pct(t.rate)} <span className="text-muted">×{n1(t.rate / Math.max(0.01, t.base))}</span>
             </span>
           </li>
@@ -248,7 +248,7 @@ function Triggers({ r }: { r: ReportData }) {
 function Cost({ r }: { r: ReportData }) {
   const c = r.cost
   const legal = c.waits.some((w) => w.legalDays)
-  if (!c.total && !c.waits.length) return <p className="text-[15px] text-muted">Sense despeses registrades.</p>
+  if (!c.total && !c.waits.length) return <p className="text-caption text-muted">Sense despeses registrades.</p>
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -259,8 +259,8 @@ function Cost({ r }: { r: ReportData }) {
       </div>
       {c.waits.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[34rem] text-left text-[14px]">
-            <thead className="text-[13px] text-muted">
+          <table className="w-full min-w-[34rem] text-left text-caption">
+            <thead className="text-micro text-muted">
               <tr className="border-b border-line">
                 <th className="py-1.5 font-semibold">Ajut</th>
                 <th className="py-1.5 font-semibold">Sol·licitat</th>
@@ -274,7 +274,7 @@ function Cost({ r }: { r: ReportData }) {
                 <tr key={w.aid.id ?? w.name} className="border-b border-line last:border-0">
                   <td className="py-1.5 text-ink">
                     {w.name}
-                    {w.pending && <span className="ml-1.5 text-[12px] font-bold text-muted">pendent</span>}
+                    {w.pending && <span className="ml-1.5 text-micro font-bold text-muted">pendent</span>}
                   </td>
                   <td className="num py-1.5 font-normal text-ink">{w.aid.appliedAt ? fmtShort(w.aid.appliedAt) : '–'}</td>
                   <td className="num py-1.5 text-right text-ink">{w.days} d</td>
@@ -310,18 +310,18 @@ export function ReportPage() {
       <style>{PRINT_CSS}</style>
       <div className="flex h-20 items-center justify-between print:hidden">
         <button onClick={() => (history.length > 1 ? nav(-1) : nav('/'))} aria-label="Torna" className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
-          <ArrowLeft size={24} strokeWidth={2} aria-hidden="true" />
+          <ArrowLeft size={22} strokeWidth={2} aria-hidden="true" />
         </button>
         <button onClick={save} className="flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 font-bold text-white">
-          <Printer size={20} strokeWidth={2.4} aria-hidden="true" />
+          <Printer size={22} strokeWidth={2.4} aria-hidden="true" />
           Desa en PDF
         </button>
       </div>
 
       <header className="mb-5 flex items-end justify-between gap-4 border-b-2 border-ink pb-3">
         <div>
-          <h1 className="text-[28px] leading-tight">Informe de seguiment</h1>
-          <p className="text-[15px] text-muted">
+          <h1 className="text-headline leading-tight">Informe de seguiment</h1>
+          <p className="text-caption text-muted">
             {prefs.name || 'Pacient'} · {prefs.condition === 'ELA' ? 'Esclerosi lateral amiotròfica' : 'Esclerosi múltiple'}
             {r && ` · ${fmtDate(r.since)} – ${fmtDate(r.today)}`}
           </p>
@@ -341,13 +341,13 @@ export function ReportPage() {
           </div>
 
           {(r.long.length > 0 || r.relapses.length > 0) && (
-            <section className="rounded-[24px] border-2 border-danger bg-danger-card p-5 print:rounded-xl">
-              <h2 className="flex items-center gap-2 text-lg text-danger">
-                <TriangleAlert size={20} strokeWidth={2.4} aria-hidden="true" />
+            <section className="rounded-card border-2 border-danger bg-danger-card p-5 print:rounded-inner">
+              <h2 className="flex items-center gap-2 text-title text-danger">
+                <TriangleAlert size={22} strokeWidth={2.4} aria-hidden="true" />
                 Brots i símptomes de més de 24 h
               </h2>
-              <p className="mb-2 text-[13px] text-ink">Fora de l’abast del model (prediu pseudobrots, menys de 24 h). Cal valoració clínica.</p>
-              <ul className="grid gap-1 text-[14px] text-ink">
+              <p className="mb-2 text-micro text-ink">Fora de l’abast del model (prediu pseudobrots, menys de 24 h). Cal valoració clínica.</p>
+              <ul className="grid gap-1 text-caption text-ink">
                 {[...r.relapses, ...r.long]
                   .sort((a, b) => a.start.localeCompare(b.start))
                   .map((e) => (
@@ -373,8 +373,8 @@ export function ReportPage() {
 
           <Section title="Resum mensual">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[34rem] text-left text-[14px]">
-                <thead className="text-[13px] text-muted">
+              <table className="w-full min-w-[34rem] text-left text-caption">
+                <thead className="text-micro text-muted">
                   <tr className="border-b border-line">
                     <th className="py-1.5 font-semibold">Mes</th>
                     <th className="py-1.5 text-right font-semibold">Dies</th>
@@ -429,7 +429,7 @@ export function ReportPage() {
             <Cost r={r} />
           </Section>
 
-          <p className="text-[12px] text-muted">
+          <p className="text-micro text-muted">
             Generat amb Clariana el {fmtDate(addDays(r.today, 0))}. Eina d’autoconeixement: no substitueix el diagnòstic. Les dades s’han calculat al dispositiu del pacient.
           </p>
         </div>

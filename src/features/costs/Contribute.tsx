@@ -26,29 +26,29 @@ export function ContributeSheet({ open, onClose, waits, advanced }: { open: bool
   }))
   return (
     <Sheet open={open} title="Aporta les teves xifres" onClose={onClose}>
-      <p className="text-[15px] leading-snug text-muted">Ajuden a demostrar quant es triga i quant paguen les famílies. Això és tot el que s’envia:</p>
-      <ul className="mt-3 divide-y divide-line rounded-3xl bg-bg px-4">
+      <p className="text-caption leading-snug text-muted">Ajuden a demostrar quant es triga i quant paguen les famílies. Això és tot el que s’envia:</p>
+      <ul className="mt-3 divide-y divide-line rounded-card bg-bg px-4">
         {rows.map((r, i) => (
-          <li key={i} className="flex min-h-12 items-center justify-between gap-3 py-2 text-[15px]">
+          <li key={i} className="flex min-h-12 items-center justify-between gap-3 py-2 text-caption">
             <span className="font-semibold text-ink">{aidInfo(r.kind)?.short ?? 'Ajut'}</span>
             <span className="num text-right text-ink">
               {r.waitDays} dies · {eur(r.advanced)}
             </span>
           </li>
         ))}
-        <li className="flex min-h-12 items-center justify-between py-2 text-[15px]">
+        <li className="flex min-h-12 items-center justify-between py-2 text-caption">
           <span className="font-semibold text-ink">Malaltia</span>
           <span className="num text-ink">{condition}</span>
         </li>
       </ul>
-      <p className="mt-3 flex items-start gap-2 text-[14px] leading-snug text-muted">
+      <p className="mt-3 flex items-start gap-2 text-caption leading-snug text-muted">
         <Lock size={16} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
         Sense nom, ni data exacta, ni lloc. Imports arrodonits a 100 €. Total avançat: {eur(Math.round(advanced / 100) * 100)}.
       </p>
       {done ? (
         <>
           <p className="mt-4 flex items-center justify-center gap-2 font-bold text-good">
-            <CircleCheck size={20} strokeWidth={2.4} aria-hidden="true" />
+            <CircleCheck size={22} strokeWidth={2.4} aria-hidden="true" />
             Aportat. Gràcies.
           </p>
           <button
@@ -58,7 +58,7 @@ export function ContributeSheet({ open, onClose, waits, advanced }: { open: bool
             }}
             className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-bg font-bold text-ink"
           >
-            <Undo2 size={18} strokeWidth={2.4} aria-hidden="true" />
+            <Undo2 size={22} strokeWidth={2.4} aria-hidden="true" />
             Retira-les
           </button>
         </>
@@ -69,9 +69,9 @@ export function ContributeSheet({ open, onClose, waits, advanced }: { open: bool
             saveContribution(rows)
             setDone(true)
           }}
-          className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-lg font-bold text-white"
+          className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-white"
         >
-          <Scale size={20} strokeWidth={2.4} aria-hidden="true" />
+          <Scale size={22} strokeWidth={2.4} aria-hidden="true" />
           Hi estic d’acord, aporta-les
         </button>
       )}

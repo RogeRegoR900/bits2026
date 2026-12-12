@@ -66,8 +66,8 @@ async function loadDefaults(date: string): Promise<Defaults> {
 
 const Q = ({ icon: Icon, children, aside }: { icon: LucideIcon; children: ReactNode; aside?: ReactNode }) => (
   <div className="mb-2 mt-5 flex items-center gap-2 first:mt-0">
-    <Icon size={20} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
-    <p className="flex-1 text-[15px] font-bold text-ink">{children}</p>
+    <Icon size={22} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
+    <p className="flex-1 text-caption font-bold text-ink">{children}</p>
     {aside}
   </div>
 )
@@ -105,7 +105,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
   return (
     <div>
       {date !== today && (
-        <p className="-mt-2 mb-4 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1.5 text-[14px] font-bold text-ink">
+        <p className="-mt-2 mb-4 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1.5 text-caption font-bold text-ink">
           <History size={16} strokeWidth={2.4} aria-hidden="true" />
           {dayName(date, today)}
         </p>
@@ -116,7 +116,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         aside={
           d.fromWatch &&
           sleep === d.sleep && (
-            <span className="flex items-center gap-1 text-[13px] font-bold text-muted">
+            <span className="flex items-center gap-1 text-micro font-bold text-muted">
               <Watch size={16} strokeWidth={2.4} aria-hidden="true" />
               Rellotge
             </span>
@@ -125,16 +125,16 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
       >
         Quantes hores has dormit?
       </Q>
-      <div className="flex items-center justify-between gap-3 rounded-[24px] bg-bg p-2">
+      <div className="flex items-center justify-between gap-3 rounded-card bg-bg p-2">
         <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora menys" onClick={() => setSleep((h) => Math.max(0, h - 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
-          <Minus size={26} strokeWidth={2.6} aria-hidden="true" />
+          <Minus size={28} strokeWidth={2.6} aria-hidden="true" />
         </motion.button>
-        <motion.output key={sleep} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} className="num text-5xl text-ink" aria-live="polite">
+        <motion.output key={sleep} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} className="num text-display text-ink" aria-live="polite">
           {fmtHours(sleep)}
-          <span className="ml-1 text-2xl text-muted">h</span>
+          <span className="ml-1 text-headline text-muted">h</span>
         </motion.output>
         <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora més" onClick={() => setSleep((h) => Math.min(14, h + 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
-          <Plus size={26} strokeWidth={2.6} aria-hidden="true" />
+          <Plus size={28} strokeWidth={2.6} aria-hidden="true" />
         </motion.button>
       </div>
 
@@ -157,7 +157,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
                   onClick={() => setFatigue(v)}
                   whileTap={{ scale: 0.9 }}
                   animate={{ scale: on ? 1.08 : 1 }}
-                  className={`num relative h-14 min-w-12 flex-1 rounded-[16px] text-xl transition-colors ${on ? `${TONE_ON[tone]} z-10 shadow-soft` : TONE_SOFT[tone]}`}
+                  className={`num relative h-14 min-w-12 flex-1 rounded-inner text-title transition-colors ${on ? `${TONE_ON[tone]} z-10 shadow-soft` : TONE_SOFT[tone]}`}
                 >
                   {v}
                 </motion.button>
@@ -167,8 +167,8 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         ))}
       </div>
       <div className="mt-1.5 flex justify-between px-1 text-muted" aria-hidden="true">
-        <BatteryFull size={18} strokeWidth={2.2} />
-        <BatteryLow size={18} strokeWidth={2.2} />
+        <BatteryFull size={22} strokeWidth={2.2} />
+        <BatteryLow size={22} strokeWidth={2.2} />
       </div>
 
       <Q icon={CloudLightning}>Quin estrès tens?</Q>
@@ -183,7 +183,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
               aria-checked={on}
               onClick={() => setStress(s.value)}
               whileTap={{ scale: 0.95 }}
-              className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-[20px] border-2 text-[15px] font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
+              className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-card border-2 text-caption font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
             >
               <Icon size={28} strokeWidth={2.1} className={on ? 'text-primary' : ''} aria-hidden="true" />
               {s.label}
@@ -204,7 +204,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
               aria-label={`${m} minuts`}
               onClick={() => setMinutes(m)}
               whileTap={{ scale: 0.94 }}
-              className={`num min-h-12 rounded-full border-2 text-[17px] transition-colors ${on ? 'border-primary bg-primary text-surface' : 'border-line bg-surface text-ink'}`}
+              className={`num min-h-12 rounded-full border-2 text-body transition-colors ${on ? 'border-primary bg-primary text-surface' : 'border-line bg-surface text-ink'}`}
             >
               {m === 90 ? '90+' : m}
             </motion.button>
@@ -212,8 +212,8 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         })}
       </div>
 
-      <motion.button whileTap={{ scale: 0.97 }} disabled={busy} onClick={save} className="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-lg font-bold text-surface disabled:opacity-60">
-        <Check size={24} strokeWidth={2.8} aria-hidden="true" />
+      <motion.button whileTap={{ scale: 0.97 }} disabled={busy} onClick={save} className="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:opacity-60">
+        <Check size={22} strokeWidth={2.8} aria-hidden="true" />
         Desa
       </motion.button>
     </div>
@@ -249,10 +249,10 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
           <Flame lit size={52} />
         </motion.span>
       </div>
-      <motion.p initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="num text-6xl leading-none text-ink">
+      <motion.p initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="num text-display leading-none text-ink">
         {after}
       </motion.p>
-      <p className="mt-1 text-lg font-bold text-muted">{after === 1 ? 'dia seguit' : 'dies seguits'}</p>
+      <p className="mt-1 text-title font-bold text-muted">{after === 1 ? 'dia seguit' : 'dies seguits'}</p>
 
       <AnimatePresence>
         {milestone && (
@@ -277,12 +277,12 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
               initial={{ scale: 0.6, opacity: 0 }}
               animate={{ scale: m === milestone ? [1, 1.25, 1] : 1, opacity: 1 }}
               transition={{ delay: 0.3 + i * 0.08 }}
-              className={`num relative grid size-14 place-items-center rounded-full border-2 text-lg ${got ? 'border-warn-ring bg-warn-soft text-ink' : 'border-dashed border-line text-muted'} ${m === next ? 'border-solid border-primary' : ''}`}
+              className={`num relative grid size-14 place-items-center rounded-full border-2 text-title ${got ? 'border-warn-ring bg-warn-soft text-ink' : 'border-dashed border-line text-muted'} ${m === next ? 'border-solid border-primary' : ''}`}
             >
               {m}
               {got && (
                 <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-warn text-surface">
-                  <Check size={13} strokeWidth={3.4} aria-hidden="true" />
+                  <Check size={16} strokeWidth={3.4} aria-hidden="true" />
                 </span>
               )}
             </motion.span>
@@ -290,7 +290,7 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
         })}
       </div>
 
-      <motion.button whileTap={{ scale: 0.97 }} onClick={onDone} className="mt-6 min-h-14 w-full rounded-full bg-primary text-lg font-bold text-surface">
+      <motion.button whileTap={{ scale: 0.97 }} onClick={onDone} className="mt-6 min-h-14 w-full rounded-full bg-primary text-title font-bold text-surface">
         Fet
       </motion.button>
     </div>

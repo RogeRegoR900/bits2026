@@ -37,7 +37,7 @@ export function Gauge({ score, small = false }: { score: number; small?: boolean
         key={score}
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        className={`num absolute inset-x-0 bottom-0 text-center leading-none ${small ? 'text-[26px]' : 'text-[52px]'}`}
+        className={`num absolute inset-x-0 bottom-0 text-center leading-none ${small ? 'text-headline' : 'text-[52px]'}`}
         style={{ color: BAND_INK[band] }}
       >
         {score}

@@ -1,7 +1,8 @@
+import { StatTile } from '../../ui/kit'
 import { BadgeCheck, ChevronLeft, ChevronRight, CircleCheck, Wallet } from 'lucide-react'
 import { AnimatePresence, motion, type PanInfo } from 'motion/react'
-import { useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { useQuick } from '../../app/QuickContext'
 import { eur } from '../../core/costs/categories'
@@ -55,7 +56,7 @@ function DayCell({ d, today, onOpen }: { d: MonthDay; today: string; onOpen: () 
           transition={{ duration: 0.5, ease: 'easeOut', delay: (n % 7) * 0.02 }}
         />
       )}
-      <span className={`num relative text-[16px] ${future ? 'text-muted/70' : fill ? 'text-ink' : 'text-muted'}`}>{n}</span>
+      <span className={`num relative text-caption ${future ? 'text-muted/70' : fill ? 'text-ink' : 'text-muted'}`}>{n}</span>
       {d.episode && <span aria-hidden="true" className="absolute bottom-[5px] size-[6px] rounded-full bg-ink" />}
     </motion.button>
   )
@@ -79,19 +80,19 @@ function Calendar({ month, onMonth, onOpen }: { month: string; onMonth: (m: stri
   const lead = data ? (new Date(`${month}-01T12:00`).getDay() + 6) % 7 : 0
 
   return (
-    <section className="overflow-hidden rounded-[24px] bg-surface p-3 shadow-soft" aria-labelledby="month-title">
+    <section className="overflow-hidden rounded-card bg-surface p-3 shadow-soft" aria-labelledby="month-title">
       <div className="mb-2 flex items-center justify-between">
         <button onClick={() => go(-1)} aria-label="Mes anterior" className="grid size-12 place-items-center rounded-full bg-bg text-ink">
-          <ChevronLeft size={24} strokeWidth={2.4} aria-hidden="true" />
+          <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
         </button>
-        <h2 id="month-title" className="whitespace-nowrap text-xl" aria-live="polite">
+        <h2 id="month-title" className="whitespace-nowrap text-title" aria-live="polite">
           {monthTitle(month)}
         </h2>
         <button onClick={() => go(1)} disabled={addMonths(month, 1) > maxMonth} aria-label="Mes següent" className="grid size-12 place-items-center rounded-full bg-bg text-ink disabled:opacity-30">
-          <ChevronRight size={24} strokeWidth={2.4} aria-hidden="true" />
+          <ChevronRight size={22} strokeWidth={2.4} aria-hidden="true" />
         </button>
       </div>
-      <div className="grid grid-cols-7 gap-1 pb-1 text-center text-[13px] font-bold text-muted" aria-hidden="true">
+      <div className="grid grid-cols-7 gap-1 pb-1 text-center text-micro font-bold text-muted" aria-hidden="true">
         {WEEKDAYS.map((w) => (
           <span key={w}>{w}</span>
         ))}
@@ -121,27 +122,6 @@ function Calendar({ month, onMonth, onOpen }: { month: string; onMonth: (m: stri
         </motion.div>
       </AnimatePresence>
     </section>
-  )
-}
-
-function Stat({ icon, value, label, to }: { icon: ReactNode; value: ReactNode; label: string; to?: string }) {
-  const body = (
-    <>
-      <span className="flex h-7 items-center justify-between">
-        {icon}
-        {to && <ChevronRight size={18} strokeWidth={2.6} className="text-muted" aria-hidden="true" />}
-      </span>
-      <span className="num mt-2 block truncate text-[26px] leading-none text-ink">{value}</span>
-      <span className="mt-1 block text-[13px] font-semibold leading-tight text-muted">{label}</span>
-    </>
-  )
-  const cls = 'block min-w-0 rounded-[24px] bg-surface p-3 text-left shadow-soft'
-  return to ? (
-    <Link to={to} className={cls}>
-      {body}
-    </Link>
-  ) : (
-    <div className={cls}>{body}</div>
   )
 }
 
@@ -177,7 +157,7 @@ export function DiaryPage() {
   return (
     <div className="space-y-4 pt-3.5">
       <HeaderCenter>
-        <h1 className="text-[22px]">Diari</h1>
+        <h1 className="text-title">Diari</h1>
       </HeaderCenter>
       <LongSymptomAlert />
 
@@ -189,11 +169,11 @@ export function DiaryPage() {
             exit={{ opacity: 0, height: 0 }}
             whileTap={{ scale: 0.97 }}
             onClick={() => quick.open({ kind: 'hub' })}
-            className="flex min-h-16 w-full items-center gap-3 rounded-[24px] bg-primary px-4 text-left text-lg font-bold text-surface"
+            className="flex min-h-16 w-full items-center gap-3 rounded-card bg-primary px-4 text-left text-title font-bold text-surface"
           >
             <CircleCheck size={28} strokeWidth={2.4} aria-hidden="true" />
             <span className="flex-1">Com estàs avui?</span>
-            <ChevronRight size={24} strokeWidth={2.6} aria-hidden="true" />
+            <ChevronRight size={22} strokeWidth={2.6} aria-hidden="true" />
           </motion.button>
         )}
       </AnimatePresence>
@@ -201,13 +181,13 @@ export function DiaryPage() {
       <Calendar month={month} onMonth={setMonth} onOpen={open} />
 
       <div className="grid grid-cols-3 gap-2">
-        <Stat icon={<Flame lit={!!streak?.loggedToday} size={24} />} value={streak?.count ?? '–'} label="dies seguits" />
-        <Stat
-          icon={<BadgeCheck size={24} strokeWidth={2.2} className="text-primary" aria-hidden="true" />}
+        <StatTile icon={<Flame lit={!!streak?.loggedToday} size={22} />} value={streak?.count ?? '–'} label="dies seguits" />
+        <StatTile
+          icon={BadgeCheck}
           value={check?.accuracy !== undefined ? `${check.accuracy} %` : '–'}
           label="encert"
         />
-        <Stat icon={<Wallet size={24} strokeWidth={2.2} className="text-primary" aria-hidden="true" />} value={data ? eur(data.spent) : '–'} label="despeses" to="/costos" />
+        <StatTile icon={Wallet} value={data ? eur(data.spent) : '–'} label="despeses" to="/costos" />
       </div>
     </div>
   )

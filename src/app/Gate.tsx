@@ -21,7 +21,7 @@ export function Gate({ children }: { children: ReactNode }) {
       <motion.span initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="grid size-20 place-items-center rounded-full bg-primary-soft text-primary">
         <LockKeyhole size={36} strokeWidth={2.2} aria-hidden="true" />
       </motion.span>
-      <h1 className="text-2xl">Clariana</h1>
+      <h1 className="text-headline">Clariana</h1>
       <PinPad
         error={error}
         busy={busy}

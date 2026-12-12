@@ -18,10 +18,10 @@ export function PlannerPage() {
   const suggestions = suggestReschedule(plans, curve)
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Planifica demà</h1>
+      <h1 className="text-headline font-bold">Planifica demà</h1>
       <div className="flex h-24 items-end gap-1" aria-label="Energia prevista per hores">
         {curve.map((h) => (
-          <div key={h.hour} className="flex-1 text-center text-xs">
+          <div key={h.hour} className="flex-1 text-center text-micro">
             <div className="rounded-t bg-gray-400" style={{ height: `${h.energy * 80}px` }} title={h.reason} />
             {h.hour}
           </div>
@@ -36,13 +36,13 @@ export function PlannerPage() {
           setTitle('')
         }}
       >
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Què vols fer?" className="min-h-12 flex-1 rounded-xl border px-3" />
-        <select value={effort} onChange={(e) => setEffort(+e.target.value as 1 | 2 | 3)} className="rounded-xl border px-2">
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Què vols fer?" className="min-h-12 flex-1 rounded-inner border px-3" />
+        <select value={effort} onChange={(e) => setEffort(+e.target.value as 1 | 2 | 3)} className="rounded-inner border px-2">
           <option value={1}>Lleu</option>
           <option value={2}>Mitjà</option>
           <option value={3}>Exigent</option>
         </select>
-        <button className="rounded-xl border px-4">Afegeix</button>
+        <button className="rounded-inner border px-4">Afegeix</button>
       </form>
       <ul className="space-y-2">
         {plans.map((pl) => (
@@ -51,11 +51,11 @@ export function PlannerPage() {
       </ul>
       {suggestions.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold">Suggeriments</h2>
+          <h2 className="text-title font-semibold">Suggeriments</h2>
           {suggestions.map((s) => (
-            <div key={s.plan.id} className="flex items-center justify-between gap-3 rounded-xl border p-3">
+            <div key={s.plan.id} className="flex items-center justify-between gap-3 rounded-inner border p-3">
               <span>Mou «{s.plan.title}» a les {s.toHour}:00 · {s.reason}</span>
-              <button className="rounded-lg border px-3 py-2" onClick={() => db.plans.update(s.plan.id!, { hour: s.toHour })}>
+              <button className="rounded-inner border px-3 py-2" onClick={() => db.plans.update(s.plan.id!, { hour: s.toHour })}>
                 Fet
               </button>
             </div>

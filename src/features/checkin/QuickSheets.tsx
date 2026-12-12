@@ -44,19 +44,19 @@ function Choice({ on, onClick, children, className = '' }: { on: boolean; onClic
       aria-pressed={on}
       onClick={onClick}
       whileTap={{ scale: 0.96 }}
-      className={`inline-flex min-h-12 items-center gap-2 rounded-full border-2 px-4 py-2 text-left text-base font-bold transition-colors ${
+      className={`inline-flex min-h-12 items-center gap-2 rounded-full border-2 px-4 py-2 text-left text-body font-bold transition-colors ${
         on ? 'border-primary bg-primary text-white' : 'border-line bg-surface text-ink'
       } ${className}`}
     >
-      {on && <Check size={18} strokeWidth={3} className="shrink-0" aria-hidden="true" />}
+      {on && <Check size={22} strokeWidth={3} className="shrink-0" aria-hidden="true" />}
       {children}
     </motion.button>
   )
 }
 
-const Label = ({ children }: { children: ReactNode }) => <p className="mb-2 mt-5 text-[15px] font-bold text-muted">{children}</p>
+const Label = ({ children }: { children: ReactNode }) => <p className="mb-2 mt-5 text-caption font-bold text-muted">{children}</p>
 const Save = ({ onClick, children = 'Desa', disabled }: { onClick: () => void; children?: ReactNode; disabled?: boolean }) => (
-  <motion.button whileTap={{ scale: 0.97 }} disabled={disabled} onClick={onClick} className="mt-6 min-h-14 w-full rounded-full bg-primary text-lg font-bold text-white disabled:opacity-50">
+  <motion.button whileTap={{ scale: 0.97 }} disabled={disabled} onClick={onClick} className="mt-6 min-h-14 w-full rounded-full bg-primary text-title font-bold text-white disabled:opacity-50">
     {children}
   </motion.button>
 )
@@ -73,7 +73,7 @@ function LevelScale({ levels, onPick }: { levels: Level[]; onPick: (v: number) =
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: i * 0.04 }}
           whileTap={{ scale: 0.97 }}
-          className="flex min-h-14 items-center gap-4 rounded-3xl bg-bg px-4 text-left text-lg font-bold text-ink"
+          className="flex min-h-14 items-center gap-4 rounded-card bg-bg px-4 text-left text-title font-bold text-ink"
         >
           <LevelBars level={levelIndex(l.value)} />
           {l.label}
@@ -111,15 +111,15 @@ function SleepForm({ date, onDone }: FormProps) {
   return (
     <>
       <Label>Hores dormides</Label>
-      <div className="flex items-center justify-between gap-3 rounded-3xl bg-bg p-2">
+      <div className="flex items-center justify-between gap-3 rounded-card bg-bg p-2">
         <button aria-label="Mitja hora menys" onClick={() => setHours((h) => Math.max(0, h - 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
-          <Minus size={24} strokeWidth={2.6} aria-hidden="true" />
+          <Minus size={22} strokeWidth={2.6} aria-hidden="true" />
         </button>
-        <motion.output key={hours} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} className="num text-5xl tabular-nums" aria-live="polite">
+        <motion.output key={hours} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} className="num text-display tabular-nums" aria-live="polite">
           {hours.toString().replace('.', ',')} h
         </motion.output>
         <button aria-label="Mitja hora més" onClick={() => setHours((h) => Math.min(14, h + 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
-          <Plus size={24} strokeWidth={2.6} aria-hidden="true" />
+          <Plus size={22} strokeWidth={2.6} aria-hidden="true" />
         </button>
       </div>
       <div className="mt-3 grid grid-cols-5 gap-2">
@@ -140,9 +140,9 @@ function SleepForm({ date, onDone }: FormProps) {
               aria-pressed={on}
               whileTap={{ scale: 0.96 }}
               onClick={() => setQuality(q.value)}
-              className={`flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-3xl border-2 px-2 text-center text-sm font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
+              className={`flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-card border-2 px-2 text-center text-caption font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
             >
-              <Icon size={30} strokeWidth={2} className={on ? 'text-primary' : ''} aria-hidden="true" />
+              <Icon size={28} strokeWidth={2} className={on ? 'text-primary' : ''} aria-hidden="true" />
               {q.label}
             </motion.button>
           )
@@ -190,14 +190,14 @@ function ActivityForm({ date, onDone }: FormProps) {
               aria-pressed={on}
               whileTap={{ scale: 0.98 }}
               onClick={() => setIntensity(i.value)}
-              className={`flex min-h-14 items-center gap-3 rounded-3xl border-2 px-4 py-2 text-left transition-colors ${on ? 'border-primary bg-primary-soft' : 'border-line bg-surface'}`}
+              className={`flex min-h-14 items-center gap-3 rounded-card border-2 px-4 py-2 text-left transition-colors ${on ? 'border-primary bg-primary-soft' : 'border-line bg-surface'}`}
             >
               <LevelBars level={i.value + 1} />
               <span>
                 <span className="block font-bold text-ink">{i.label}</span>
-                <span className="block text-sm text-muted">{i.hint}</span>
+                <span className="block text-caption text-muted">{i.hint}</span>
               </span>
-              {on && <Check size={20} strokeWidth={3} className="ml-auto text-primary" aria-hidden="true" />}
+              {on && <Check size={22} strokeWidth={3} className="ml-auto text-primary" aria-hidden="true" />}
             </motion.button>
           )
         })}
@@ -217,10 +217,10 @@ function ScaleForm({ kind, initialScope, date, onDone }: FormProps & { kind: 'st
   const levels = kind === 'stress' ? STRESS_LEVELS : FATIGUE_LEVELS
   return (
     <>
-      <div role="tablist" aria-label="Quan" className="mb-4 flex gap-0.5 rounded-3xl bg-track p-1">
+      <div role="tablist" aria-label="Quan" className="mb-4 flex gap-0.5 rounded-card bg-track p-1">
         {(['moment', 'dia'] as const).map((s) => (
-          <button key={s} role="tab" aria-selected={scope === s} onClick={() => setScope(s)} className={`relative min-h-11 flex-1 rounded-[20px] text-[15px] font-bold ${scope === s ? 'text-ink' : 'text-muted'}`}>
-            {scope === s && <motion.span layoutId="scope-pill" className="absolute inset-0 rounded-[20px] bg-surface shadow-soft" />}
+          <button key={s} role="tab" aria-selected={scope === s} onClick={() => setScope(s)} className={`relative min-h-12 flex-1 rounded-card text-caption font-bold ${scope === s ? 'text-ink' : 'text-muted'}`}>
+            {scope === s && <motion.span layoutId="scope-pill" className="absolute inset-0 rounded-card bg-surface shadow-soft" />}
             <span className="relative">{s === 'moment' ? 'Ara mateix' : 'De tot el dia'}</span>
           </button>
         ))}
@@ -246,7 +246,7 @@ function EpisodeForm({ relapse, date, onDone, onOpen }: FormProps & { relapse: b
   return (
     <>
       {relapse ? (
-        <p className="flex gap-3 rounded-[22px] bg-danger-card p-4 text-[15px] leading-snug text-ink">
+        <p className="flex gap-3 rounded-card bg-danger-card p-4 text-caption leading-snug text-ink">
           <TriangleAlert size={22} strokeWidth={2.2} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />
           <span>
             Si els símptomes duren <b>més de 24 hores</b>, pot ser un brot i cal que ho miri el teu equip clínic. L'app t'ho recordarà.
@@ -265,7 +265,7 @@ function EpisodeForm({ relapse, date, onDone, onOpen }: FormProps & { relapse: b
                   aria-pressed={on}
                   whileTap={{ scale: 0.96 }}
                   onClick={() => setPicked(on ? picked.filter((x) => x !== s.key) : [...picked, s.key])}
-                  className={`flex min-h-14 items-center gap-2.5 rounded-3xl border-2 px-3 text-left text-[15px] font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-ink'}`}
+                  className={`flex min-h-14 items-center gap-2.5 rounded-card border-2 px-3 text-left text-caption font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-ink'}`}
                 >
                   <Icon size={22} strokeWidth={2.2} className={on ? 'text-primary' : 'text-muted'} aria-hidden="true" />
                   {s.label}
@@ -301,7 +301,7 @@ function EpisodeForm({ relapse, date, onDone, onOpen }: FormProps & { relapse: b
         onChange={(e) => setNote(e.target.value)}
         rows={2}
         placeholder="Per exemple: ull esquerre, em passa quan em dutxo"
-        className="w-full rounded-3xl border-2 border-line bg-surface p-3 text-base text-ink placeholder:text-muted"
+        className="w-full rounded-card border-2 border-line bg-surface p-3 text-body text-ink placeholder:text-muted"
       />
       <Save
         disabled={!canSave}
@@ -316,7 +316,7 @@ function EpisodeForm({ relapse, date, onDone, onOpen }: FormProps & { relapse: b
       </Save>
       {!relapse && (
         <button onClick={() => onOpen({ kind: 'relapse' })} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-bold text-danger">
-          <TriangleAlert size={18} strokeWidth={2.4} aria-hidden="true" />
+          <TriangleAlert size={22} strokeWidth={2.4} aria-hidden="true" />
           Crec que és un brot
         </button>
       )}
