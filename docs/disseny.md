@@ -48,7 +48,7 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
 L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure-la feta, es canvia.
 - **Setmana, dies passats**: apagats i ratllats; **en tocar-los s'obre la fitxa del Diari** d'aquell dia (línia del dia amb despeses).
 - **Ajustos en pestanyes**, cadascuna amb icona (vegeu «Ajustos, benvinguda i avisos»).
-- **Mode fosc**: desactivat de moment (decisió del 12/12: no aporta res). Els tokens foscos queden a `src/index.css` per si es recupera.
+- **Mode fosc**: es tria a Ajustos → Accés → Aspecte (Sistema, Clar, Fosc). **Per defecte, Clar**. Els tokens són a `src/index.css`; l'informe del metge surt sempre en clar.
 - **Benvinguda**: vegeu «Ajustos, benvinguda i avisos».
 
 - **Ajust de Roger (12/12, nit)**: fora la franja del **millor moment**; les **capes no van en un full**, sinó com a botons amb icona i nom **sempre visibles** sota el gràfic (Previsió, Registres, Factors, Temperatura); l'**àrea sota la corba es pinta de verd**; fora l'etiqueta «+4° en 3 h»; a «Què m'afecta ara» cada fila porta el **nom del factor**.

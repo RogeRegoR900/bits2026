@@ -120,7 +120,7 @@ function AccessibilityTab({ prefs }: { prefs: Prefs }) {
           <Segmented
             label="Aspecte"
             value={prefs.theme}
-            onChange={(theme) => setPrefs({ theme })}
+            onChange={(theme) => setPrefs({ theme, themeSet: true })}
             options={THEMES.map(({ key, label, icon: Icon }) => ({ key, label, icon: <Icon size={24} strokeWidth={2.2} aria-hidden="true" /> }))}
           />
         </div>
