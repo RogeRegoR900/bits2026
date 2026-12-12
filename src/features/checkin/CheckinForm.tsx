@@ -139,25 +139,32 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
       </div>
 
       <Q icon={BatteryLow}>Quanta fatiga tens ara?</Q>
-      <div role="radiogroup" aria-label="Fatiga de 0 a 10" className="flex gap-[3px]">
-        {Array.from({ length: 11 }, (_, v) => {
-          const on = fatigue === v
-          const tone = fatigueTone(v)
-          return (
-            <motion.button
-              key={v}
-              role="radio"
-              aria-checked={on}
-              aria-label={`${v} de 10`}
-              onClick={() => setFatigue(v)}
-              whileTap={{ scale: 0.9 }}
-              animate={{ scale: on ? 1.12 : 1 }}
-              className={`num relative h-14 min-w-0 flex-1 rounded-[12px] text-lg transition-colors ${on ? `${TONE_ON[tone]} z-10 shadow-soft` : TONE_SOFT[tone]}`}
-            >
-              {v}
-            </motion.button>
-          )
-        })}
+      <div role="radiogroup" aria-label="Fatiga de 0 a 10" className="space-y-2">
+        {[
+          [0, 1, 2, 3, 4, 5],
+          [6, 7, 8, 9, 10],
+        ].map((row) => (
+          <div key={row[0]} className="flex gap-2">
+            {row.map((v) => {
+              const on = fatigue === v
+              const tone = fatigueTone(v)
+              return (
+                <motion.button
+                  key={v}
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={`${v} de 10`}
+                  onClick={() => setFatigue(v)}
+                  whileTap={{ scale: 0.9 }}
+                  animate={{ scale: on ? 1.08 : 1 }}
+                  className={`num relative h-14 min-w-12 flex-1 rounded-[16px] text-xl transition-colors ${on ? `${TONE_ON[tone]} z-10 shadow-soft` : TONE_SOFT[tone]}`}
+                >
+                  {v}
+                </motion.button>
+              )
+            })}
+          </div>
+        ))}
       </div>
       <div className="mt-1.5 flex justify-between px-1 text-muted" aria-hidden="true">
         <BatteryFull size={18} strokeWidth={2.2} />
