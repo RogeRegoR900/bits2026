@@ -809,7 +809,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
 }
 
 const PAD = 24
-const HEAD = 112
+const HEAD = 124
 const time = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
 
 export interface StatusData {
@@ -874,24 +874,27 @@ function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) 
     <div ref={wrap} role="dialog" aria-modal="true" aria-label="El dia sencer" className="fixed inset-0 z-40 touch-none overflow-hidden bg-bg">
       <div style={{ ...landscapeFrame(view), padding: `0 ${PAD}px` }}>
         {/* L'arc amb el número al mig; a la seva esquerra, l'estat d'aquella hora amb els avisos (un toc obre el detall);
-            a la dreta, l'hora (un toc torna a ara), les capes en una fila (icona i nom a sota) i tancar. Tot creix o s'encongeix amb la pantalla. */}
+            a sota del número, «ara» o l'hora triada; a la dreta, les capes en una fila (icona i nom a sota) i tancar. Tot creix o s'encongeix amb la pantalla. */}
         <div style={{ height: HEAD * k }}>
         <div className="relative flex origin-top-left items-center justify-center" style={{ height: HEAD, width: (view.w - 2 * PAD) / k, transform: `scale(${k})` }}>
           <div className="absolute inset-y-0 left-0 right-[calc(50%+88px)] flex items-center justify-center">
             {status && <div className="w-full max-w-64"><StatusCard {...status} onOpen={() => setMore(true)} /></div>}
           </div>
-          <div className="shrink-0"><Gauge score={wellbeing(curve, scrub ?? now?.hour)} /></div>
-          <div className="absolute inset-y-0 left-[calc(50%+76px)] right-0 flex items-center gap-2">
-            <div className="flex shrink-0 items-center">
+          {/* Com a la vista normal: el número i, a sota, «ara» o l'hora triada (un toc hi torna). */}
+          <div className="flex shrink-0 flex-col items-center">
+            <Gauge score={wellbeing(curve, scrub ?? now?.hour)} />
+            <div className="flex h-8 items-center justify-center">
               {scrub !== null ? (
-                <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num relative flex h-9 items-center justify-center gap-1 rounded-full bg-primary-soft px-2.5 text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
-                  {time(scrub)}
-                  <X size={15} strokeWidth={2.6} aria-hidden="true" />
+                <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Torna a ara`} className="num relative flex h-8 items-center gap-1.5 rounded-full bg-primary-soft px-3 text-caption font-bold text-primary after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']">
+                  a les {time(scrub)}
+                  <X size={16} strokeWidth={2.6} aria-hidden="true" />
                 </button>
               ) : (
-                <span className="max-w-16 text-center text-caption font-semibold leading-tight text-muted">{now ? 'ara' : 'de mitjana'}</span>
+                <span className="text-caption font-semibold text-muted">{now ? 'ara' : 'de mitjana'}</span>
               )}
             </div>
+          </div>
+          <div className="absolute inset-y-0 left-[calc(50%+76px)] right-0 flex items-center gap-2">
             {onToggle ? (
               <div ref={fit} role="group" aria-label="Capes del gràfic" className="grid min-w-0 flex-1 grid-cols-4 gap-1">
                 {LAYERS.filter((l) => !chips || chips.includes(l.key)).map((l) => {
