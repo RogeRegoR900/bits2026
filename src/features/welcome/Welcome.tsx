@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
 import { getPrefs, setPrefs, usePrefs } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
-import { useInstall } from '../../core/pwa/useInstall'
+import { useInstallAction } from '../install/InstallGuide'
 import { Switch } from '../../ui/Switch'
 import { CityPicker, ConditionPicker, DemoPicker, SensitivityPicker, WatchPicker } from './pickers'
 
@@ -159,7 +159,7 @@ const PROMISES = [
 ]
 
 function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void }) {
-  const install = useInstall()
+  const install = useInstallAction()
   return (
     <>
       <div className="flex flex-1 flex-col items-center justify-center pt-4 text-center">
@@ -185,10 +185,10 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
           ))}
         </div>
         <AnimatePresence>
-          {install.canPrompt && !install.installed && (
+          {!install.installed && (
             <motion.button
               type="button"
-              onClick={install.install}
+              onClick={install.start}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, height: 0, marginTop: 0 }}
@@ -207,6 +207,7 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
           )}
         </AnimatePresence>
       </div>
+      {install.guide}
       <div className="mt-6 space-y-2">
         <button onClick={onStart} className={primaryBtn}>
           Comença

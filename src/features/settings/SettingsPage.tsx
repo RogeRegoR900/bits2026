@@ -45,7 +45,7 @@ import { clearAll, db, type ConsentPurpose } from '../../core/db'
 import { askPermission, EXAMPLES, forgetSent, permission, show, type NotifyKind } from '../../core/notify/notify'
 import { resetPrefs, setPrefs, usePrefs, type Prefs, type TextSize } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
-import { useInstall } from '../../core/pwa/useInstall'
+import { useInstallAction } from '../install/InstallGuide'
 import { downloadJson, researchExport } from '../../core/research/export'
 import { Button, Group, Row, Segmented } from '../../ui/kit'
 import { PinPad } from '../../ui/PinPad'
@@ -357,7 +357,7 @@ function DataTab({ prefs }: { prefs: Prefs }) {
 /* ---------- App ---------- */
 
 function AppTab() {
-  const install = useInstall()
+  const install = useInstallAction()
   const navigate = useNavigate()
   const [qr, setQr] = useState(false)
   return (
@@ -366,12 +366,7 @@ function AppTab() {
         {install.installed ? (
           <Row icon={CircleCheck} title="App instal·lada" sub="La trobaràs a la pantalla d’inici" />
         ) : (
-          <Row
-            icon={Download}
-            title="Instal·la l'app"
-            sub={install.canPrompt ? 'Com una app més, i sense connexió' : install.isIos ? 'Safari: Comparteix → Afegeix a la pantalla d’inici' : 'Menú de Chrome → Instal·la'}
-            onClick={install.canPrompt ? install.install : undefined}
-          />
+          <Row icon={Download} title="Instal·la l'app" sub="Com una app més, i sense connexió" onClick={install.start} />
         )}
         <Row icon={QrCode} title="Obre-la en un altre mòbil" sub={location.host} onClick={() => setQr(true)} />
         <Row
@@ -390,6 +385,8 @@ function AppTab() {
           <DemoPicker onLoaded={() => navigate('/')} />
         </div>
       </Group>
+
+      {install.guide}
 
       <Sheet open={qr} title="Escaneja-ho" onClose={() => setQr(false)}>
         <div className="mx-auto w-fit rounded-inner bg-white p-4">
