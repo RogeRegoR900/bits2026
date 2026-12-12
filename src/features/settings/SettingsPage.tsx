@@ -29,6 +29,9 @@ import {
   Stethoscope,
   Sunrise,
   Trash2,
+  Mic,
+  Volume2,
+  Type,
   UserRound,
   UsersRound,
   Watch,
@@ -42,7 +45,7 @@ import {
 import { Tired } from '../../core/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { forgetKeys, hasPin, removePin, setPin } from '../../core/crypto/keys'
@@ -50,26 +53,27 @@ import { clearAll, db, type ConsentPurpose } from '../../core/db'
 import { askPermission, EXAMPLES, forgetSent, permission, show, type NotifyKind } from '../../core/notify/notify'
 import { resetPrefs, setPrefs, usePrefs, type FontKind, type Prefs, type TextSize } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
+import { canListen, hasVoices, listensLocally } from '../../core/speech/speech'
 import { useInstallAction } from '../install/InstallGuide'
 import { APP_BUILD, checkForUpdate, forceReload, type UpdateResult } from '../../core/pwa/update'
 import { downloadJson, researchExport } from '../../core/research/export'
-import { Button, Group, Row, Segmented } from '../../ui/kit'
+import { Button, Dropdown, Group, Row, Segmented } from '../../ui/kit'
 import { PinPad } from '../../ui/PinPad'
 import { Sheet } from '../../ui/Sheet'
 import { Switch } from '../../ui/Switch'
 import { CityPicker, connectWatch, DemoPicker, SENSITIVITY, WATCHES } from '../welcome/pickers'
 
 /*
- * Ajustos (12/12): 4 pestanyes i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
+ * Ajustos (12/12): 4 pestanyes (Perfil, Dades, Accés, App) i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
  * Cada ajust ocupa una fila de 64 px amb el control sempre al mateix lloc, a la dreta. El que
  * necessita més espai (ciutat, PIN, historial, hores de silenci, QR) s'obre en un full.
  */
 
 type Tab = 'accessibilitat' | 'perfil' | 'dades' | 'app'
 const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
-  { key: 'accessibilitat', label: 'Accés', icon: Accessibility },
   { key: 'perfil', label: 'Perfil', icon: UserRound },
   { key: 'dades', label: 'Dades', icon: ShieldCheck },
+  { key: 'accessibilitat', label: 'Accés', icon: Accessibility },
   { key: 'app', label: 'App', icon: Smartphone },
 ]
 
@@ -85,24 +89,14 @@ const FONTS: { key: FontKind; label: string; family: string }[] = [
   { key: 'system', label: 'Sistema', family: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" },
   { key: 'atkinson', label: 'Atkinson', family: "'Atkinson Hyperlegible Next'" },
   { key: 'lexend', label: 'Lexend', family: "'Lexend'" },
-  { key: 'dyslexic', label: 'Dislèxia', family: "'OpenDyslexic'" },
+  { key: 'dyslexic', label: 'OpenDyslexic', family: "'OpenDyslexic'" },
 ]
 
 function AccessibilityTab({ prefs }: { prefs: Prefs }) {
   return (
     <>
-      <Group title="Lletra" footer="Sistema: la del teu mòbil. Atkinson: baixa visió. Lexend: lectura àgil. Dislèxia: OpenDyslexic.">
-        <div className="py-4">
-          <Segmented
-            label="Tipus de lletra"
-            cols={2}
-            value={prefs.font}
-            onChange={(f) => setPrefs({ font: f })}
-            options={FONTS.map((f) => ({ key: f.key, label: f.label, font: f.family, icon: <span className="block text-[22px] font-bold leading-none" style={{ fontFamily: f.family }} aria-hidden="true">Aa</span> }))}
-          />
-        </div>
-      </Group>
-      <Group title="Mida del text">
+      <Group title="Text">
+        <Dropdown icon={Type} title="Lletra" value={prefs.font} onChange={(f) => setPrefs({ font: f })} options={FONTS.map((f) => ({ key: f.key, label: f.label, style: { fontFamily: f.family } }))} />
         <div className="py-4">
           <Segmented
             label="Mida del text"
@@ -110,10 +104,6 @@ function AccessibilityTab({ prefs }: { prefs: Prefs }) {
             onChange={(s) => setPrefs({ textSize: s })}
             options={SIZES.map((s) => ({ key: s.key, label: s.label, icon: <span className="block font-bold leading-none" style={{ fontSize: s.px }} aria-hidden="true">Aa</span> }))}
           />
-          <p className="mt-3 flex min-h-16 items-center gap-3 rounded-inner bg-bg px-4" aria-hidden="true">
-            <span className="num text-headline text-good">72</span>
-            <span className="text-body">Avui el millor moment és de 9 a 13 h.</span>
-          </p>
         </div>
       </Group>
       <Group title="Veure i tocar">
@@ -121,7 +111,30 @@ function AccessibilityTab({ prefs }: { prefs: Prefs }) {
         <Row icon={Hand} title="Botons grans" sub="Si et tremola la mà" trailing={<Switch label="Botons grans" on={prefs.largeTargets} onChange={(v) => setPrefs({ largeTargets: v })} />} />
         <Row icon={Snail} title="Menys animacions" sub="Res es mou sol" trailing={<Switch label="Menys animacions" on={prefs.reduceMotion} onChange={(v) => setPrefs({ reduceMotion: v })} />} />
       </Group>
+      <VoiceGroup prefs={prefs} />
     </>
+  )
+}
+
+/** Veu: llegir la pantalla i respondre el «Com estàs?» parlant. Només surt el que el navegador sap fer. */
+function VoiceGroup({ prefs }: { prefs: Prefs }) {
+  const [local, setLocal] = useState<boolean | null>(null)
+  const [voice, setVoice] = useState(false)
+  useEffect(() => {
+    if (canListen) listensLocally().then(setLocal)
+    hasVoices().then(setVoice)
+  }, [])
+  if (!voice && !canListen) return null
+  const footer = !canListen
+    ? null
+    : local
+      ? 'El que dius s’entén dins del mòbil.'
+      : 'Per entendre el que dius, el navegador envia l’àudio al seu servei de veu (Google, a Chrome). Només mentre el micro és obert.'
+  return (
+    <Group title="Veu" footer={footer}>
+      {voice && <Row icon={Volume2} title="Llegeix en veu alta" sub="Amb la veu del teu mòbil" trailing={<Switch label="Llegeix en veu alta" on={prefs.readAloud} onChange={(v) => setPrefs({ readAloud: v })} />} />}
+      {canListen && <Row icon={Mic} title="Respon amb la veu" sub="Al «Com estàs?», digues els números" trailing={<Switch label="Respon amb la veu" on={prefs.voiceInput} onChange={(v) => setPrefs({ voiceInput: v })} />} />}
+    </Group>
   )
 }
 
@@ -163,6 +176,7 @@ function ProfileTab({ prefs }: { prefs: Prefs }) {
         <Row icon={MapPin} title={prefs.location.name} sub="La meteo és d'aquí" onClick={() => setCity(true)} />
         <Row icon={Watch} title={watchName ?? 'Sense rellotge'} sub={watchName ? 'Pols, son i passos (simulats)' : 'Connecta’n un'} onClick={() => setWatch(true)} />
       </Group>
+      <NotifyGroup prefs={prefs} />
 
       <Sheet open={city} title="On vius" onClose={() => setCity(false)}>
         <CityPicker
@@ -205,6 +219,57 @@ const NOTIFY: { key: NotifyKind; label: string; icon: LucideIcon }[] = [
   { key: 'streak', label: 'Ratxa', icon: Flame },
   { key: 'aids', label: 'Terminis dels ajuts', icon: FileClock },
 ]
+
+/** Quins avisos vols i quan no: va amb el perfil. El permís del mòbil és a App. */
+function NotifyGroup({ prefs }: { prefs: Prefs }) {
+  const [quiet, setQuiet] = useState(false)
+  const n = prefs.notify
+  const setN = (patch: Partial<Prefs['notify']>) => setPrefs((p) => ({ notify: { ...p.notify, ...patch } }))
+  return (
+    <>
+      <Group title="Avisos">
+        {NOTIFY.map((t) => (
+          <Row key={t.key} icon={t.icon} title={t.label} sub={EXAMPLES[t.key].body} trailing={<Switch label={t.label} on={n[t.key]} onChange={(v) => setN({ [t.key]: v })} />} />
+        ))}
+        <Row icon={Moon} title="Silenci" sub={`De ${n.quiet[0]} h a ${n.quiet[1]} h`} onClick={() => setQuiet(true)} />
+      </Group>
+      <Sheet open={quiet} title="Silenci" onClose={() => setQuiet(false)}>
+        <Hour label="Des de" value={n.quiet[0]} onChange={(h) => setN({ quiet: [h, n.quiet[1]] })} />
+        <Hour label="Fins a" value={n.quiet[1]} onChange={(h) => setN({ quiet: [n.quiet[0], h] })} />
+      </Sheet>
+    </>
+  )
+}
+
+/** Permís de notificacions del mòbil i prova: va a App. */
+function NotifyPermissionGroup() {
+  const [perm, setPerm] = useState(permission)
+  const [tested, setTested] = useState(false)
+  const blocked = perm === 'denied' || perm === 'unsupported'
+  const test = async () => {
+    const p = await askPermission()
+    setPerm(p)
+    if (p === 'granted' && (await show('morning', EXAMPLES.morning))) {
+      setTested(true)
+      setTimeout(() => setTested(false), 2500)
+    }
+  }
+  return (
+    <Group title="Notificacions" footer="De moment arriben amb l’app oberta o en segon pla. Quines vols, a Perfil.">
+      {perm === 'granted' ? (
+        <Row icon={BellRing} title="Notificacions activades" sub="El mòbil et pot avisar" />
+      ) : (
+        <Row
+          icon={blocked ? CircleX : BellRing}
+          title={blocked ? 'Notificacions bloquejades' : 'Activa les notificacions'}
+          sub={blocked ? 'Activa-les als permisos del navegador' : 'El mòbil et pregunta un cop'}
+          onClick={blocked ? undefined : async () => setPerm(await askPermission())}
+        />
+      )}
+      {!blocked && <Row icon={tested ? CircleCheck : Bell} title={tested ? 'Enviat' : 'Prova un avís'} sub="Te n’arriba un ara mateix" onClick={test} />}
+    </Group>
+  )
+}
 
 function PinSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [first, setFirst] = useState<string | null>(null)
@@ -256,21 +321,8 @@ function Hour({ value, onChange, label }: { value: number; onChange: (h: number)
 
 function DataTab({ prefs }: { prefs: Prefs }) {
   const [pinOn, setPinOn] = useState(hasPin)
-  const [sheet, setSheet] = useState<null | 'pin' | 'log' | 'quiet' | 'wipe'>(null)
-  const [perm, setPerm] = useState(permission)
-  const [tested, setTested] = useState(false)
+  const [sheet, setSheet] = useState<null | 'pin' | 'log' | 'wipe'>(null)
   const log = useLiveQuery(() => db.consentLog.orderBy('at').reverse().limit(30).toArray()) ?? []
-  const n = prefs.notify
-  const setN = (patch: Partial<Prefs['notify']>) => setPrefs((p) => ({ notify: { ...p.notify, ...patch } }))
-  const blocked = perm === 'denied' || perm === 'unsupported'
-  const test = async () => {
-    const p = await askPermission()
-    setPerm(p)
-    if (p === 'granted' && (await show('morning', EXAMPLES.morning))) {
-      setTested(true)
-      setTimeout(() => setTested(false), 2500)
-    }
-  }
   const close = () => setSheet(null)
 
   return (
@@ -298,22 +350,6 @@ function DataTab({ prefs }: { prefs: Prefs }) {
           <Row key={c.key} icon={c.icon} title={c.label} sub={c.sub} trailing={<Switch label={c.label} on={prefs.consents[c.key]} onChange={(v) => setConsent(c.key, v)} />} />
         ))}
         <Row icon={History} title="Historial de permisos" sub={`${log.length} canvis`} onClick={() => setSheet('log')} />
-      </Group>
-
-      <Group title="Avisos" footer="De moment arriben amb l’app oberta o en segon pla.">
-        {perm !== 'granted' && (
-          <Row
-            icon={blocked ? CircleX : BellRing}
-            title={blocked ? 'Avisos bloquejats' : 'Activa els avisos'}
-            sub={blocked ? 'Activa’ls als permisos del navegador' : 'El mòbil et pregunta un cop'}
-            onClick={blocked ? undefined : async () => setPerm(await askPermission())}
-          />
-        )}
-        {NOTIFY.map((t) => (
-          <Row key={t.key} icon={t.icon} title={t.label} sub={EXAMPLES[t.key].body} trailing={<Switch label={t.label} on={n[t.key]} onChange={(v) => setN({ [t.key]: v })} />} />
-        ))}
-        <Row icon={Moon} title="Silenci" sub={`De ${n.quiet[0]} h a ${n.quiet[1]} h`} onClick={() => setSheet('quiet')} />
-        {!blocked && <Row icon={tested ? CircleCheck : Bell} title={tested ? 'Enviat' : 'Prova un avís'} sub="Te n’arriba un ara mateix" onClick={test} />}
       </Group>
 
       <Group title="Les teves dades">
@@ -353,10 +389,6 @@ function DataTab({ prefs }: { prefs: Prefs }) {
             </li>
           ))}
         </ul>
-      </Sheet>
-      <Sheet open={sheet === 'quiet'} title="Silenci" onClose={close}>
-        <Hour label="Des de" value={n.quiet[0]} onChange={(h) => setN({ quiet: [h, n.quiet[1]] })} />
-        <Hour label="Fins a" value={n.quiet[1]} onChange={(h) => setN({ quiet: [n.quiet[0], h] })} />
       </Sheet>
       <Sheet open={sheet === 'wipe'} title="Esborrar-ho tot?" onClose={close}>
         <p className="mb-5 text-body">Registres, despeses, ajuts i ajustos. No es pot desfer.</p>
@@ -406,6 +438,8 @@ function AppTab() {
         />
       </Group>
 
+      <NotifyPermissionGroup />
+
       <Group title="Perfils de prova" footer="Persones inventades, amb un any de dades i la meteo real de la seva ciutat.">
         <div className="py-4">
           <DemoPicker onLoaded={() => navigate('/')} />
@@ -428,8 +462,8 @@ function AppTab() {
 export function SettingsPage() {
   const prefs = usePrefs()
   const [params, setParams] = useSearchParams()
-  const asked = params.get('tab') === 'avisos' ? 'dades' : params.get('tab')
-  const tab = (TABS.find((t) => t.key === asked)?.key ?? 'accessibilitat') as Tab
+  const asked = params.get('tab') === 'avisos' ? 'perfil' : params.get('tab')
+  const tab = (TABS.find((t) => t.key === asked)?.key ?? 'perfil') as Tab
   return (
     <div className="space-y-5 pt-1">
       <HeaderCenter>

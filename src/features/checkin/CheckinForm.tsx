@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Award, Check, Feather, History, Meh, Minus, Moon, PersonStanding, Plus, Watch, type LucideIcon } from 'lucide-react'
+import { Award, Check, Feather, History, Meh, Mic, Minus, Moon, PersonStanding, Plus, Square, Watch, type LucideIcon } from 'lucide-react'
 import { Stressed } from '../../core/icons'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
 import { addEntry } from '../../core/diary/actions'
 import { DEFAULT_SLEEP_HOURS } from '../../core/diary/options'
@@ -13,6 +13,9 @@ import { addDays } from '../../core/predictor'
 import { Flame } from '../../ui/Flame'
 import { markSaved } from '../../ui/savedDay'
 import { useCalm } from '../../ui/useCalm'
+import { usePrefs } from '../../core/prefs/prefs'
+import { canListen, hasVoices, listen, speak, stopListening, stopSpeaking, type ListenError } from '../../core/speech/speech'
+import { firstParsed, isKeep, parseFatigue, parseMinutes, parseNumber, parseStress, parseYesNo } from '../../core/speech/parse'
 
 /**
  * «Com estic»: el registre del dia en una sola pantalla i amb valors ja posats.
@@ -66,7 +69,7 @@ async function loadDefaults(date: string): Promise<Defaults> {
 }
 
 const Q = ({ icon: Icon, children, aside }: { icon?: LucideIcon; children: ReactNode; aside?: ReactNode }) => (
-  <div className="mb-2 mt-5 flex items-center gap-2 first:mt-0">
+  <div className="mb-2 mt-5 flex items-center gap-2">
     {Icon && <Icon size={22} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />}
     <p className="flex-1 text-caption font-bold text-ink">{children}</p>
     {aside}
@@ -81,6 +84,19 @@ export function CheckinForm({ date, onDone }: { date: string; onDone: () => void
   return <Form date={date} d={defaults} onSaved={setDone} />
 }
 
+type Step = 'sleep' | 'fatigue' | 'stress' | 'minutes' | 'confirm'
+interface Values {
+  sleep: number
+  fatigue: number
+  stress: number
+  minutes: number
+}
+
+/** Mentre es respon amb la veu, la pregunta que toca queda emmarcada. */
+const Part = ({ on, children }: { on: boolean; children: ReactNode }) => (
+  <div className={`-mx-2 rounded-card px-2 pb-2 transition-[outline-color] ${on ? 'outline-3 outline-primary' : 'outline-3 outline-transparent'}`}>{children}</div>
+)
+
 function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { before: number; after: number }) => void }) {
   const [sleep, setSleep] = useState(d.sleep)
   const [fatigue, setFatigue] = useState(d.fatigue)
@@ -88,8 +104,85 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
   const [minutes, setMinutes] = useState(d.minutes)
   const [busy, setBusy] = useState(false)
   const today = localDay()
+  const { voiceInput } = usePrefs()
+  const [step, setStep] = useState<Step | null>(null)
+  const [listening, setListening] = useState(false)
+  const [voiceMsg, setVoiceMsg] = useState('')
+  const run = useRef(0)
 
-  const save = async () => {
+  const sleepNow = () => sleep
+  const fatigueNow = () => fatigue
+  const stressNow = () => stress
+  const minutesNow = () => minutes
+
+  const stopVoice = () => {
+    run.current++
+    stopListening()
+    stopSpeaking()
+    setStep(null)
+    setListening(false)
+  }
+  useEffect(() => () => stopVoice(), [])
+
+  /** Conversa guiada: pregunta, escolta i omple; al final, «Ho deso?». */
+  const startVoice = async () => {
+    const id = ++run.current
+    const alive = () => run.current === id
+    const v: Values = { sleep, fatigue, stress, minutes }
+    setVoiceMsg('')
+    // Sense cap veu al dispositiu, les preguntes només es veuen (emmarcades).
+    const talk = await hasVoices()
+    const ask = async (text: string): Promise<string[] | null> => {
+      if (talk) await speak(text)
+      if (!alive()) return null
+      setListening(true)
+      try {
+        return await listen()
+      } finally {
+        if (alive()) setListening(false)
+      }
+    }
+    const steps: { key: Exclude<Step, 'confirm'>; q: string; parse: (t: string) => number | undefined; set: (n: number) => void }[] = [
+      { key: 'sleep', q: `Quantes hores has dormit? Ara posa ${fmtHours(v.sleep)}.`, parse: (t) => { const n = parseNumber(t); return n !== undefined && n <= 14 ? Math.round(n * 2) / 2 : undefined }, set: (n) => setSleep((v.sleep = n)) },
+      { key: 'fatigue', q: 'Quanta fatiga tens ara, del 0 al 10?', parse: parseFatigue, set: (n) => setFatigue((v.fatigue = n)) },
+      { key: 'stress', q: 'Quin estrès tens? Calma, normal o molt?', parse: parseStress, set: (n) => setStress((v.stress = n)) },
+      { key: 'minutes', q: 'Quants minuts t’has mogut avui?', parse: (t) => { const m = parseMinutes(t); return m === undefined ? undefined : nearest(MINUTES, m) }, set: (n) => setMinutes((v.minutes = n)) },
+    ]
+    try {
+      for (const s of steps) {
+        setStep(s.key)
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const heard = await ask(attempt ? 'No t’he entès. Torna-ho a dir.' : s.q)
+          if (!heard) return
+          const n = firstParsed(heard, s.parse)
+          if (n !== undefined) {
+            s.set(n)
+            break
+          }
+          if (heard.some(isKeep)) break
+        }
+      }
+      setStep('confirm')
+      const stressName = STRESS.find((x) => x.value === v.stress)?.label.toLowerCase()
+      const heard = await ask(`${fmtHours(v.sleep)} hores de son, fatiga ${v.fatigue}, estrès ${stressName}, ${v.minutes} minuts. Ho deso?`)
+      if (!heard) return
+      if (firstParsed(heard, parseYesNo)) {
+        setStep(null)
+        await save(v)
+      } else {
+        setStep(null)
+        setVoiceMsg('Canvia el que vulguis i toca Desa.')
+        if (talk) speak('D’acord. Canvia el que vulguis i toca Desa.')
+      }
+    } catch (e) {
+      if (!alive()) return
+      setStep(null)
+      setVoiceMsg((e as ListenError) === 'no-mic' ? 'No puc fer servir el micro. Dona-hi permís al navegador.' : 'Ara no et puc escoltar. Prova-ho tocant.')
+    }
+  }
+
+  const save = async (vals?: Values) => {
+    const { sleep, fatigue, stress, minutes } = vals ?? { sleep: sleepNow(), fatigue: fatigueNow(), stress: stressNow(), minutes: minutesNow() }
     if (busy) return
     setBusy(true)
     const before = streak(await loggedDays())
@@ -113,6 +206,23 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         </p>
       )}
 
+      {voiceInput && canListen && (
+        <div className="mb-1">
+          <motion.button
+            whileTap={{ scale: 0.97 }}
+            onClick={step ? stopVoice : startVoice}
+            aria-pressed={!!step}
+            className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-body font-bold ${step ? 'bg-primary text-surface' : 'bg-primary-soft text-primary'}`}
+          >
+            {step ? <Square size={18} strokeWidth={2.6} fill="currentColor" aria-hidden="true" /> : <Mic size={22} strokeWidth={2.4} aria-hidden="true" />}
+            {step ? (listening ? 'T’escolto… Toca per aturar' : 'Atura') : 'Respon amb la veu'}
+            {listening && <motion.span className="size-2.5 rounded-full bg-surface" animate={{ opacity: [1, 0.2, 1] }} transition={{ repeat: Infinity, duration: 1 }} aria-hidden="true" />}
+          </motion.button>
+          {voiceMsg && <p className="mt-2 text-center text-caption font-bold text-muted" role="status">{voiceMsg}</p>}
+        </div>
+      )}
+
+      <Part on={step === 'sleep'}>
       <Q
         icon={Moon}
         aside={
@@ -140,6 +250,9 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         </motion.button>
       </div>
 
+      </Part>
+
+      <Part on={step === 'fatigue'}>
       <Q>Quanta fatiga tens ara?</Q>
       <div role="radiogroup" aria-label="Fatiga de 0 a 10" className="space-y-2">
         {[
@@ -169,6 +282,9 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         ))}
       </div>
 
+      </Part>
+
+      <Part on={step === 'stress'}>
       <Q>Quin estrès tens?</Q>
       <div role="radiogroup" aria-label="Estrès" className="grid grid-cols-3 gap-2">
         {STRESS.map((s) => {
@@ -190,6 +306,9 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         })}
       </div>
 
+      </Part>
+
+      <Part on={step === 'minutes'}>
       <Q icon={PersonStanding}>Quants minuts t’has mogut?</Q>
       <div role="radiogroup" aria-label="Minuts d'activitat avui" className="grid grid-cols-5 gap-1.5">
         {MINUTES.map((m) => {
@@ -210,7 +329,9 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         })}
       </div>
 
-      <motion.button whileTap={{ scale: 0.97 }} disabled={busy} onClick={save} className="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:opacity-60">
+      </Part>
+
+      <motion.button whileTap={{ scale: 0.97 }} disabled={busy} onClick={() => save()} className={`${step === 'confirm' ? 'outline-3 outline-offset-4 outline-primary' : ''} mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:opacity-60`}>
         <Check size={22} strokeWidth={2.8} aria-hidden="true" />
         Desa
       </motion.button>

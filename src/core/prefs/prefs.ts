@@ -40,6 +40,10 @@ export interface Prefs {
   theme: 'system' | 'light' | 'dark'
   reduceMotion: boolean
   largeTargets: boolean
+  /** Botó per llegir la pantalla en veu alta. */
+  readAloud: boolean
+  /** Respondre el «Com estàs?» amb la veu. */
+  voiceInput: boolean
   name: string
   condition: Condition
   sensitivity: Sensitivity
@@ -68,6 +72,8 @@ export const DEFAULT_PREFS: Prefs = {
   theme: 'system',
   reduceMotion: false,
   largeTargets: false,
+  readAloud: false,
+  voiceInput: false,
   name: '',
   condition: 'EM',
   sensitivity: 'unknown',

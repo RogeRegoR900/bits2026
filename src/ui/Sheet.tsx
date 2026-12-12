@@ -1,6 +1,8 @@
 import { X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { stopSpeaking } from '../core/speech/speech'
+import { ReadAloudButton } from './ReadAloud'
 
 /** Full inferior: es tanca amb un toc fora, Escape o el botó. Les animacions segueixen el MotionConfig de l'app. */
 export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
@@ -11,7 +13,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     addEventListener('keydown', onKey)
     closeRef.current?.focus()
-    return () => removeEventListener('keydown', onKey)
+    return () => (removeEventListener('keydown', onKey), stopSpeaking())
   }, [open, onClose])
 
   return (
@@ -31,7 +33,8 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
           >
             <div className="mx-auto -mt-2 mb-3 h-1.5 w-10 rounded-full bg-track" aria-hidden="true" />
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 className="text-headline">{title}</h2>
+              <h2 className="flex-1 text-headline">{title}</h2>
+              <ReadAloudButton flat />
               <button ref={closeRef} onClick={onClose} className="grid size-12 shrink-0 place-items-center rounded-full bg-bg text-ink" aria-label="Tanca">
                 <X size={22} strokeWidth={2.4} aria-hidden="true" />
               </button>
