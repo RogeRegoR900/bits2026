@@ -81,6 +81,9 @@
 
 html {
   -webkit-tap-highlight-color: transparent;
+  /* Com una app nativa: sense zoom amb dos dits ni amb doble toc (iOS ignora `user-scalable`).
+     La mida del text es tria a Ajustos → Pantalla. */
+  touch-action: pan-x pan-y;
 }
 
 body {
