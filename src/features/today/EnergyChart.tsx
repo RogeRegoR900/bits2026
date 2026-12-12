@@ -775,21 +775,19 @@ const VERDICT = {
   bad: { icon: Frown, say: 'Dia difícil' },
 } as const
 
-/** El resultat del model per a un dia: quin dia, com anirà i el número. Si no hi cap, sense la cara. */
+/** El resultat del model per a un dia: quin dia, com anirà i el número. */
 function DayResult({ label, score }: { label: string; score: number }) {
   const band = bandOf(score)
   const { icon: Icon, say } = VERDICT[band]
   const t = TONE_VAR[band]
   return (
-    <div role="img" aria-label={`Previsió, ${label}: ${say}, ${score} de 100`} className="@container min-w-0 flex-1">
-      <div className="flex items-center justify-center gap-2 rounded-card px-2.5 py-2" style={{ background: t.bg, color: t.fg }}>
-        <Icon size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 @max-[9rem]:hidden" />
-        <span className="min-w-0 flex-1 leading-tight @max-[6.5rem]:hidden">
-          <span className="block truncate text-micro font-semibold text-ink first-letter:uppercase">{label}</span>
-          <span className="block whitespace-nowrap text-micro font-bold">{say}</span>
-        </span>
-        <span className="num text-title font-bold leading-none">{score}</span>
-      </div>
+    <div role="img" aria-label={`Previsió, ${label}: ${say}, ${score} de 100`} className="flex w-full max-w-60 items-center gap-3 rounded-card px-4 py-3" style={{ background: t.bg, color: t.fg }}>
+      <Icon size={36} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block truncate text-caption font-semibold text-ink first-letter:uppercase">{label}</span>
+        <span className="block whitespace-nowrap text-caption font-bold">{say}</span>
+      </span>
+      <span className="num text-headline font-bold leading-none">{score}</span>
     </div>
   )
 }
@@ -804,34 +802,38 @@ function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) 
   return createPortal(
     <div ref={wrap} role="dialog" aria-modal="true" aria-label="El dia sencer" className="fixed inset-0 z-40 touch-none overflow-hidden bg-bg">
       <div style={{ ...landscapeFrame(view), padding: `0 ${PAD}px` }}>
-        {/* Com a la pantalla principal: l'arc amb el número al mig i, al costat, l'hora (un toc torna a ara). A l'esquerra, les capes; a la dreta, com anirà demà. */}
+        {/* Com a la pantalla principal: l'arc amb el número al mig. L'hora, amb un toc, torna a ara. A l'esquerra, com anirà demà; a la dreta, les capes i, a sota, l'hora. */}
         <div className="relative flex items-center justify-center" style={{ height: HEAD }}>
           <div className="shrink-0"><Gauge score={wellbeing(curve, scrub ?? now?.hour)} /></div>
-          {onToggle && (
-            <div role="group" aria-label="Capes del gràfic" className="absolute left-0 right-[calc(50%+98px)] flex justify-end gap-2">
-              {LAYERS.filter((l) => !chips || chips.includes(l.key)).map((l) => {
-                const on = layers[l.key]
-                const Icon = l.icon
-                return (
-                  <button key={l.key} aria-label={l.label} aria-pressed={on} onClick={() => onToggle(l.key)} className={`grid h-12 min-w-0 max-w-12 flex-1 place-items-center rounded-full border-2 transition-colors ${on ? 'border-primary bg-primary-soft text-primary' : 'border-line bg-surface text-muted'}`}>
-                    <Icon size={22} strokeWidth={2.4} aria-hidden="true" className={on ? '' : 'opacity-50'} />
-                  </button>
-                )
-              })}
+          {result && (
+            <div className="absolute left-0 right-[calc(50%+92px)] flex justify-center">
+              <DayResult {...result} />
             </div>
           )}
-          <div className="absolute left-[calc(50%+92px)] right-16 flex items-center gap-2">
-            <div className="w-21 shrink-0">
+          <div className="absolute inset-y-0 left-[calc(50%+92px)] right-14 flex flex-col items-center justify-center gap-1">
+            {onToggle && (
+              <div role="group" aria-label="Capes del gràfic" className="flex w-full justify-center gap-2">
+                {LAYERS.filter((l) => !chips || chips.includes(l.key)).map((l) => {
+                  const on = layers[l.key]
+                  const Icon = l.icon
+                  return (
+                    <button key={l.key} aria-label={l.label} aria-pressed={on} onClick={() => onToggle(l.key)} className={`grid h-12 min-w-0 max-w-12 flex-1 place-items-center rounded-full border-2 transition-colors ${on ? 'border-primary bg-primary-soft text-primary' : 'border-line bg-surface text-muted'}`}>
+                      <Icon size={22} strokeWidth={2.4} aria-hidden="true" className={on ? '' : 'opacity-50'} />
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            <div className="flex h-9 items-center">
               {scrub !== null ? (
-                <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num relative flex h-9 w-full items-center justify-center gap-1 rounded-full bg-primary-soft text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
-                  {time(scrub)}
+                <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num relative flex h-9 items-center justify-center gap-1.5 rounded-full px-3.5 bg-primary-soft text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
+                  a les {time(scrub)}
                   <X size={15} strokeWidth={2.6} aria-hidden="true" />
                 </button>
               ) : (
                 <span className="text-caption font-semibold text-muted">{now ? 'ara' : 'de mitjana'}</span>
               )}
             </div>
-            {result && <DayResult {...result} />}
           </div>
           <button ref={close} onClick={onClose} aria-label="Tanca la pantalla completa" className="absolute right-0 grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
             <X size={24} strokeWidth={2.4} aria-hidden="true" />
