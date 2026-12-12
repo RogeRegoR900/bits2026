@@ -447,10 +447,12 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
   // les del mateix tipus que es trepitjarien fan una sola bola (la que més pesa) amb un «+N» (les que amaga) per veure la resta.
   const unit = full ? 1 : width > 0 ? W / width : 0
   const r = 24 * targetScale * unit
-  // Franja de dalt, compartida pels registres i l'hora (l'etiqueta de l'hora els passa per sobre).
+  // Franja de dalt, per als registres; l'etiqueta de l'hora va just a sota, per no tapar-los.
   const topLimit = 3 * unit
   const laneMid = topLimit + r + 2
   const laneBottom = topLimit + 2 * r + 4
+  const hourMid = laneBottom + 11 * unit
+  const pillHalf = 30 * unit
   const bandAt = (h: number) => {
     if (layers.forecast && forecast && h >= from) return { hi: yOf(edge(h, 1)), lo: yOf(edge(h, -1)) }
     return { hi: ey(h) - 3, lo: ey(h) + 3 }
@@ -497,7 +499,6 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
     m.y = ty(xToHour(m.x))
   }
   const tempLabels: { h: number; x: number; y: number }[] = []
-  const pillHalf = 30 * unit
   if (unit > 0) {
     // Obstacles: la franja (a trossos), el punt d'ara i les etiquetes de temperatura.
     const occupied: Bounds[] = []
@@ -507,6 +508,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
     }
     const bandBoxes = occupied.length // els graus poden anar damunt de la franja; les icones, no
     if (showNow) occupied.push({ left: nowX - 9.5, right: nowX + 9.5, top: ey(now!.hour) - 9.5, bottom: ey(now!.hour) + 9.5 })
+    if (showNow) occupied.push({ left: nowX - pillHalf, right: nowX + pillHalf, top: hourMid - 11 * unit, bottom: hourMid + 11 * unit })
     const line = showTemp ? tempPoints : []
     // Les icones del clima són fixes a la seva hora (amb el «+N», que sobresurt) i la resta les esquiva.
     for (const m of minis) occupied.push({ left: m.x - rMini - 2, right: m.x + rMini + 6 * unit, top: m.y - rMini - 6 * unit, bottom: m.y + rMini + 2 })
@@ -541,7 +543,6 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
       const micro = 0.8125 * parseFloat(getComputedStyle(document.documentElement).fontSize) * unit
       const hh = (micro * 1.25) / 2
       const taken = [...occupied.slice(bandBoxes), ...slots.filter(isRecord).map((sl) => ({ left: sl.x - r, right: sl.x + r, top: sl.y - r, bottom: sl.y + r }))]
-      if (showNow) taken.push({ left: nowX - pillHalf, right: nowX + pillHalf, top: laneMid - 12 * unit, bottom: laneMid + 12 * unit })
       for (const t of ticks) taken.push({ left: hx(t) - micro, right: hx(t) + micro, top: BOT, bottom: H })
       for (const h of extrema) {
         const hw = ((String(Math.round(interp(temps, h))).length + 1) * micro) / 2 + 3 * unit
@@ -607,7 +608,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
             )}
           </AnimatePresence>
 
-          {showNow && <path d={`M${nowX.toFixed(1)} ${showScrub ? TOP - 10 : laneMid}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
+          {showNow && <path d={`M${nowX.toFixed(1)} ${showScrub ? TOP - 10 : hourMid}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
           {showNow && (
             <motion.circle cx={nowX} cy={ey(now!.hour)} r="7.5" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 400, damping: 18 }} />
           )}
@@ -626,7 +627,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         {/* La línia de l'hora triada va per sobre de totes les icones. */}
         {showScrub && (
           <svg viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0 z-20 size-full" aria-hidden="true">
-            <path d={`M${scrubX.toFixed(1)} ${laneMid}V${BOT}`} stroke="var(--color-primary)" strokeWidth="2.5" />
+            <path d={`M${scrubX.toFixed(1)} ${hourMid}V${BOT}`} stroke="var(--color-primary)" strokeWidth="2.5" />
             <circle cx={scrubX} cy={ey(scrub!)} r="8" fill="var(--color-primary)" stroke="var(--color-surface)" strokeWidth="3" />
           </svg>
         )}
@@ -684,7 +685,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         {showScrub && (
           <div
             className="num pointer-events-none absolute z-20 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-micro text-surface"
-            style={{ left: pct(scrubX, W), top: pct(laneMid, H), translate: '-50% -50%' }}
+            style={{ left: pct(scrubX, W), top: pct(hourMid, H), translate: '-50% -50%' }}
           >
             {hhmm(scrub!)}
           </div>
@@ -695,7 +696,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.35 }}
             className="num pointer-events-none absolute z-20 whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-micro text-surface"
-            style={{ left: pct(nowX, W), top: pct(laneMid, H), translate: '-50% -50%' }}
+            style={{ left: pct(nowX, W), top: pct(hourMid, H), translate: '-50% -50%' }}
           >
             {now!.text}
           </motion.div>
