@@ -21,7 +21,10 @@ import { ShareButton } from '../share/ShareSheet'
 import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
 import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, dayOf, explainFactor, longDate, topFactors, type ShownFactor } from './forecast'
-import { useLayers } from './layers'
+import type { Layers } from './layers'
+
+/** Al Pronòstic les capes són fixes (sense botons sota el gràfic): tot visible, també la temperatura. */
+const LAYERS_ON: Layers = { forecast: true, records: true, icons: true, temp: true }
 
 type View = 'avui' | 'dema' | 'setmana'
 const TABS: { key: View; label: string }[] = [
@@ -170,7 +173,6 @@ function usePast(date: string, curve: HourEnergy[], nowHour?: number) {
 
 function DayView({ date, prediction, weights, isToday, showDate, onScore }: { date: string; prediction: Prediction; weights: OpenWeights; isToday: boolean; showDate: boolean; onScore: Score }) {
   const { hours, curve, win, factors } = useDay(date, prediction)
-  const [layers, toggle] = useLayers()
   const [picked, setPicked] = useState<{ f: ShownFactor; points?: number } | null>(null)
   const now = useNow()
   const h = now.getHours() + now.getMinutes() / 60
@@ -191,13 +193,12 @@ function DayView({ date, prediction, weights, isToday, showDate, onScore }: { da
         factors={factors}
         now={nowHour !== undefined ? { hour: nowHour, text: `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}` } : undefined}
         confidence={prediction.confidence}
-        layers={layers}
+        layers={LAYERS_ON}
         measured={measured}
         checks={checks}
         episodes={episodes}
         label={`Energia per hores, ${longDate(date)}. Millor moment ${win.label}`}
         onPick={(i) => setPicked({ f: factors[i], points: pts.find((x) => factorKeyOf(x.key) === factors[i].key)?.points })}
-        onToggle={toggle}
         scrub={scrub}
         onScrub={setScrub}
       />

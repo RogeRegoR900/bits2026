@@ -100,8 +100,8 @@ interface ChartProps {
   /** Episodis registrats aquell dia. */
   episodes?: Mark[]
   onPick: (i: number) => void
-  onToggle: (k: LayerKey) => void
-  /** Capes que es poden tocar (per defecte, totes). L'enllaç per a amics n'amaga algunes. */
+  onToggle?: (k: LayerKey) => void
+  /** Botons de capes sota el gràfic. Només a l'enllaç per a amics; al Pronòstic no n'hi ha. */
   chips?: LayerKey[]
   /** Hora triada amb el dit (null = cap). El número de dalt passa a ser el d'aquella hora. */
   scrub?: number | null
@@ -437,15 +437,15 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
 
       </div>
 
-      <div role="group" aria-label="Capes del gràfic" className="mt-2 flex flex-wrap justify-center gap-1.5">
-        {LAYERS.filter((l) => !chips || chips.includes(l.key)).map((l) => {
+      {chips && <div role="group" aria-label="Capes del gràfic" className="mt-2 flex flex-wrap justify-center gap-1.5">
+        {LAYERS.filter((l) => chips.includes(l.key)).map((l) => {
           const on = layers[l.key]
           const Icon = l.icon
           return (
             <button
               key={l.key}
               aria-pressed={on}
-              onClick={() => onToggle(l.key)}
+              onClick={() => onToggle?.(l.key)}
               className={`flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border-2 px-3 text-caption font-bold transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
             >
               <Icon size={16} strokeWidth={2.4} aria-hidden="true" />
@@ -453,7 +453,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
             </button>
           )
         })}
-      </div>
+      </div>}
       <div className="flex h-10 items-center justify-center">
         <AnimatePresence mode="wait" initial={false}>
           {zoomed && (
