@@ -1,25 +1,75 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string'
+import type { FactorKey } from '../catalog'
+import type { Condition } from '../prefs/prefs'
 
-/** Estat que veuen amics i família. Va dins del fragment (#) de l'URL: no arriba mai a cap servidor. */
-export interface SharedStatus {
-  v: 1
-  name: string
-  createdAt: string
-  /** Risc per franges de les pròximes hores (0-1). */
-  outlook: { label: string; risk: number }[]
-  message?: string
-  howToHelp: string[]
+/**
+ * Enllaç per a amics i família. Tot l'estat va dins del fragment (#) de l'URL: el navegador
+ * no l'envia mai a cap servidor. Com que no hi ha servidor, l'enllaç porta la seva caducitat
+ * i qui l'obre la comprova; «aturar» un enllaç només el treu de la llista local.
+ */
+
+export type ShareSpan = 1 | 2 | 7
+export type ShareUntil = 'midnight' | '3d' | '7d' | 'stop'
+export type FactorStatus = 'ok' | 'warn' | 'risk'
+
+export interface SharedDay {
+  /** Dia local (YYYY-MM-DD). */
+  d: string
+  /** Energia de les 6 a les 24 h, en centèsimes (19 valors). */
+  e: number[]
+  /** Confiança del model, en centèsimes. */
+  c: number
+  /** Factors principals (només si es comparteixen les causes): clau, estat i hora. */
+  f?: [FactorKey, FactorStatus, number][]
 }
 
-export const encodeStatus = (s: SharedStatus) => compressToEncodedURIComponent(JSON.stringify(s))
+export interface SharedLink {
+  v: 2
+  id: string
+  /** Nom de qui comparteix (pot ser buit). */
+  n: string
+  cond: Condition
+  /** Creat i caducitat (ms). `x` null = fins que s'aturi (o s'acabi la previsió). */
+  t: number
+  x: number | null
+  /** Quants dies es veuen a la vegada des d'avui (1, 2 o 7). */
+  s: ShareSpan
+  /** true si es veuen les causes (factors). */
+  k: boolean
+  days: SharedDay[]
+}
 
-export function decodeStatus(hash: string): SharedStatus | null {
+export const HOUR_FROM = 6
+export const HOUR_TO = 24
+
+export const encodeLink = (s: SharedLink) => compressToEncodedURIComponent(JSON.stringify(s))
+
+export function decodeLink(hash: string): SharedLink | null {
   try {
     const json = decompressFromEncodedURIComponent(hash.replace(/^#/, ''))
-    return json ? (JSON.parse(json) as SharedStatus) : null
+    if (!json) return null
+    const s = JSON.parse(json) as SharedLink
+    return s && s.v === 2 && Array.isArray(s.days) ? s : null
   } catch {
     return null
   }
 }
 
-export const shareUrl = (s: SharedStatus) => `${location.origin}/compartit#${encodeStatus(s)}`
+export const linkUrl = (s: SharedLink) => `${location.origin}/compartit#${encodeLink(s)}`
+
+/** Caducitat en ms segons l'opció triada. */
+export function expiryFor(until: ShareUntil, from = new Date()): number | null {
+  if (until === 'stop') return null
+  const d = new Date(from)
+  d.setHours(24, 0, 0, 0)
+  if (until === '3d') d.setDate(d.getDate() + 2)
+  if (until === '7d') d.setDate(d.getDate() + 6)
+  return d.getTime()
+}
+
+export const isExpired = (s: { x: number | null }, now = Date.now()) => s.x !== null && now >= s.x
+
+export const newId = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(36).padStart(2, '0'))
+    .join('')
+    .slice(0, 10)

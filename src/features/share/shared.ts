@@ -1,0 +1,24 @@
+import { factorByKey } from '../../core/catalog'
+import { localDay } from '../../core/diary/day'
+import type { HourEnergy } from '../../core/predictor'
+import { HOUR_FROM, type SharedDay, type SharedLink } from '../../core/share/link'
+import type { ShownFactor } from '../today/forecast'
+import { FRIEND_OK, FRIEND_WHY } from './friendText'
+
+/** Del dia compartit (compacte) a les peces que fa servir el gràfic del Pronòstic. */
+export const curveOf = (d: SharedDay): HourEnergy[] => d.e.map((v, i) => ({ hour: HOUR_FROM + i, energy: v / 100 }))
+
+export const factorsOf = (d: SharedDay): ShownFactor[] =>
+  (d.f ?? [])
+    .filter(([k]) => factorByKey[k])
+    .map(([key, status, hour]) => ({
+      key,
+      status,
+      hour,
+      label: factorByKey[key].label,
+      why: status === 'ok' ? FRIEND_OK : FRIEND_WHY[key],
+      todo: '',
+    }))
+
+/** Els dies que es veuen ara: des d'avui (de qui obre l'enllaç), tants com s'han compartit. */
+export const visibleDays = (s: SharedLink, today = localDay()) => s.days.filter((d) => d.d >= today).slice(0, s.s)
