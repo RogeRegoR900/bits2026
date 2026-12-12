@@ -4,7 +4,6 @@ import {
   Bell,
   BellRing,
   CircleCheck,
-  CircleHelp,
   CircleX,
   CloudAlert,
   CloudSun,
@@ -27,8 +26,6 @@ import {
   Smartphone,
   Snail,
   Stethoscope,
-  Sun,
-  SunMoon,
   Sunrise,
   Thermometer,
   Trash2,
@@ -95,12 +92,6 @@ const FONTS: { key: FontKind; label: string; family: string }[] = [
   { key: 'dyslexic', label: 'OpenDyslexic', family: "'OpenDyslexic'" },
 ]
 
-const THEMES: { key: Prefs['theme']; label: string; icon: LucideIcon }[] = [
-  { key: 'system', label: 'Sistema', icon: SunMoon },
-  { key: 'light', label: 'Clar', icon: Sun },
-  { key: 'dark', label: 'Fosc', icon: Moon },
-]
-
 function AccessibilityTab({ prefs }: { prefs: Prefs }) {
   return (
     <>
@@ -115,17 +106,8 @@ function AccessibilityTab({ prefs }: { prefs: Prefs }) {
         </div>
         <Dropdown icon={Type} title="Lletra" value={prefs.font} onChange={(f) => setPrefs({ font: f })} options={FONTS.map((f) => ({ key: f.key, label: f.label, style: { fontFamily: f.family } }))} />
       </Group>
-      <Group title="Aspecte" footer="Sistema: el mateix que el teu mòbil.">
-        <div className="py-4">
-          <Segmented
-            label="Aspecte"
-            value={prefs.theme}
-            onChange={(theme) => setPrefs({ theme, themeSet: true })}
-            options={THEMES.map(({ key, label, icon: Icon }) => ({ key, label, icon: <Icon size={24} strokeWidth={2.2} aria-hidden="true" /> }))}
-          />
-        </div>
-      </Group>
       <Group title="Veure i tocar">
+        <Row icon={Moon} title="Mode fosc" sub="Fons fosc, menys llum" trailing={<Switch label="Mode fosc" on={prefs.theme === 'dark'} onChange={(v) => setPrefs({ theme: v ? 'dark' : 'light', themeSet: true })} />} />
         <Row icon={Contrast} title="Contrast alt" sub="Text i vores més marcats" trailing={<Switch label="Contrast alt" on={prefs.contrast === 'high'} onChange={(v) => setPrefs({ contrast: v ? 'high' : 'normal' })} />} />
         <Row icon={Hand} title="Botons grans" sub="Si et tremola la mà" trailing={<Switch label="Botons grans" on={prefs.largeTargets} onChange={(v) => setPrefs({ largeTargets: v })} />} />
         <Row icon={Snail} title="Menys animacions" sub="Res es mou sol" trailing={<Switch label="Menys animacions" on={prefs.reduceMotion} onChange={(v) => setPrefs({ reduceMotion: v })} />} />
@@ -181,13 +163,10 @@ function ProfileTab({ prefs }: { prefs: Prefs }) {
         </div>
         <Dropdown
           icon={Thermometer}
-          title="Què et va pitjor?"
+          title="Què del clima t’afecta?"
           value={prefs.sensitivity}
           onChange={(s) => setPrefs({ sensitivity: s })}
-          options={[
-            ...SENSITIVITY.map((s) => ({ key: s.key, label: s.label, icon: s.icon(22) })),
-            { key: 'unknown' as const, label: 'No ho sé', icon: <CircleHelp size={22} strokeWidth={2.2} className="text-muted" aria-hidden="true" /> },
-          ]}
+          options={SENSITIVITY.map((s) => ({ key: s.key, label: s.label, icon: s.icon(22) }))}
         />
       </Group>
       <NotifyGroup prefs={prefs} />

@@ -71,7 +71,7 @@ Tot el model viu a `src/core/predictor/` i la UI només hi entra per **`src/core
 | `types.ts` | Llista de variables (`FEATURES`) i contracte `Predictor`. |
 | `features.ts` | Calcula les variables d'un dia a partir de meteo, rellotge i registres. |
 | `population-weights.json` | Pesos poblacionals, mitjanes i desviacions (pesos oberts). |
-| `prior.ts` | Ajusta els pesos inicials segons «Què et va pitjor?» (calor / fred / tots dos). |
+| `prior.ts` | Ajusta els pesos inicials segons «Què del clima t’afecta?» (calor / fred / calor i fred / canvis bruscos / humitat / no m’afecta). |
 | `logistic.ts` | Regressió logística personalitzada (L2 cap als pesos poblacionals); els dies recents pesen més. |
 | `similar.ts` | Dies semblants: corregeix el risc amb el que et va passar en dies com aquest. |
 | `pattern.ts` | El teu patró d'episodis: si després d'un en sol venir un altre el mateix dia. |

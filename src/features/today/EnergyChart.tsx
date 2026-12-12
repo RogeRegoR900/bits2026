@@ -510,7 +510,8 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
       </div>
 
       {/* Capes: totes en una línia, mateixa amplada (icona a sobre, nom a sota). */}
-      {onToggle && <div role="group" aria-label="Capes del gràfic" className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${shownLayers.length}, minmax(0, 1fr))` }}>
+      {/* En una fila, cadascuna amb l'amplada del seu nom; si no hi caben (mòbil estret o text gran), 2 × 2. */}
+      {onToggle && <div className="@container mt-2"><div role="group" aria-label="Capes del gràfic" className="grid grid-cols-2 gap-1.5 @min-[19.5rem]:flex">
         {shownLayers.map((l) => {
           const on = layers[l.key]
           const Icon = l.icon
@@ -519,14 +520,14 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
               key={l.key}
               aria-pressed={on}
               onClick={() => onToggle(l.key)}
-              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-card border-2 px-0 text-micro font-bold tracking-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
+              className={`flex min-h-14 min-w-0 flex-auto flex-col items-center justify-center gap-0.5 rounded-card border-2 px-1.5 text-micro font-bold tracking-tight transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
             >
               <Icon size={20} strokeWidth={2.4} aria-hidden="true" className={`transition-opacity ${on ? 'text-primary' : 'opacity-50'}`} />
               <Fit className="w-full text-center">{l.label}</Fit>
             </button>
           )
         })}
-      </div>}
+      </div></div>}
       <div className="flex h-10 items-center justify-center">
         <AnimatePresence mode="wait" initial={false}>
           {zoomed && (

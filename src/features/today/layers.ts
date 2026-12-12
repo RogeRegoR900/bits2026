@@ -9,7 +9,7 @@ export const LAYERS: { key: LayerKey; label: string; icon: LucideIcon }[] = [
   { key: 'forecast', label: 'Previsió', icon: TrendingUp },
   { key: 'records', label: 'Registres', icon: CircleDot },
   { key: 'icons', label: 'Factors', icon: Shapes },
-  { key: 'temp', label: 'Graus', icon: Thermometer },
+  { key: 'temp', label: 'Temperatura', icon: Thermometer },
 ]
 export const DEFAULT_LAYERS: Layers = { forecast: true, records: true, icons: true, temp: true }
 

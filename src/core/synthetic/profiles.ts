@@ -98,7 +98,7 @@ export const PROFILES: DemoProfile[] = [
     name: 'Núria',
     age: 61,
     condition: 'ELA',
-    sensitivity: 'unknown',
+    sensitivity: 'none',
     city: { name: 'Girona', lat: 41.98, lon: 2.82 },
     wearable: 'apple',
     truth: { tempMax: 0.5, fatigue3d: 0.9, sleepHours: -0.5, restingHrDelta: 0.4 },
