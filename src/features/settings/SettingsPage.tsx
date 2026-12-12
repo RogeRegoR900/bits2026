@@ -598,7 +598,7 @@ function AppTab({ prefs }: { prefs: Prefs }) {
         )}
         <Row icon={RefreshCw} title="Actualitza" sub={`Versió ${APP_BUILD}`} onClick={() => setUpdate(true)} />
         <Row icon={QrCode} title="Comparteix l’app" sub="Amb un codi QR" onClick={() => setQr(true)} />
-        <Row icon={CircleHelp} title="Tutorial" sub="Com funciona tot, pas a pas" onClick={() => setTutorial(true)} />
+        <Row icon={CircleHelp} title="Tutorial" sub="Aprèn provant-ho" onClick={() => setTutorial(true)} />
       </Group>
 
       <WatchGroup prefs={prefs} />

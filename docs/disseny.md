@@ -84,10 +84,12 @@ L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure
 - **Avisos**: matí (millor moment), calor o canvi brusc d'aquí a 2 h, demà pot costar (benestar < 40), vespre «Com ha anat el dia?», ratxa i terminis dels ajuts. Cada un amb interruptor, exemple de com es veurà i «Prova-la» (avís real del sistema amb la icona de l'app). Hores de silenci (per defecte de 22 a 8 h). Com a molt un avís de cada tipus al dia.
 - **Limitació honesta**: els avisos els programa l'app mateixa (`src/core/notify/scheduler.ts`, cada minut) i només arriben **mentre l'app és oberta o en segon pla**. Perquè arribin amb l'app tancada cal **Web Push amb un servidor** que els enviï a l'hora (feina futura; el servidor no necessitaria dades de salut si l'app li passa només l'hora i el text genèric).
 
-### Tutorial (fet el 12 de desembre)
-- En acabar la Benvinguda (també amb un perfil demo) es pregunta «Vols veure com funciona?»: **Sí** o **Ara no**.
-- `src/features/tutorial/`: pantalla completa, una idea per pantalla (dibuix animat de la pantalla de debò i com a molt tres frases amb icona), amb índex, **Següent/Enrere**, lliscar i ×. No depèn de cap dada, així serveix el primer dia.
-- Es torna a veure a **Ajustos → App → Tutorial**, sense recarregar l'app. Si canvia una funció, s'ha d'actualitzar el pas a `Tutorial.tsx`.
+### Tutorial (refet el 12 de desembre: s'aprèn fent)
+- En acabar la Benvinguda (també amb un perfil demo) es pregunta «Vols aprendre com funciona?»: **Sí** o **Ara no**. Es torna a veure a **Ajustos → App → Tutorial**.
+- Ha de servir igual per a una persona de 75 anys i una de 16: **una sola instrucció per pantalla**, es fa amb el dit, i en fer-ho surt «Molt bé!» amb què vol dir. Una anella marca què cal tocar. Mai no obliga: **Salta** i × sempre hi són.
+- **El bàsic** (7 passos): mida del text, el número, el gràfic, les icones, Com estic, Episodi i Diari. Després, una graella amb **la resta** (Setmana, Què m'afecta, Capes, Gràfic gran, Costos, Informe, Compartir, Ajustos, Privadesa), en qualsevol ordre.
+- **Escolta-ho**: llegeix el pas amb la veu del dispositiu, encara que la veu no estigui activada a Ajustos.
+- Els exercicis (`src/features/tutorial/practice.tsx`) són de mostra: no llegeixen ni desen dades de salut. Només la mida del text i els interruptors d'Ajustos canvien l'app de debò. Si canvia una funció, s'ha d'actualitzar el seu exercici.
 
 ## Nom i to
 
