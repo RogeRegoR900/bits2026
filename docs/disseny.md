@@ -37,12 +37,13 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
 - **Diari, en tocar un dia**: la **línia del dia amb registres i despeses** al seu moment (D2 + costos), i al peu el que ha costat el dia i quant espera un ajut. Referència: pantalla 6 de [prototip/vistes.html](prototip/vistes.html).
 - **Capes del gràfic**: **qualsevol element del gràfic s'ha de poder activar i desactivar**: previsió (línia i marge), els teus registres (punts del rellotge), temperatura, dia/nit, millor moment i icones de factors. Totes en un sol full de capes (botó a la cantonada del gràfic), amb icona per a cada una. Per defecte actives: previsió, registres, icones i millor moment; temperatura desactivada.
 - **Compartir** (full del botó de dalt a la dreta), tot amb valors per defecte perquè n'hi hagi prou amb un toc:
-  - **Què es veu**: només l'estat (número i corba) *(per defecte)* o també les causes (factors).
-  - **Quins dies**: avui *(per defecte)*, també demà, o la setmana.
-  - **Fins quan**: fins a mitjanit *(per defecte)*, 3 dies, una setmana o fins que ho aturis. L'enllaç caduca sol.
-  - **Aturar a l'instant**: els enllaços actius es veuen al mateix full, cadascun amb un botó per tallar-lo.
-  - Afegits per fer-ho intuïtiu: una **vista prèvia petita** del que veurà l'altra persona, que canvia en directe amb les opcions, i un **nom opcional** per a cada enllaç («Mare», «Feina») per saber quin aturar.
-  - L'**informe del metge** s'obre **des del mateix full de Compartir**, com a opció separada (és més tècnic: pesos, estàndard contra pacient, mesos passats i vinents).
+  - **Vista prèvia a dalt**, compacta i amb tot el que es tria: el **títol és el nom de l'enllaç** («Mare», «Feina»; opcional, s'escriu a sota, al costat de les causes), full de calendari amb dia i mes, número, corba amb les causes a sobre i, a baix, dues caselles: **Què veu** i **Fins**.
+  - **El dia a dia**: qui l'obre veu el dia que és en aquell moment (avui, avui i demà, o la setmana). Durada amb − i +, d'1 hora a 12 mesos o sense fi (per defecte 24 h).
+  - **Un dia concret**: sempre el mateix dia; **caduca quan s'acaba el dia**, no es pregunta fins quan.
+  - **Mostra les causes**: interruptor, desactivat per defecte.
+  - **Nou · Actius** a dalt del full: els actius s'editen o es treuen. Canviar el nom no demana res més; canviar la vista genera un enllaç que cal tornar a enviar.
+  - **Límit**: sense servidor, l'enllaç porta 14 dies de previsió, no s'actualitza i no es pot revocar a qui ja el té. El full ho diu.
+  - L'**informe del metge ja no s'obre des d'aquí**; està pendent decidir-ne el lloc (la pàgina és `/informe`).
 
 ### Decisions delegades a Claude (12 de desembre)
 L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure-la feta, es canvia.

@@ -1,10 +1,10 @@
-import { Clock, Link2Off, LockKeyhole } from 'lucide-react'
+import { CalendarCheck, Clock, Link2Off, LockKeyhole, Radio } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { factorByKey } from '../../core/catalog'
 import { localDay } from '../../core/diary/day'
 import { addDays, bandOf, wellbeing } from '../../core/predictor'
-import { decodeLink, isExpired, type SharedLink } from '../../core/share/link'
+import { decodeLink, isExpired, untilText, type SharedLink } from '../../core/share/link'
 import { BAND_INK, Gauge } from '../../ui/Gauge'
 import { Sheet } from '../../ui/Sheet'
 import { EnergyChart } from '../today/EnergyChart'
@@ -59,14 +59,6 @@ function Empty({ title, text }: { title: string; text: string }) {
   )
 }
 
-/** Fins quan es veu, amb paraules: «fins a mitjanit», «fins dijous». */
-function untilText(x: number | null, now: Date) {
-  if (x === null) return 'fins que s’aturi'
-  const last = localDay(new Date(x - 1))
-  if (last === localDay(now)) return 'fins a mitjanit'
-  return `fins ${WEEKDAY_FULL[dayOf(last).getDay()]} a la nit`
-}
-const WEEKDAY_FULL = ['diumenge', 'dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte']
 
 function FactorInfo({ f, onClose }: { f?: ShownFactor; onClose: () => void }) {
   const c = f ? STATUS[f.status] : undefined
@@ -195,9 +187,14 @@ function Status({ s }: { s: SharedLink }) {
         </ul>
       )}
 
-      <p className="mt-4 flex items-center justify-center gap-2 text-caption text-muted">
-        <Clock size={16} strokeWidth={2.4} aria-hidden="true" />
-        Previsió de les {hhmm(new Date(s.t))} · {untilText(s.x, now)}
+      <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-caption text-muted">
+        {s.m === 'd' ? <CalendarCheck size={16} strokeWidth={2.4} aria-hidden="true" /> : <Radio size={16} strokeWidth={2.4} aria-hidden="true" />}
+        {s.m === 'd' ? 'Només aquest dia' : 'Cada dia, el seu dia'}
+        <Clock size={16} strokeWidth={2.4} className="ml-1" aria-hidden="true" />
+        {untilText(s.x, now)}
+        <span className="basis-full text-center">
+          Previsió feta {localDay(new Date(s.t)) === today ? 'avui' : longDate(localDay(new Date(s.t))).toLowerCase()} a les {hhmm(new Date(s.t))}
+        </span>
       </p>
 
       <Faq condition={s.cond} />
