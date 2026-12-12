@@ -42,9 +42,9 @@ export function RangePicker({ open, consented, onClose, onConfirm }: { open: boo
   }
 
   const field = (label: string, value: string, set: (v: string) => void, min?: string, max = today) => (
-    <label className="grid gap-1 text-caption font-bold text-muted">
+    <label className="flex min-w-0 flex-[1_1_13rem] flex-col gap-1 text-caption font-bold text-muted">
       {label}
-      <input type="date" value={value} min={min} max={max} onChange={(e) => set(e.target.value)} className="min-h-12 w-full min-w-0 rounded-inner border-2 border-line bg-surface px-2 text-body text-ink" />
+      <input type="date" value={value} min={min} max={max} onChange={(e) => set(e.target.value)} className="min-h-[max(48px,var(--spacing)*12)] w-full min-w-0 appearance-none rounded-inner border-2 border-line bg-surface px-2 text-body text-ink" />
     </label>
   )
 
@@ -70,7 +70,7 @@ export function RangePicker({ open, consented, onClose, onConfirm }: { open: boo
           )
         })}
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="mt-4 flex flex-wrap gap-3">
         {field('Des del', from, pickFrom, undefined, to || today)}
         {field('Fins al', to, setTo, from || undefined)}
       </div>
