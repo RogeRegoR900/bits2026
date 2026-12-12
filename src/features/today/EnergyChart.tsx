@@ -1,8 +1,7 @@
-import { CircleCheck, type LucideIcon } from 'lucide-react'
+import { CircleCheck, Plus, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { factorByKey, WEATHER_FACTORS } from '../../core/catalog'
-import { skyOf } from '../../core/sources/sky'
 import type { WeatherHour } from '../../core/db'
 import { usePrefs, useTargetScale } from '../../core/prefs/prefs'
 import { useWidth } from '../../ui/useWidth'
@@ -33,12 +32,12 @@ const TONE_VAR = {
 } as const
 
 /**
- * Una icona del gràfic. Factors: rodons, per sobre de la franja (`up`); registres teus: quadrats, com una nota, per sota (`down`).
+ * Una icona del gràfic. Factors: rodons (els del clima, en blau); registres teus: quadrats, com una nota.
  * `rank`: com més baix, més pesa (va primer en un grup).
  */
 interface Bubble {
   key: string
-  lane: 'up' | 'down'
+  lane: 'personal' | 'weather' | 'state' | 'episode'
   rank: number
   hour: number
   energy?: number
@@ -51,6 +50,7 @@ interface Bubble {
   edge: string
   open: () => void
 }
+const LANE_TITLE = { personal: 'Estat del dia', weather: 'Clima', state: 'Com estic', episode: 'Episodis' } as const
 interface Slot {
   items: Bubble[]
   hour: number
@@ -343,11 +343,23 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     ? `${toPath(fs.map((h) => [hx(h), yOf(edge(h, 1))]))} ${toPath(fs.map((h) => [hx(h), yOf(edge(h, -1))] as [number, number]).reverse()).replace('M', 'L')} Z`
     : ''
 
-  // Temperatura: només per al resum de lectors de pantalla; el clima es veu a la franja de sota.
+  // Temperatura (normalitzada a l'alçada del gràfic sobre tot el dia).
   const temps = hours.map((h) => ({ hour: Number(h.hour.slice(11, 13)), v: h.temp })).sort((a, b) => a.hour - b.hour)
   const tAll = Array.from({ length: FULL_SPAN * 2 + 1 }, (_, i) => interp(temps, FULL[0] + i / 2))
   const tlo = Math.min(...tAll)
   const thi = Math.max(...tAll)
+  const tempTop = TOP + 12
+  const ty = (h: number) => BOT - 18 - ((interp(temps, h) - tlo) / Math.max(1, thi - tlo)) * (BOT - 18 - tempTop)
+  const tempPoints = Array.from({ length: SAMPLES + 1 }, (_, i): [number, number] => {
+    const h = H0 + (span * i) / SAMPLES
+    return [hx(h), ty(h)]
+  })
+  const tempLine = temps.length ? toPath(tempPoints) : ''
+  const ints = Array.from({ length: Math.floor(H1) - Math.ceil(H0) + 1 }, (_, i) => Math.ceil(H0) + i)
+  const hMax = ints.reduce((a, b) => (interp(temps, b) > interp(temps, a) ? b : a), ints[0])
+  const hMin = ints.reduce((a, b) => (interp(temps, b) <= interp(temps, a) ? b : a), ints[0])
+  const extrema = [...new Set([hMax, hMin])]
+  const showTemp = layers.temp && temps.length > 0
 
   const chipsRef = useFitGroup<HTMLDivElement>()
   const shownLayers = LAYERS.filter((l) => !chips || chips.includes(l.key))
@@ -382,9 +394,10 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
 
   // --- Icones del gràfic ---
-  // Factors (els personals i, en blau, els del temps) just per sobre de la franja de previsió, que és el que mouen;
-  // registres (episodis i «Com estic») per sota. Cap no tapa la franja ni una altra icona: les que quedarien
-  // una sobre l'altra fan una sola bola, la que més pesa, amb «+N» per veure la resta.
+  // Quatre tipus que no es barregen mai: l'estat del dia (factors personals: son, estrès...) en una tira a dalt,
+  // sempre junts; el clima, en blau, al costat de la línia de temperatura; els «Com estic», a l'energia que vas dir;
+  // i els episodis, per sota de la franja. Cap no tapa la franja, la línia ni una altra icona: les del mateix tipus
+  // que es trepitjarien fan una sola bola (la que més pesa) amb un «+» per veure la resta.
   const unit = width > 0 ? W / width : 0
   const r = 24 * targetScale * unit
   const topLimit = 26 * unit // la pastilla de l'hora
@@ -392,39 +405,50 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     if (layers.forecast && forecast && h >= from) return { hi: yOf(edge(h, 1)), lo: yOf(edge(h, -1)) }
     return { hi: ey(h) - 3, lo: ey(h) + 3 }
   }
+  const personal: Bubble[] = []
   const bubbles: Bubble[] = []
   factors.forEach((f, i) => {
     const weather = WEATHER_FACTORS.has(f.key)
-    if (!inRange(f.hour) || !(weather ? layers.temp : layers.icons)) return
     const c = STATUS[f.status]
-    bubbles.push({
-      key: f.key, lane: 'up', rank: i, hour: f.hour, icon: factorByKey[f.key].icon, round: true,
+    const b: Bubble = {
+      key: f.key, lane: weather ? 'weather' : 'personal', rank: i, hour: f.hour, icon: factorByKey[f.key].icon, round: true,
       label: f.label, say: weather ? `Clima · ${c.say}` : c.say,
-      bg: weather ? 'var(--color-weather-soft)' : c.bg, fg: weather ? 'var(--color-weather)' : c.fg, edge: weather ? c.ring : 'var(--color-surface)',
+      bg: weather ? 'var(--color-weather-soft)' : c.bg, fg: weather ? 'var(--color-weather)' : c.fg, edge: weather ? 'var(--color-weather)' : 'var(--color-surface)',
       open: () => onPick(i),
-    })
+    }
+    if (!weather && layers.icons) personal.push(b)
+    if (weather && showTemp && inRange(f.hour)) bubbles.push(b)
   })
   if (layers.records) {
     for (const e of episodes)
       if (inRange(e.hour))
-        bubbles.push({ key: `e${e.id}`, lane: 'down', rank: 10, hour: e.hour, icon: e.icon, round: false, label: e.label, say: 'Episodi', bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)', edge: 'var(--color-surface)', open: () => onEpisode?.(e.id) })
+        bubbles.push({ key: `e${e.id}`, lane: 'episode', rank: 10, hour: e.hour, icon: e.icon, round: false, label: e.label, say: 'Episodi', bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)', edge: 'var(--color-surface)', open: () => onEpisode?.(e.id) })
     for (const rep of reports)
       if (inRange(rep.hour)) {
         const t = TONE_VAR[bandOf(rep.energy * 100)]
-        bubbles.push({ key: `r${rep.id}`, lane: 'down', rank: 20, hour: rep.hour, energy: rep.energy, icon: CircleCheck, round: false, label: `Com estic · ${Math.round(rep.energy * 100)}`, say: 'Com estic', bg: t.bg, fg: t.fg, edge: 'var(--color-surface)', open: () => onReport?.(rep.id) })
+        bubbles.push({ key: `r${rep.id}`, lane: 'state', rank: 20, hour: rep.hour, energy: rep.energy, icon: CircleCheck, round: false, label: `Com estic · ${Math.round(rep.energy * 100)}`, say: 'Com estic', bg: t.bg, fg: t.fg, edge: 'var(--color-surface)', open: () => onReport?.(rep.id) })
       }
   }
   const slots: Slot[] = []
   if (unit > 0) {
-    // Obstacles: la franja (a trossos) i el punt d'ara.
+    // Obstacles: la franja (a trossos), el punt d'ara i les etiquetes de temperatura.
     const occupied: Bounds[] = []
     for (let x = 0; x <= W; x += 6) {
       const b = bandAt(xToHour(x))
       occupied.push({ left: x - 3, right: x + 3, top: b.hi - 2, bottom: b.lo + 2 })
     }
     if (showNow) occupied.push({ left: nowX - 9.5, right: nowX + 9.5, top: ey(now!.hour) - 9.5, bottom: ey(now!.hour) + 9.5 })
-    // Agrupa per carril les que es tocarien de costat; la primera del grup és la que més pesa.
-    for (const lane of ['up', 'down'] as const) {
+    if (showTemp) {
+      const micro = 0.8125 * parseFloat(getComputedStyle(document.documentElement).fontSize) * unit
+      for (const h of extrema) {
+        const x = clamp(hx(h), 20, W - 20)
+        const half = ((String(Math.round(interp(temps, h))).length + 1) * micro) / 2 + 3 * unit
+        occupied.push({ left: x - half, right: x + half, top: ty(h) - 4 - micro * 1.25, bottom: ty(h) - 4 })
+      }
+    }
+    const line = showTemp ? tempPoints : []
+    // Agrupa per tipus les que es tocarien de costat; la primera del grup és la que més pesa.
+    for (const lane of ['weather', 'state', 'episode'] as const) {
       const sorted = bubbles.filter((b) => b.lane === lane).sort((a, b) => a.hour - b.hour)
       const groups: Bubble[][] = []
       for (const b of sorted) {
@@ -436,19 +460,35 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         g.sort((a, b) => a.rank - b.rank)
         const h = g.reduce((s, b) => s + b.hour, 0) / g.length
         const band = bandAt(h)
-        const above = band.hi - r - 4
-        const target = lane === 'up' ? (above < topLimit + r ? band.lo + r + 4 : above) : g[0].energy !== undefined && g.length === 1 ? yOf(g[0].energy) : band.lo + r + 4
+        const target =
+          lane === 'weather' ? (ty(h) - r - 4 < topLimit + r ? ty(h) + r + 4 : ty(h) - r - 4)
+          : lane === 'state' ? yOf(g.reduce((s, b) => s + (b.energy ?? 0), 0) / g.length)
+          : band.lo + r + 4
         slots.push({ items: g, hour: h, target, x: 0, y: 0 })
       }
     }
-    // Primer els factors (el que més pesa), després els registres.
-    const place = chartPlacement(W, topLimit, BOT, [], occupied)
-    for (const sl of slots.sort((a, b) => a.items[0].rank - b.items[0].rank)) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1))
+    const place = chartPlacement(W, topLimit, BOT, line, occupied)
+    for (const sl of slots.sort((a, b) => a.items[0].rank - b.items[0].rank)) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1, 2 * r))
   }
   const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
   return (
     <>
+      {/* L'estat del dia (factors personals: son, estrès...): no depenen de l'hora, van junts a dalt del gràfic. */}
+      <AnimatePresence initial={false}>
+        {personal.length > 0 && (
+          <motion.div {...fade} role="group" aria-label="Estat del dia" className="mb-1.5 flex items-center justify-end gap-1.5">
+            {personal.map((b) => {
+              const Icon = b.icon
+              return (
+                <motion.button key={b.key} whileTap={TAP_ROUND} onClick={b.open} aria-label={`${b.label}: ${b.say}. Obre`} className="grid size-12 place-items-center rounded-full border-[3px] shadow-soft" style={{ background: b.bg, color: b.fg, borderColor: b.edge }}>
+                  <Icon size={22} strokeWidth={2.3} aria-hidden="true" />
+                </motion.button>
+              )
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
       <div
         ref={box}
         onPointerDown={down}
@@ -486,6 +526,14 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
             {layers.records && pastLine && <path d={pastLine} fill="none" stroke="var(--color-curve)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 8" />}
           </g>
 
+          <AnimatePresence>
+            {showTemp && tempLine && (
+              <RevealLayer key="temp" id={`${uid}temp`} instant={instant}>
+                <path d={tempLine} fill="none" stroke="var(--color-weather)" strokeWidth="3" strokeLinecap="round" />
+              </RevealLayer>
+            )}
+          </AnimatePresence>
+
           {showNow && <path d={`M${nowX.toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
           {showNow && (
             <motion.circle cx={nowX} cy={ey(now!.hour)} r="7.5" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 400, damping: 18 }} />
@@ -499,6 +547,15 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
 
         </svg>
         <div role="img" aria-label={summary} className="absolute inset-0" />
+
+        <AnimatePresence>
+          {showTemp &&
+            extrema.map((h) => (
+              <motion.span key={`t${h}`} {...(instant ? {} : fade)} className="num pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-inner bg-surface/85 px-[3px] text-micro text-weather" style={{ left: pct(clamp(hx(h), 20, W - 20), W), top: pct(ty(h) - 4, H) }}>
+                {Math.round(interp(temps, h))}°
+              </motion.span>
+            ))}
+        </AnimatePresence>
 
         {showScrub && (
           <div
@@ -529,14 +586,14 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
               key={b.key}
               {...ball}
               onClick={() => (more ? setListed(sl.items) : b.open())}
-              aria-label={more ? `${b.label} i ${more} més a les ${hhmm(b.hour)}. Obre la llista` : `${b.label}, ${b.say}, a les ${hhmm(b.hour)}. Obre`}
+              aria-label={more ? `${b.label} i ${more} més a prop de les ${hhmm(b.hour)}. Obre la llista` : `${b.label}, ${b.say}, a les ${hhmm(b.hour)}. Obre`}
               className={`absolute grid size-12 place-items-center border-[3px] shadow-ball after:absolute after:-inset-px after:content-[''] ${b.round ? 'rounded-full' : 'rounded-[14px]'}`}
               style={{ left: pct(sl.x, W), top: pct(sl.y, H), translate: '-50% -50%', background: b.bg, color: b.fg, borderColor: b.edge }}
             >
               <Icon size={22} strokeWidth={2.3} aria-hidden="true" />
               {more > 0 && (
-                <span aria-hidden="true" className="num absolute -right-2.5 -top-2.5 grid h-6 min-w-6 place-items-center rounded-full border-2 border-surface bg-ink px-1 text-micro font-bold text-surface">
-                  +{more}
+                <span aria-hidden="true" className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full border-2 border-surface bg-ink text-surface">
+                  <Plus size={14} strokeWidth={3.2} />
                 </span>
               )}
             </motion.button>
@@ -550,26 +607,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         ))}
 
       </div>
-
-      {/* Clima: franja blava sota el gràfic, a les mateixes hores (segueix l'ampliació): el cel i els graus. */}
-      <AnimatePresence initial={false}>
-        {layers.temp && hours.length > 0 && (
-          <motion.div {...fade} aria-label="Clima per hores" role="list" className="relative mt-1.5 h-14 overflow-hidden rounded-inner bg-weather-soft">
-            {ticks.map((t) => {
-              const wh = hours.find((x) => Number(x.hour.slice(11, 13)) === t % 24)
-              if (!wh) return null
-              const sky = skyOf(wh)
-              const Sky = sky.icon
-              return (
-                <span key={t} role="listitem" aria-label={`${t % 24} h: ${sky.label}, ${Math.round(wh.temp)} graus`} className="absolute top-1/2 flex flex-col items-center text-weather" style={{ left: pct(clamp(hx(t), 16, W - 16), W), translate: '-50% -50%' }}>
-                  <Sky size={22} strokeWidth={2.2} aria-hidden="true" />
-                  <span className="num text-micro font-bold leading-none">{Math.round(wh.temp)}°</span>
-                </span>
-              )
-            })}
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* Capes: totes en una línia, mateixa amplada (icona a sobre, nom a sota). */}
       {/* Quatre iguals en una fila, amb la mateixa lletra (la que fa cabre «Temperatura»); amb text gran o mòbil estret, 2 × 2. */}
@@ -600,7 +637,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         </AnimatePresence>
       </div>
 
-      <Sheet open={!!listed} title={!listed ? '' : listed.every((b) => b.lane === 'up') ? 'Factors' : listed.every((b) => b.lane === 'down') ? 'Registres' : 'En aquest punt'} onClose={() => setListed(null)}>
+      <Sheet open={!!listed} title={listed ? LANE_TITLE[listed[0].lane] : ''} onClose={() => setListed(null)}>
         <ul className="grid gap-2">
           {listed?.map((b) => {
             const Icon = b.icon

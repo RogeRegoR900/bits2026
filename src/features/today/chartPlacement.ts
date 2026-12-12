@@ -21,7 +21,8 @@ function tempBand(line: Point[], left: number, right: number) {
 
 /** Col·loca les marques dins del gràfic. Totes les distàncies són en unitats del viewBox. */
 export function chartPlacement(width: number, top: number, bottom: number, line: Point[], occupied: Bounds[]) {
-  return (hourX: number, targetY: number, radius: number) => {
+  /** `maxShift`: quant es pot apartar de la seva hora com a molt (perquè l'hora segueixi sent la bona). */
+  return (hourX: number, targetY: number, radius: number, maxShift = width) => {
     const gap = 1.5
     const anchor = clamp(hourX, radius, width - radius)
     let best = { x: anchor, y: clamp(targetY, top + radius, bottom - radius) }
@@ -62,7 +63,7 @@ export function chartPlacement(width: number, top: number, bottom: number, line:
     }
 
     tryColumn(anchor)
-    for (let dx = 1; dx <= width; dx++) {
+    for (let dx = 1; dx <= maxShift; dx++) {
       if (bestOverlap === 0 && dx * 2 >= bestDistance) break
       if (anchor - dx >= radius) tryColumn(anchor - dx)
       if (anchor + dx <= width - radius) tryColumn(anchor + dx)
@@ -71,3 +72,4 @@ export function chartPlacement(width: number, top: number, bottom: number, line:
     return best
   }
 }
+
