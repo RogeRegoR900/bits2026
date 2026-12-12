@@ -329,7 +329,7 @@ function usePast(date: string) {
   return { checks, episodes, eps }
 }
 
-function DayView({ date, prediction, weights, pattern, horizon, isToday, showDate, onScore, enter = 1 }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; horizon: Horizon; isToday: boolean; showDate: boolean; onScore: Score; /** D’on entra: 1 des de la dreta (endavant), -1 des de l’esquerra. */ enter?: number }) {
+function DayView({ date, prediction, tomorrow, weights, pattern, horizon, isToday, showDate, onScore, enter = 1 }: { /** Avui: la previsió de demà, per al resultat de la pantalla completa. */ tomorrow?: { date: string; prediction: Prediction }; date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; horizon: Horizon; isToday: boolean; showDate: boolean; onScore: Score; /** D’on entra: 1 des de la dreta (endavant), -1 des de l’esquerra. */ enter?: number }) {
   const { hours, curve: forecast, win, factors } = useDay(date, prediction)
   const { wearable, consents } = usePrefs()
   const [saved, toggle] = useLayers()
@@ -361,6 +361,15 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   useEffect(() => onScore(score, caption, scrub !== null ? () => setScrub(null) : undefined), [score, caption, scrub, onScore])
   const lookAt = scrub ?? nowHour
   const pts = contributionsAt(prediction, weights, lookAt !== undefined ? hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(lookAt) % 24) : undefined)
+  // El resultat del model per a tot el dia (el mateix número que a la pestanya Demà): avui, el de demà.
+  const ahead = useDay(tomorrow?.date ?? date, tomorrow?.prediction ?? prediction)
+  const result = useMemo(() => {
+    const d = tomorrow ?? { date, prediction }
+    return {
+      label: tomorrow || daysAhead === 1 ? 'Demà' : longDate(date).split(/[ ,]/)[0],
+      score: wellbeing(nowcast(ahead.curve, d.date, [], [], pattern, undefined, d.prediction.risk).curve),
+    }
+  }, [tomorrow, date, prediction, daysAhead, ahead.curve, pattern])
   const extra = liveRows({ checks, live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo, openState: (id, points) => setState({ id, points }) })
   const epGroup = epId === null ? undefined : groupEpisodes(eps).find((g) => g.some((e) => e.id === epId))
   return (
@@ -379,6 +388,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
           const s = live.spread(t)
           return { up: m + s.up, down: Math.hypot(m, s.down) }
         }}
+        result={result}
         layers={layers}
         onToggle={(k) => (k === 'temp' && !consents.weather ? setAskWeather(true) : toggle(k))}
         measured={measured}
@@ -686,7 +696,7 @@ export function TodayPage() {
     ) : view === 'dema' ? (
       <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday={false} showDate={false} onScore={setScore} enter={enter} />
     ) : (
-      <DayView key="avui" date={today} prediction={p.today} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday showDate={false} onScore={setScore} enter={enter} />
+      <DayView key="avui" date={today} prediction={p.today} tomorrow={{ date: p.week[1].date, prediction: p.tomorrow }} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday showDate={false} onScore={setScore} enter={enter} />
     )
 
   // Compartir s'obre amb el que s'està mirant: avui, fins demà o la setmana.

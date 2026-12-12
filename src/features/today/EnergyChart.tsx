@@ -1,4 +1,4 @@
-import { CircleCheck, Maximize2, X, type LucideIcon } from 'lucide-react'
+import { CircleCheck, Frown, Maximize2, Meh, Smile, X, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -212,6 +212,8 @@ interface ChartProps {
   /** Hora triada amb el dit (null = cap). El número de dalt passa a ser el d'aquella hora. */
   scrub?: number | null
   onScrub?: (hour: number | null) => void
+  /** Resultat del model per a un dia sencer (sobre 100): surt a la pantalla completa. */
+  result?: { label: string; score: number }
 }
 
 /**
@@ -674,29 +676,46 @@ const PAD = 24
 const HEAD = 100
 const time = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
 
+const VERDICT = {
+  good: { icon: Smile, say: 'Bon dia' },
+  warn: { icon: Meh, say: 'Amb calma' },
+  bad: { icon: Frown, say: 'Dia difícil' },
+} as const
+
+/** El resultat del model per a un dia: quin dia, com anirà i el número. Si no hi cap, sense la cara. */
+function DayResult({ label, score }: { label: string; score: number }) {
+  const band = bandOf(score)
+  const { icon: Icon, say } = VERDICT[band]
+  const t = TONE_VAR[band]
+  return (
+    <div role="img" aria-label={`Previsió, ${label}: ${say}, ${score} de 100`} className="@container min-w-0 flex-1">
+      <div className="flex items-center justify-center gap-2 rounded-card px-2.5 py-2" style={{ background: t.bg, color: t.fg }}>
+        <Icon size={26} strokeWidth={2.2} aria-hidden="true" className="shrink-0 @max-[9rem]:hidden" />
+        <span className="min-w-0 flex-1 leading-tight @max-[6.5rem]:hidden">
+          <span className="block truncate text-micro font-semibold text-ink first-letter:uppercase">{label}</span>
+          <span className="block whitespace-nowrap text-micro font-bold">{say}</span>
+        </span>
+        <span className="num text-title font-bold leading-none">{score}</span>
+      </div>
+    </div>
+  )
+}
+
 /** El dia sencer a pantalla completa i en horitzontal. Amb el mòbil dret, es gira sol: no cal tocar la rotació del mòbil. Les fitxes s'hi obren a dins. */
 function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) {
   const view = useOpenLandscape()
-  const { now, curve, scrub = null, layers, onToggle, chips } = chart
+  const { now, curve, scrub = null, layers, onToggle, chips, result } = chart
   const wrap = useRef<HTMLDivElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   useModal(true, wrap, close, onClose)
   return createPortal(
     <div ref={wrap} role="dialog" aria-modal="true" aria-label="El dia sencer" className="fixed inset-0 z-40 touch-none overflow-hidden bg-bg">
       <div style={{ ...landscapeFrame(view), padding: `0 ${PAD}px` }}>
-        {/* Com a la pantalla principal: l'arc amb el número al mig i, al costat, l'hora (un toc torna a ara). A la dreta, les capes. */}
+        {/* Com a la pantalla principal: l'arc amb el número al mig i, al costat, l'hora (un toc torna a ara). A l'esquerra, les capes; a la dreta, com anirà demà. */}
         <div className="relative flex items-center justify-center" style={{ height: HEAD }}>
           <div className="shrink-0"><Gauge score={wellbeing(curve, scrub ?? now?.hour)} /></div>
-          {scrub !== null ? (
-            <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num absolute right-[calc(50%+98px)] flex h-9 w-32 items-center justify-center gap-1.5 rounded-full bg-primary-soft text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
-              a les {time(scrub)}
-              <X size={16} strokeWidth={2.6} aria-hidden="true" />
-            </button>
-          ) : (
-            <span className="absolute right-[calc(50%+98px)] text-caption font-semibold text-muted">{now ? 'ara' : 'de mitjana'}</span>
-          )}
           {onToggle && (
-            <div role="group" aria-label="Capes del gràfic" className="absolute left-[calc(50%+96px)] right-16 top-3 flex justify-end gap-1.5">
+            <div role="group" aria-label="Capes del gràfic" className="absolute left-0 right-[calc(50%+98px)] flex justify-end gap-2">
               {LAYERS.filter((l) => !chips || chips.includes(l.key)).map((l) => {
                 const on = layers[l.key]
                 const Icon = l.icon
@@ -708,7 +727,20 @@ function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) 
               })}
             </div>
           )}
-          <button ref={close} onClick={onClose} aria-label="Tanca la pantalla completa" className="absolute right-0 top-3 grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
+          <div className="absolute left-[calc(50%+92px)] right-16 flex items-center gap-2">
+            <div className="w-21 shrink-0">
+              {scrub !== null ? (
+                <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num relative flex h-9 w-full items-center justify-center gap-1 rounded-full bg-primary-soft text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
+                  {time(scrub)}
+                  <X size={15} strokeWidth={2.6} aria-hidden="true" />
+                </button>
+              ) : (
+                <span className="text-caption font-semibold text-muted">{now ? 'ara' : 'de mitjana'}</span>
+              )}
+            </div>
+            {result && <DayResult {...result} />}
+          </div>
+          <button ref={close} onClick={onClose} aria-label="Tanca la pantalla completa" className="absolute right-0 grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
             <X size={24} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>
