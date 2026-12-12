@@ -15,14 +15,18 @@ const ITEMS: { key: Key; label: string; icon: LucideIcon; bg: string; fg: string
   { key: 'despesa', label: 'Despesa', icon: Coins, bg: 'var(--color-surface)', fg: 'var(--color-ink)' },
 ]
 
+/** Botó + (amb k = 1): dins la barra de 84 px, en sobresurt 24 i deixa lloc per al nom a sota. */
+const SIZE = 72
+const CENTER = 84 + 24 - SIZE / 2
+
 /** Tres accessos en arc: 150°, 90° i 30°. Els ajuts es demanen des de Costos. Amb «Botons grans» tot creix (k). */
 const pos = (i: number, k: number) => {
   const a = ((150 - i * 60) * Math.PI) / 180
   const R = 138 * k
-  return { x: Math.cos(a) * R, y: -Math.sin(a) * R - 14 * k }
+  return { x: Math.cos(a) * R, y: -Math.sin(a) * R - 27 * k }
 }
 
-/** Botó + central dins del seu semicercle. En obrir-lo surten els tres accessos en arc i el + gira fins a ×. */
+/** Botó + central, dins la barra i sobresortint-ne, amb el nom a sota. En obrir-lo surten els tres accessos en arc i el + gira fins a ×. */
 export function RadialMenu() {
   const [open, setOpen] = useState(false)
   const quick = useQuick()
@@ -78,8 +82,7 @@ export function RadialMenu() {
         )}
       </AnimatePresence>
 
-      {/* El cercle del color del fons fa el "semicercle retallat" de la barra. */}
-      <div ref={circle} style={{ bottom: `calc(${40 * k}px + env(safe-area-inset-bottom))`, width: 90 * k, height: 90 * k }} className="absolute left-1/2 grid -translate-x-1/2 place-items-center rounded-full bg-bg">
+      <div ref={circle} style={{ bottom: `calc(${(CENTER - SIZE / 2) * k}px + env(safe-area-inset-bottom))`, width: SIZE * k, height: SIZE * k }} className="absolute left-1/2 -translate-x-1/2">
         {/* Primer al DOM: amb el teclat, del + es passa als accessos. */}
         <motion.button
           ref={plus}
@@ -87,12 +90,14 @@ export function RadialMenu() {
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
           whileTap={TAP_ROUND}
-          style={{ width: 70 * k, height: 70 * k }}
-          className="relative grid place-items-center rounded-full bg-primary text-surface shadow-lift"
+          className="relative grid size-full place-items-center rounded-full bg-primary text-surface shadow-lift"
         >
           <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ type: 'spring', stiffness: 320, damping: 20 }} className="grid">
-            <Plus size={Math.round(28 * k)} strokeWidth={2.6} aria-hidden="true" />
+            <Plus size={Math.round(33 * k)} strokeWidth={2.6} aria-hidden="true" />
           </motion.span>
+          <span aria-hidden="true" className="absolute top-full mt-0.5 text-micro font-bold text-primary">
+            {open ? 'Tanca' : 'Afegeix'}
+          </span>
         </motion.button>
         <AnimatePresence>
           {open &&
