@@ -1,0 +1,229 @@
+/*
+ * Full imprès de l'informe (A4). Mides en pt i colors fixos: el paper no depèn de la mida de text,
+ * dels botons grans ni del mode fosc triats a l'app (la lletra triada sí que es respecta).
+ */
+.doc {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm;
+    background: #fff;
+    @bottom-left {
+      content: 'Clariana · eina d’autoconeixement, no substitueix el diagnòstic';
+      font: 7.5pt system-ui, sans-serif;
+      color: #4f6b5a;
+    }
+    @bottom-right {
+      content: counter(page) ' / ' counter(pages);
+      font: 8pt system-ui, sans-serif;
+      color: #4f6b5a;
+    }
+  }
+
+  /* El paper sempre blanc: full, marges i contenidors de l'app, sigui quin sigui el tema triat. */
+  :root {
+    color-scheme: light !important;
+    --color-bg: #fff !important;
+    --color-surface: #fff !important;
+  }
+  html,
+  body,
+  #root,
+  main,
+  .doc {
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Fulls i avisos flotants fora del paper. */
+  body > :not(#root) {
+    display: none !important;
+  }
+
+  .doc {
+    display: block;
+    color: #14301f;
+    font-size: 9.5pt;
+    line-height: 1.45;
+  }
+  .doc h1,
+  .doc h2,
+  .doc h3,
+  .doc p {
+    margin: 0;
+  }
+  .doc h1 {
+    font-size: 19pt;
+    line-height: 1.15;
+  }
+  .doc h2 {
+    margin: 0 0 3pt;
+    padding-bottom: 3pt;
+    border-bottom: 1.5pt solid #2f7a4f;
+    font-size: 12.5pt;
+    break-after: avoid;
+  }
+  .doc h3 {
+    margin: 9pt 0 3pt;
+    font-size: 10pt;
+    break-after: avoid;
+  }
+  .doc section {
+    margin-top: 12pt;
+  }
+  .doc .keep {
+    break-inside: avoid;
+  }
+  .doc .lead {
+    margin-bottom: 6pt;
+    color: #4f6b5a;
+    break-after: avoid;
+  }
+  .doc .note {
+    margin-top: 4pt;
+    color: #4f6b5a;
+    font-size: 8pt;
+  }
+
+  .doc header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12pt;
+  }
+  .doc .brand {
+    display: flex;
+    align-items: center;
+    gap: 5pt;
+    margin-bottom: 4pt;
+    color: #2f7a4f;
+    font-weight: 700;
+  }
+  .doc .brand img {
+    width: 16pt;
+    height: 16pt;
+  }
+  .doc .who {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 1pt 10pt;
+    margin: 0;
+    font-size: 8.5pt;
+  }
+  .doc .who dt {
+    color: #4f6b5a;
+  }
+  .doc .who dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .doc .stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6pt;
+    margin: 7pt 0;
+  }
+  .doc .stat {
+    padding: 7pt 8pt;
+    border: 0.75pt solid #d9e5dc;
+    border-radius: 6pt;
+  }
+  .doc .stat b {
+    display: block;
+    font-size: 17pt;
+    line-height: 1.15;
+  }
+  .doc .stat span {
+    color: #4f6b5a;
+    font-size: 8pt;
+  }
+  .doc ul {
+    margin: 0;
+    padding-left: 12pt;
+    list-style: disc;
+  }
+  .doc li {
+    margin-bottom: 2pt;
+  }
+  .doc .alert {
+    margin-top: 8pt;
+    padding: 6pt 9pt;
+    border-left: 3pt solid #b3261e;
+    background: #fce9e7;
+    break-inside: avoid;
+  }
+
+  .doc table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .doc thead {
+    display: table-header-group;
+  }
+  .doc tr {
+    break-inside: avoid;
+  }
+  .doc th {
+    padding: 3pt 5pt;
+    border-bottom: 0.75pt solid #14301f;
+    color: #4f6b5a;
+    font-size: 8pt;
+    text-align: left;
+    vertical-align: bottom;
+  }
+  .doc td {
+    padding: 2.5pt 5pt;
+    border-bottom: 0.5pt solid #d9e5dc;
+    vertical-align: middle;
+  }
+  .doc .r {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .doc th.r {
+    white-space: normal;
+  }
+  .doc .nowrap {
+    white-space: nowrap;
+  }
+  .doc .bad {
+    color: #b3261e;
+    font-weight: 700;
+  }
+  .doc .good {
+    color: #1f7a45;
+    font-weight: 700;
+  }
+  .doc svg {
+    display: block;
+    max-width: 100%;
+  }
+  .doc .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3pt 12pt;
+    margin-top: 4pt;
+    color: #4f6b5a;
+    font-size: 8pt;
+  }
+  .doc .legend span {
+    display: flex;
+    align-items: center;
+    gap: 3pt;
+  }
+  .doc .legend i {
+    width: 7pt;
+    height: 7pt;
+    border-radius: 2pt;
+  }
+  .doc .lines div {
+    height: 20pt;
+    border-bottom: 0.5pt solid #c9d6cd;
+  }
+}

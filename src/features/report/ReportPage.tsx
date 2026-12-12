@@ -9,29 +9,23 @@ import { episodeLabel } from '../../core/diary/options'
 import { FEATURES, type FeatureKey } from '../../core/predictor'
 import { usePrefs } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
-import { FEATURE_FACTOR, featureLabel, loadReport, episodeHours, type ReportData } from './reportData'
+import { FEATURE_FACTOR, featureLabel, loadReport, episodeHours, shownWeight, type ReportData, type ReportRange } from './reportData'
 import { Button, Fit } from '../../ui/kit'
 import { Sheet } from '../../ui/Sheet'
+import { PrintReport } from './PrintReport'
+import { RangePicker } from './RangePicker'
 
 /*
  * Informe (decisió del 12/12): en lloc d'un document llarg, un carrusel de targetes molt visuals
  * en format 4:5, com un carrusel d'Instagram. Es llisquen de costat i cadascuna es pot compartir
- * com a imatge. «Desa en PDF» les imprimeix totes, una per pàgina, per portar-les al metge.
+ * com a imatge. En canvi, «Desa en PDF» imprimeix un document A4 a part (PrintReport.tsx),
+ * pensat per portar-lo a la consulta: les targetes no surten al paper.
  */
 
 const MONTHS = ['gen', 'febr', 'març', 'abr', 'maig', 'juny', 'jul', 'ag', 'set', 'oct', 'nov', 'des']
 const MONTHS_LONG = ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre']
 const fmtShort = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
 const n1 = (x: number) => x.toFixed(1).replace('.', ',')
-
-const PRINT_CSS = `
-@media print {
-  @page { size: A4; margin: 14mm; }
-  html { font-size: 14px !important; }
-  body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .rail { display: block !important; overflow: visible !important; }
-  .slide { width: 100% !important; max-width: 150mm !important; margin: 0 auto 0 !important; break-after: page; }
-}`
 
 /** Color de fons de cada targeta: tots de la mateixa família, per alternar sense soroll. */
 const TONES = ['bg-primary text-white', 'bg-surface text-ink', 'bg-good-card text-ink', 'bg-surface text-ink', 'bg-warn-card text-ink', 'bg-surface text-ink', 'bg-ink text-white']
@@ -154,8 +148,8 @@ function Versus({ r, foot }: { r: ReportData; foot: string }) {
       <ul className="mt-3 grid min-h-0 flex-1 content-start gap-2">
         {rows.map((k: FeatureKey) => {
           const Icon = factorByKey[FEATURE_FACTOR[k]].icon
-          const p = r.population.weights[k]
-          const m = r.personal.weights[k]
+          const p = shownWeight(k, r.population.weights[k])
+          const m = shownWeight(k, r.personal.weights[k])
           return (
             <li key={k} className="grid gap-1">
               <span className="flex items-center gap-2 truncate text-caption font-bold">
@@ -274,8 +268,28 @@ export function ReportPage() {
   const slides = useRef<(HTMLDivElement | null)[]>([])
   const [at, setAt] = useState(0)
   const [busy, setBusy] = useState(false)
+  // El document per al metge només existeix quan s'han triat les dates.
+  const [picking, setPicking] = useState(false)
+  const [job, setJob] = useState<ReportRange | null>(null)
+  const doc = useLiveQuery(async () => (job ? { job, data: await loadReport(prefs, job) } : null), [job, prefs.sensitivity, prefs.location.lat, prefs.location.lon])
+  const printed = useRef<ReportRange | null>(null)
   useEffect(() => {
-    document.title = 'El meu informe · Clariana'
+    if (!doc || doc.job !== job || printed.current === job) return
+    // El títol és el nom que el navegador proposa per al PDF.
+    document.title = ['Informe Clariana', prefs.name, job.from, job.to].filter(Boolean).join(' - ')
+    // Un instant perquè el full de dates acabi de tancar-se.
+    const t = setTimeout(() => {
+      printed.current = job
+      window.print()
+    }, 300)
+    return () => clearTimeout(t)
+  }, [doc, job, prefs.name])
+  const generate = async (range: ReportRange) => {
+    setPicking(false)
+    if (!prefs.consents.doctor) await setConsent('doctor', true)
+    setJob(range)
+  }
+  useEffect(() => {
     // L'informe és un document per imprimir i compartir amb el metge: sempre en clar.
     // Atribut a part de `data-theme`, que es torna a aplicar cada cop que canvia una preferència.
     document.documentElement.dataset.forceLight = ''
@@ -308,7 +322,7 @@ export function ReportPage() {
     setAt(Math.round(el.scrollLeft / el.clientWidth))
   }
   // Compartir l'informe amb el metge és un consentiment explícit: només es registra si la persona l'accepta.
-  const [pending, setPending] = useState<null | 'print' | 'share'>(null)
+  const [pending, setPending] = useState(false)
   const doShare = async () => {
     const node = slides.current[at]
     if (!node) return
@@ -316,77 +330,78 @@ export function ReportPage() {
     await shareNode(node, `clariana-${cards[at].key}`).catch(() => {})
     setBusy(false)
   }
-  const askOrRun = (kind: 'print' | 'share') => {
-    if (prefs.consents.doctor) return kind === 'print' ? print() : doShare()
-    setPending(kind)
+  const askShare = () => {
+    if (prefs.consents.doctor) return doShare()
+    setPending(true)
   }
   const confirmDoctor = async () => {
-    const kind = pending
-    setPending(null)
+    setPending(false)
     await setConsent('doctor', true)
-    if (kind === 'print') print()
-    else if (kind === 'share') await doShare()
+    await doShare()
   }
 
   return (
-    <main className="mx-auto max-w-[520px] pb-10">
-      <style>{PRINT_CSS}</style>
-      <Sheet open={pending !== null} title="Compartir amb el metge?" onClose={() => setPending(null)}>
-        <p className="text-body leading-snug">
-          L’informe té els teus dies, episodis i despeses. No s’envia sol: tu decideixes si l’imprimeixes o el comparteixes. Pots retirar aquest permís a Ajustos.
-        </p>
-        <div className="mt-5">
-          <Button onClick={confirmDoctor} icon={Printer}>
-            Sí, ho accepto
-          </Button>
+    <main className="mx-auto max-w-[520px] pb-10 print:max-w-none print:pb-0">
+      {doc ? <PrintReport r={doc.data} name={prefs.name} condition={prefs.condition} /> : <p className="hidden p-8 print:block">Per imprimir l’informe, tria primer les dates amb el botó d’imprimir.</p>}
+      <RangePicker open={picking} consented={!!prefs.consents.doctor} onClose={() => setPicking(false)} onConfirm={generate} />
+      <div className="print:hidden">
+        <Sheet open={pending} title="Compartir amb el metge?" onClose={() => setPending(false)}>
+          <p className="text-body leading-snug">
+            L’informe té els teus dies, episodis i despeses. No s’envia sol: tu decideixes si l’imprimeixes o el comparteixes. Pots retirar aquest permís a Ajustos.
+          </p>
+          <div className="mt-5">
+            <Button onClick={confirmDoctor} icon={Printer}>
+              Sí, ho accepto
+            </Button>
+          </div>
+        </Sheet>
+        <div className="flex h-[calc(88px+env(safe-area-inset-top))] items-center justify-between gap-2 px-5 pt-[calc(env(safe-area-inset-top)+20px)]">
+          <button onClick={() => (history.length > 1 ? nav(-1) : nav('/'))} aria-label="Enrere" className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
+            <ArrowLeft size={22} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+          <h1 className="text-title">Informe per al metge</h1>
+          <button
+            onClick={() => setPicking(true)}
+            aria-label="Desa l’informe en PDF"
+            className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft"
+          >
+            <Printer size={22} strokeWidth={2.4} aria-hidden="true" />
+          </button>
         </div>
-      </Sheet>
-      <div className="flex h-[calc(88px+env(safe-area-inset-top))] items-center justify-between gap-2 px-5 pt-[calc(env(safe-area-inset-top)+20px)] print:hidden">
-        <button onClick={() => (history.length > 1 ? nav(-1) : nav('/'))} aria-label="Enrere" className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
-          <ArrowLeft size={22} strokeWidth={2.4} aria-hidden="true" />
-        </button>
-        <h1 className="text-title">Informe per al metge</h1>
-        <button
-          onClick={() => askOrRun('print')}
-          aria-label="Desa-ho tot en PDF"
-          className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft"
-        >
-          <Printer size={22} strokeWidth={2.4} aria-hidden="true" />
-        </button>
+
+        {!r ? (
+          <p className="px-5 text-muted">Preparant les targetes…</p>
+        ) : (
+          <>
+            <div ref={rail} onScroll={onScroll} className="rail flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-2 [scrollbar-width:none]" tabIndex={0} onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') goTo(Math.min(cards.length - 1, at + 1))
+              if (e.key === 'ArrowLeft') goTo(Math.max(0, at - 1))
+            }}>
+              {cards.map((c, i) => (
+                <div key={c.key} ref={(el) => void (slides.current[i] = el)} className="w-[calc(100%-0.5rem)] shrink-0 snap-center">
+                  {c.el}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-3 flex items-center justify-center gap-1.5" aria-hidden="true">
+              {cards.map((c, i) => (
+                <span key={c.key} className={`h-2 rounded-full transition-all ${i === at ? 'w-6 bg-primary' : 'w-2 bg-tick'}`} />
+              ))}
+            </div>
+
+            <div className="mt-4 flex items-center gap-3 px-5">
+              <RoundButton icon={ChevronLeft} label="Anterior" disabled={at === 0} onClick={() => goTo(at - 1)} />
+              <button onClick={askShare} disabled={busy} aria-label="Comparteix aquesta targeta" className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:bg-track disabled:text-muted">
+                <Share size={22} strokeWidth={2.4} aria-hidden="true" />
+                {busy ? 'Preparant…' : 'Comparteix'}
+              </button>
+              <RoundButton icon={ChevronRight} label="Següent" disabled={at === cards.length - 1} onClick={() => goTo(at + 1)} />
+            </div>
+            <p className="mt-4 px-5 text-center text-caption text-muted">Eina d’autoconeixement: no substitueix el diagnòstic.</p>
+          </>
+        )}
       </div>
-
-      {!r ? (
-        <p className="px-5 text-muted">Preparant les targetes…</p>
-      ) : (
-        <>
-          <div ref={rail} onScroll={onScroll} className="rail flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-2 [scrollbar-width:none]" tabIndex={0} onKeyDown={(e) => {
-            if (e.key === 'ArrowRight') goTo(Math.min(cards.length - 1, at + 1))
-            if (e.key === 'ArrowLeft') goTo(Math.max(0, at - 1))
-          }}>
-            {cards.map((c, i) => (
-              <div key={c.key} ref={(el) => void (slides.current[i] = el)} className="slide w-[calc(100%-0.5rem)] shrink-0 snap-center">
-                {c.el}
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-3 flex items-center justify-center gap-1.5 print:hidden" aria-hidden="true">
-            {cards.map((c, i) => (
-              <span key={c.key} className={`h-2 rounded-full transition-all ${i === at ? 'w-6 bg-primary' : 'w-2 bg-tick'}`} />
-            ))}
-          </div>
-
-          <div className="mt-4 flex items-center gap-3 px-5 print:hidden">
-            <RoundButton icon={ChevronLeft} label="Anterior" disabled={at === 0} onClick={() => goTo(at - 1)} />
-            <button onClick={() => askOrRun('share')} disabled={busy} aria-label="Comparteix aquesta targeta" className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:bg-track disabled:text-muted">
-              <Share size={22} strokeWidth={2.4} aria-hidden="true" />
-              {busy ? 'Preparant…' : 'Comparteix'}
-            </button>
-            <RoundButton icon={ChevronRight} label="Següent" disabled={at === cards.length - 1} onClick={() => goTo(at + 1)} />
-          </div>
-          <p className="mt-4 px-5 text-center text-caption text-muted print:hidden">Eina d’autoconeixement: no substitueix el diagnòstic.</p>
-        </>
-      )}
     </main>
   )
 }

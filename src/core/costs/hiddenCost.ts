@@ -86,10 +86,12 @@ export function received(aid: Aid, today = todayIso()) {
   return months * aid.amount
 }
 
-export function hiddenCost(expenses: Expense[], aids: Aid[], today = todayIso()): HiddenCostSummary {
-  const occ = expand(expenses, today)
+/** Amb `from`, només compta el que s'ha pagat i cobrat entre `from` i `today` (informe d'un període). */
+export function hiddenCost(expenses: Expense[], aids: Aid[], today = todayIso(), from = ''): HiddenCostSummary {
+  const occ = expand(expenses, today).filter((o) => o.date >= from)
   const total = occ.reduce((s, o) => s + o.amount, 0)
-  const recovered = aids.reduce((s, a) => s + received(a, today), 0)
+  const before = from ? localDay(new Date(Date.parse(from + 'T12:00') - 86_400_000)) : ''
+  const recovered = aids.reduce((s, a) => s + received(a, today) - (before ? received(a, before) : 0), 0)
 
   // Finestres d'espera: de la sol·licitud a la resolució (o avui si és pendent).
   const windows = aids
