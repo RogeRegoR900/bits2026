@@ -87,7 +87,9 @@ L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure
 ### Tutorial (refet el 12 de desembre: s'aprèn fent)
 - En acabar la Benvinguda (també amb un perfil demo) es pregunta «Vols aprendre com funciona?»: **Sí** o **Ara no**. Es torna a veure a **Ajustos → App → Tutorial**.
 - Ha de servir igual per a una persona de 75 anys i una de 16: **una sola instrucció per pantalla**, es fa amb el dit, i en fer-ho surt «Molt bé!» amb què vol dir. Una anella marca què cal tocar. Mai no obliga: **Salta** i × sempre hi són.
-- **El bàsic** (7 passos): mida del text, el número, el gràfic, les icones, Com estic, Episodi i Diari. Després, una graella amb **la resta** (Setmana, Què m'afecta, Capes, Gràfic gran, Costos, Informe, Compartir, Ajustos, Privadesa), en qualsevol ordre.
+- En fer l'exercici (o amb **Explica-m'ho**) surt **Què més has de saber**: el detall de la funció, una idea per línia amb icona.
+- Orientació: cada apartat diu **On és** (amb un mòbil en petit que ho marca) i **Quan** es fa servir. El primer pas és el **mapa** dels cinc botons i l'últim del bàsic, **què fer cada dia**.
+- **El bàsic** (10 passos): el mapa, mida del text, el número, el gràfic, les icones, la targeta del dia, Com estic, Episodi, Diari i Cada dia. Després, una graella amb **la resta** (Setmana, Què m'afecta, Capes, Gràfic gran, Despesa, Costos, Informe, Compartir, Avisos, Ajustos, Privadesa), en qualsevol ordre.
 - **Escolta-ho**: llegeix el pas amb la veu del dispositiu, encara que la veu no estigui activada a Ajustos.
 - Els exercicis (`src/features/tutorial/practice.tsx`) són de mostra: no llegeixen ni desen dades de salut. Només la mida del text i els interruptors d'Ajustos canvien l'app de debò. Si canvia una funció, s'ha d'actualitzar el seu exercici.
 

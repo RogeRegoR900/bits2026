@@ -1,7 +1,15 @@
 import {
+  Sun,
+  Target,
+  Sunset,
+  Sunrise,
+  Stethoscope,
+  SlidersHorizontal,
   ArrowLeftRight,
+  Bell,
   CalendarCheck,
   Check,
+  ChevronDown,
   CircleCheck,
   Coins,
   Delete,
@@ -14,6 +22,7 @@ import {
   Moon,
   Plus,
   Share,
+  Sparkles,
   TriangleAlert,
   X,
   Zap,
@@ -30,6 +39,7 @@ import { POP, TAP, TAP_ROUND } from '../../ui/motion'
 import { Switch } from '../../ui/Switch'
 import { useCalm } from '../../ui/useCalm'
 import { FatigueGrid } from '../checkin/CheckinForm'
+import { CATEGORIES } from '../../core/costs/categories'
 import { LAYERS, type LayerKey } from '../today/layers'
 
 /*
@@ -76,6 +86,111 @@ function Answer({ icon: Icon, tone, title, children }: { icon: LucideIcon; tone:
         <span className="block text-caption leading-snug text-ink">{children}</span>
       </span>
     </motion.div>
+  )
+}
+
+/* ---------- El mapa de l'app ---------- */
+
+const PLACES = [
+  { key: 'forecast', label: 'Pronòstic', icon: Target, where: 'A baix a l’esquerra', what: 'Com et trobaràs avui, demà i la setmana. És el que veus en obrir l’app.' },
+  { key: 'plus', label: 'Afegeix', icon: Plus, where: 'A baix al mig', what: 'Per apuntar: com estàs, un símptoma o una despesa.' },
+  { key: 'diary', label: 'Diari', icon: CalendarCheck, where: 'A baix a la dreta', what: 'El que ja ha passat, els costos i l’informe per al metge.' },
+  { key: 'settings', label: 'Ajustos', icon: SlidersHorizontal, where: 'A dalt a l’esquerra', what: 'Lletra, avisos, privadesa i aquest tutorial.' },
+  { key: 'share', label: 'Compartir', icon: Share, where: 'A dalt a la dreta', what: 'Perquè la família vegi com estàs.' },
+] as const
+
+export function MapPractice({ done, say }: PracticeProps) {
+  const [seen, setSeen] = useState<string[]>([])
+  const [at, setAt] = useState<(typeof PLACES)[number] | null>(null)
+  const pick = (p: (typeof PLACES)[number]) => {
+    setAt(p)
+    const next = seen.includes(p.key) ? seen : [...seen, p.key]
+    setSeen(next)
+    if (next.length === PLACES.length) done()
+    else say(`Molt bé. En queden ${PLACES.length - next.length}.`)
+  }
+  const pending = PLACES.find((p) => !seen.includes(p.key))?.key
+  const button = (key: string, cls: string) => {
+    const p = PLACES.find((x) => x.key === key)!
+    return (
+      <span className="flex min-w-0 flex-col items-center gap-1">
+        <Hint on={pending === key}>
+          <motion.button type="button" whileTap={TAP_ROUND} onClick={() => pick(p)} aria-label={p.label} aria-pressed={at?.key === key} className={`grid place-items-center rounded-full ${cls} ${at?.key === key ? 'ring-4 ring-ink' : ''}`}>
+            <p.icon size={24} strokeWidth={2.3} aria-hidden="true" />
+          </motion.button>
+        </Hint>
+        <span className="text-micro font-bold" aria-hidden="true">
+          {p.label}
+        </span>
+      </span>
+    )
+  }
+  return (
+    <div className="space-y-3">
+      <div className="rounded-card border-4 border-muted bg-bg p-3">
+        <div className="flex items-start justify-between">
+          {button('settings', 'size-12 bg-surface shadow-soft')}
+          {button('share', 'size-12 bg-surface shadow-soft')}
+        </div>
+        <div className="my-3 space-y-2" aria-hidden="true">
+          <div className="num text-center text-headline text-good">72</div>
+          <div className="h-14 rounded-inner bg-primary-soft" />
+        </div>
+        <div className="grid grid-cols-3 items-end rounded-inner bg-surface px-1 pb-2 pt-3 shadow-nav">
+          {button('forecast', 'size-12 text-primary')}
+          {button('plus', 'size-16 bg-primary text-surface shadow-lift')}
+          {button('diary', 'size-12 text-primary')}
+        </div>
+      </div>
+      {at && (
+        <Answer key={at.key} icon={at.icon} tone="good" title={`${at.label}: ${at.where.toLowerCase()}`}>
+          {at.what}
+        </Answer>
+      )}
+    </div>
+  )
+}
+
+/* ---------- Què fer cada dia ---------- */
+
+const MOMENTS = [
+  { label: 'Al matí', icon: Sunrise, path: 'Obre l’app: Pronòstic', what: 'Mira el número i el millor moment. Posa-hi el que et costa més.' },
+  { label: 'Durant el dia', icon: Sun, path: 'Botó +', what: 'Si et canvia com et trobes o surt un símptoma, apunta-ho al moment.' },
+  { label: 'Al vespre', icon: Sunset, path: 'Botó + i «Demà»', what: 'Digues com ha anat i mira com pinta demà.' },
+  { label: 'Abans del metge', icon: Stethoscope, path: 'Diari → Informe per al metge', what: 'Crea el PDF i porta’l a la consulta.' },
+]
+
+export function RoutinePractice({ done }: PracticeProps) {
+  const [seen, setSeen] = useState<number[]>([])
+  const pick = (i: number) => {
+    const next = seen.includes(i) ? seen : [...seen, i]
+    setSeen(next)
+    if (next.length === MOMENTS.length) done()
+  }
+  return (
+    <div className="space-y-2">
+      {MOMENTS.map((m, i) => {
+        const open = seen.includes(i)
+        return (
+          <Hint key={m.label} on={!open && i === seen.length} round="rounded-card">
+            <motion.button type="button" whileTap={TAP} onClick={() => pick(i)} aria-expanded={open} className={`${card} flex min-h-16 w-full items-center gap-3 p-3 text-left`}>
+              <span className={`grid size-12 shrink-0 place-items-center rounded-full ${open ? 'bg-primary text-surface' : 'bg-primary-soft text-primary'}`}>
+                <m.icon size={24} strokeWidth={2.2} aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-title font-bold">{m.label}</span>
+                {open && (
+                  <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="block text-caption leading-snug">
+                    <b className="block text-primary">{m.path}</b>
+                    {m.what}
+                  </motion.span>
+                )}
+              </span>
+            </motion.button>
+          </Hint>
+        )
+      })}
+    </div>
   )
 }
 
@@ -258,6 +373,46 @@ export function IconsPractice({ done }: PracticeProps) {
         </Answer>
       )}
     </div>
+  )
+}
+
+/* ---------- La targeta del dia ---------- */
+
+export function DayCardPractice({ done }: PracticeProps) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Hint on={!open} round="rounded-card">
+      <button type="button" aria-expanded={open} onClick={() => (setOpen(!open), done())} className="w-full rounded-card bg-warn-soft p-4 text-left">
+        <span className="flex items-center gap-3">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-warn">
+            <Moon size={24} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-title font-bold">Ara, amb calma</span>
+            <span className="block text-caption">Has dormit poc</span>
+          </span>
+          <ChevronDown size={22} strokeWidth={2.4} className={`shrink-0 text-muted ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </span>
+        <span className="mt-2 flex items-center gap-2 text-caption">
+          <TriangleAlert size={18} className="shrink-0 text-warn" aria-hidden="true" />
+          Compte de 16 a 19 h
+        </span>
+        <span className="mt-1 flex items-center gap-2 text-caption">
+          <Sparkles size={18} className="shrink-0 text-good" aria-hidden="true" />
+          Millor moment: 9 – 13 h
+        </span>
+        {open && (
+          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3 block space-y-2 rounded-inner bg-surface p-3 text-caption">
+            <span className="block">
+              <b>Per què? </b>Has dormit menys que de costum i a la tarda farà calor.
+            </span>
+            <span className="block">
+              <b>Què fer: </b>deixa el que costa més per al matí.
+            </span>
+          </motion.span>
+        )}
+      </button>
+    </Hint>
   )
 }
 
@@ -606,6 +761,40 @@ export function CostsPractice({ done, say }: PracticeProps) {
   )
 }
 
+/* ---------- Despesa ---------- */
+
+export function ExpensePractice({ done, say }: PracticeProps) {
+  const [cat, setCat] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  if (saved)
+    return (
+      <Answer icon={CircleCheck} tone="good" title="Despesa apuntada">
+        Se suma al que has gastat aquest mes.
+      </Answer>
+    )
+  return (
+    <div className={`${card} space-y-3 p-3`}>
+      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Què és">
+        {CATEGORIES.map((c, i) => (
+          <Hint key={c.key} on={cat === null && i === 0} round="rounded-inner">
+            <motion.button type="button" role="radio" aria-checked={cat === c.key} whileTap={TAP} onClick={() => (setCat(c.key), say('Ara toca «Desa».'))} className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-inner border-2 p-1 text-center text-micro font-bold ${cat === c.key ? 'border-primary bg-primary-soft' : 'border-line'}`}>
+              <c.icon size={22} strokeWidth={2.2} className="text-primary" aria-hidden="true" />
+              <span className="max-w-full [overflow-wrap:anywhere]">{c.label}</span>
+            </motion.button>
+          </Hint>
+        ))}
+      </div>
+      <p className="num text-center text-headline">24 €</p>
+      <Hint on={!!cat}>
+        <motion.button type="button" whileTap={TAP} disabled={!cat} onClick={() => (setSaved(true), say('Desat.'), done())} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:bg-track disabled:text-muted">
+          <Check size={22} strokeWidth={3} aria-hidden="true" />
+          Desa
+        </motion.button>
+      </Hint>
+    </div>
+  )
+}
+
 /* ---------- Informe ---------- */
 
 const PAGES = [
@@ -685,6 +874,40 @@ export function SharePractice({ done, say }: PracticeProps) {
           </motion.button>
         </Hint>
       )}
+    </div>
+  )
+}
+
+/* ---------- Avisos ---------- */
+
+const NOTICES = [
+  { label: 'Millor moment del dia', title: 'Bon dia', body: 'Avui el millor moment és de 9 a 13 h.' },
+  { label: 'Calor o canvi brusc', title: 'D’aquí a 2 h, calor', body: 'Arribarà a 29 °C cap a les 16 h. Busca un lloc fresc.' },
+  { label: 'Dia difícil demà', title: 'Demà pot ser un dia difícil', body: 'Deixa per a un altre dia el que pugui esperar.' },
+  { label: 'Terminis dels ajuts', title: 'Ajut: termini superat', body: 'Ja pots reclamar.' },
+]
+
+export function NoticePractice({ done }: PracticeProps) {
+  const [at, setAt] = useState<number | null>(null)
+  return (
+    <div className="space-y-3">
+      {at !== null && (
+        <motion.div key={at} initial={{ y: -24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`${card} flex items-center gap-3 p-3`}>
+          <Bell size={24} className="shrink-0 text-primary" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="block text-caption font-bold">{NOTICES[at].title}</span>
+            <span className="block text-caption text-muted">{NOTICES[at].body}</span>
+          </span>
+        </motion.div>
+      )}
+      <div className={`${card} divide-y divide-line px-4`}>
+        {NOTICES.map((n, i) => (
+          <div key={n.label} className="flex min-h-16 items-center justify-between gap-3">
+            <span className="min-w-0 text-body font-bold">{n.label}</span>
+            <Switch label={n.label} on={at === i} onChange={(v) => (setAt(v ? i : null), v && done())} />
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
