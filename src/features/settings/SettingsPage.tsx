@@ -3,6 +3,7 @@ import {
   Bell,
   BellOff,
   LocateFixed,
+  LocateOff,
   CircleCheck,
   CloudAlert,
   CloudSun,
@@ -86,11 +87,12 @@ const SIZES: { key: TextSize; label: string; px: number }[] = [
   { key: 'L', label: 'Gran', px: 25 },
 ]
 
-const FONTS: { key: FontKind; label: string; family: string }[] = [
-  { key: 'system', label: 'Sistema', family: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" },
-  { key: 'atkinson', label: 'Atkinson', family: "'Atkinson Hyperlegible Next'" },
-  { key: 'lexend', label: 'Lexend', family: "'Lexend'" },
-  { key: 'dyslexic', label: 'OpenDyslexic', family: "'OpenDyslexic'" },
+const FONTS: { key: FontKind; label: string; family: string; hint: string; size?: string }[] = [
+  { key: 'system', label: 'Sistema', family: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", hint: 'la del mòbil' },
+  { key: 'atkinson', label: 'Atkinson', family: "'Atkinson Hyperlegible Next'", hint: 'si hi veus poc' },
+  { key: 'lexend', label: 'Lexend', family: "'Lexend'", hint: 'es llegeix més fluid' },
+  // És molt ampla: més petita perquè hi càpiga al costat de la pista.
+  { key: 'dyslexic', label: 'OpenDyslexic', family: "'OpenDyslexic'", hint: 'dislèxia', size: '0.8em' },
 ]
 
 /** Com es veu l'app: text i mode fosc a dalt, i a sota l'apartat d'accessibilitat. */
@@ -106,7 +108,7 @@ function ScreenTab({ prefs }: { prefs: Prefs }) {
             options={SIZES.map((s) => ({ key: s.key, label: s.label, icon: <span className="block font-bold leading-none" style={{ fontSize: s.px }} aria-hidden="true">Aa</span> }))}
           />
         </div>
-        <Dropdown icon={Type} title="Lletra" value={prefs.font} onChange={(f) => setPrefs({ font: f, fontSet: true })} options={FONTS.map((f) => ({ key: f.key, label: f.label, style: { fontFamily: f.family } }))} />
+        <Dropdown icon={Type} title="Lletra" value={prefs.font} onChange={(f) => setPrefs({ font: f, fontSet: true })} options={FONTS.map((f) => ({ key: f.key, label: f.label, hint: f.hint, style: { fontFamily: f.family, fontSize: f.size } }))} />
         <Row icon={Moon} title="Mode fosc" sub="Fons fosc, menys llum" trailing={<Switch label="Mode fosc" on={prefs.theme === 'dark'} onChange={(v) => setPrefs({ theme: v ? 'dark' : 'light', themeSet: true })} />} />
       </Group>
       <Group title="Accessibilitat">
@@ -230,7 +232,7 @@ function WatchGroup({ prefs }: { prefs: Prefs }) {
 
 const CONSENTS: { key: ConsentPurpose; label: string; sub: string; icon: LucideIcon }[] = [
   { key: 'weather', label: 'Meteo', sub: 'Només el lloc, a Open-Meteo', icon: CloudSun },
-  { key: 'wearable', label: 'Rellotge', sub: 'Pols, son i passos', icon: Watch },
+  { key: 'research', label: 'Recerca', sub: 'Dades anònimes per a estudis', icon: FlaskConical },
 ]
 
 const NOTIFY: { key: NotifyKind; label: string; sub: string; icon: LucideIcon }[] = [
@@ -344,14 +346,19 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
   const [pin, setPinSheet] = useState(false)
   const [city, setCity] = useState(false)
   const [geo, setGeo] = useState<'idle' | 'busy' | 'denied'>('idle')
+  const [policy, setPolicy] = useState(false)
+  const locate = async () => {
+    setGeo('busy')
+    setGeo((await setAutoLocation(true)) ? 'idle' : 'denied')
+  }
 
   return (
     <>
-      <Group title="D’on és la meteo" footer="Una cosa o l’altra: la ubicació del mòbil (arrodonida a uns 1 km) o una ciutat que triïs tu. Només serveix per a la meteo.">
+      <Group title="D’on és la meteo">
         <div className="py-4">
           <Segmented
             label="D’on és la meteo"
-            value={prefs.locationAuto || geo === 'busy' ? 'auto' : 'city'}
+            value={prefs.locationAuto || geo !== 'idle' ? 'auto' : 'city'}
             onChange={async (k) => {
               if (k === 'city') {
                 await setAutoLocation(false)
@@ -359,8 +366,7 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
                 if (prefs.location.name === MY_AREA) setCity(true)
                 return
               }
-              setGeo('busy')
-              setGeo((await setAutoLocation(true)) ? 'idle' : 'denied')
+              locate()
             }}
             options={[
               { key: 'auto', label: 'Ubicació del mòbil', icon: <LocateFixed size={22} strokeWidth={2.2} aria-hidden="true" /> },
@@ -368,15 +374,28 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
             ]}
           />
         </div>
-        {prefs.locationAuto || geo === 'busy' ? (
+        {geo === 'denied' ? (
+          <div className="py-4" role="alert">
+            <div className="flex items-center gap-3">
+              <IconBubble icon={LocateOff} tone="danger" />
+              <span className="min-w-0">
+                <span className="block text-body font-bold text-danger">Permís denegat</span>
+                <span className="block text-caption text-muted">Torna-ho a provar o tria la ciutat</span>
+              </span>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Button kind="quiet" icon={RotateCw} onClick={locate}>
+                Reintenta
+              </Button>
+              <Button kind="quiet" icon={MapPin} onClick={() => setCity(true)}>
+                Ciutat
+              </Button>
+            </div>
+          </div>
+        ) : prefs.locationAuto || geo === 'busy' ? (
           <Row icon={geo === 'busy' ? LoaderCircle : LocateFixed} title={geo === 'busy' ? 'Buscant on ets…' : 'On ets ara'} sub="Es torna a mirar cada cop que obres l’app" />
         ) : (
-          <Row
-            icon={MapPin}
-            title={prefs.location.name === MY_AREA ? 'Tria la ciutat' : prefs.location.name}
-            sub={geo === 'denied' ? 'El mòbil no ha donat permís: tria la ciutat' : 'La teva ciutat'}
-            onClick={() => setCity(true)}
-          />
+          <Row icon={MapPin} title={prefs.location.name === MY_AREA ? 'Tria la ciutat' : prefs.location.name} sub="La teva ciutat" onClick={() => setCity(true)} />
         )}
       </Group>
 
@@ -384,7 +403,7 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
         <Row
           icon={KeyRound}
           title="Bloqueig amb PIN"
-          sub={pinOn ? 'Es demana en obrir l’app' : 'Sense PIN, les dades només es protegeixen de còpies. Activa-lo per a més protecció'}
+          sub={pinOn ? 'Es demana en obrir l’app' : 'Apagat'}
           trailing={
             <Switch
               label="Bloqueig amb PIN"
@@ -400,7 +419,7 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
           }
         />
       </Group>
-      <Group title="Permisos" footer="Tot es guarda xifrat al teu mòbil. Només surt el que actives aquí.">
+      <Group title="Permisos">
         {CONSENTS.map((c) => (
           <Row key={c.key} icon={c.icon} title={c.label} sub={c.sub} trailing={<Switch label={c.label} on={prefs.consents[c.key]} onChange={(v) => setConsent(c.key, v)} />} />
         ))}
@@ -408,11 +427,18 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
 
       <YourDataGroup prefs={prefs} />
 
+      <button type="button" onClick={() => setPolicy(true)} className="flex min-h-16 w-full items-center justify-center gap-3 rounded-card bg-primary-soft px-5 text-title font-bold text-primary">
+        <ShieldCheck size={24} strokeWidth={2.4} aria-hidden="true" />
+        Política de privacitat
+      </button>
+      <PolicySheet open={policy} onClose={() => setPolicy(false)} />
+
       <Sheet open={city} title="On vius" onClose={() => setCity(false)}>
         <CityPicker
           value={prefs.location}
           onPick={(l) => {
             setPrefs({ location: l })
+            setGeo('idle')
             setCity(false)
           }}
         />
@@ -434,7 +460,6 @@ function YourDataGroup({ prefs }: { prefs: Prefs }) {
   return (
     <>
       <Group title="Les teves dades">
-        <Row icon={FlaskConical} title="Recerca" sub="Dades anònimes per a estudis" trailing={<Switch label="Recerca" on={prefs.consents.research} onChange={(v) => setConsent('research', v)} />} />
         {prefs.consents.research && (
         <Row
           icon={Download}
@@ -470,6 +495,39 @@ function YourDataGroup({ prefs }: { prefs: Prefs }) {
         </Button>
       </Sheet>
     </>
+  )
+}
+
+/* ---------- Política de privacitat ---------- */
+
+/** Tot el que abans eren avisos escampats, en un sol lloc: una idea per bloc, amb icona i un paràgraf curt. */
+const POLICY: { icon: LucideIcon; title: string; text: string; tone?: 'danger' }[] = [
+  { icon: Smartphone, title: 'Tot es queda al teu mòbil', text: 'Registres, episodis, despeses i ajuts es guarden només en aquest dispositiu. Clariana no té cap servidor amb les teves dades ni comptes d’usuari.' },
+  { icon: KeyRound, title: 'Xifrat', text: 'Les dades de salut es guarden xifrades (XSalsa20-Poly1305). Sense PIN, això les protegeix de còpies de seguretat i d’eines que llegeixen el navegador. Amb PIN, la clau només existeix mentre l’app és oberta: qui agafi el mòbil desbloquejat tampoc les pot llegir.' },
+  { icon: CloudSun, title: 'Meteo', text: 'Per saber el temps, s’envia a Open-Meteo el lloc arrodonit a uns 1 km (o la ciutat que hagis triat). Res més: ni qui ets ni com estàs.' },
+  { icon: Watch, title: 'Rellotge', text: 'Si en connectes un, l’app fa servir el pols, el son i els passos per a la predicció, sempre dins del mòbil. A la demo, les dades del rellotge són simulades.' },
+  { icon: Mic, title: 'Veu', text: 'Llegir en veu alta es fa al mòbil. Per respondre parlant, alguns navegadors (Chrome) envien l’àudio al seu servei de veu només mentre el micro és obert.' },
+  { icon: QrCode, title: 'Enllaços que comparteixes', text: 'L’estat que comparteixes viatja dins de l’enllaç mateix, en una part que els servidors no reben. Quan atures un enllaç, només es guarda que està aturat, sense cap dada de salut.' },
+  { icon: FlaskConical, title: 'Recerca', text: 'Només si l’actives. L’exportació no porta nom, lloc ni notes, i les dates es compten des del primer registre. Tu decideixes a qui l’envies.' },
+  { icon: Trash2, title: 'Tu manes', text: 'Pots apagar qualsevol permís quan vulguis. «Esborra-ho tot» elimina totes les dades del mòbil i no es pot desfer.', tone: 'danger' },
+  { icon: ShieldCheck, title: 'No substitueix el metge', text: 'La predicció parla de mals dies i pseudobrots. Si uns símptomes nous duren més de 24 h, pot ser un brot: parla amb el teu equip clínic.' },
+]
+
+function PolicySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} title="Política de privacitat" onClose={onClose}>
+      <ul className="space-y-5 pb-2">
+        {POLICY.map((p) => (
+          <li key={p.title} className="flex items-start gap-3">
+            <IconBubble icon={p.icon} tone={p.tone} />
+            <div className="min-w-0">
+              <h3 className="text-body font-bold text-ink">{p.title}</h3>
+              <p className="mt-1 text-caption leading-snug text-muted">{p.text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
   )
 }
 

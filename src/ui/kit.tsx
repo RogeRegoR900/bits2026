@@ -95,7 +95,7 @@ export function Row({
  * Desplegable dins d'un grup: una fila amb el valor triat a la dreta; en tocar-la s'obre la llista
  * just a sota (sense full ni finestra nova) i en triar es torna a tancar.
  */
-export function Dropdown<T extends string>({ icon, title, value, options, onChange }: { icon: LucideIcon; title: string; value: T; options: { key: T; label: string; style?: CSSProperties; icon?: ReactNode }[]; onChange: (v: T) => void }) {
+export function Dropdown<T extends string>({ icon, title, value, options, onChange }: { icon: LucideIcon; title: string; value: T; options: { key: T; label: string; style?: CSSProperties; icon?: ReactNode; /** Per a què serveix, entre parèntesis a la dreta. */ hint?: string }[]; onChange: (v: T) => void }) {
   const [open, setOpen] = useState(false)
   const current = options.find((o) => o.key === value) ?? options[0]
   return (
@@ -129,6 +129,7 @@ export function Dropdown<T extends string>({ icon, title, value, options, onChan
                   >
                     {o.icon}
                     <span className="flex-1">{o.label}</span>
+                    {o.hint && <span className="shrink-0 font-sans text-caption font-normal text-muted">({o.hint})</span>}
                     {on && <Check size={22} strokeWidth={3} className="shrink-0 text-primary" aria-hidden="true" />}
                   </button>
                 </li>
