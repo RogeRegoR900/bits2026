@@ -49,7 +49,7 @@ Es va omplint a mesura que s'acaba cada bloc.
 
 | Sessió | Àrea |
 |---|---|
-| 1 | Benvinguda (3 pantalles), Ajustos en 4 pestanyes, notificacions |
+| 1 | Benvinguda (3 pantalles), Ajustos en 5 pestanyes (Avisos a part), notificacions |
 | 2 | Full de Compartir amb privadesa i enllaços actius, pàgina de l'amic amb FAQ, informe del metge |
 | 3 | Diari (calendari, fitxa d'un dia passat, línia d'un dia futur), check-in en < 30 s amb gamificació |
 
