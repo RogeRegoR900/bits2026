@@ -31,6 +31,7 @@ import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
 import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, chartFactors, dayOf, explainFactor, longDate, type ShownFactor } from './forecast'
 import { useLayers } from './layers'
+import { setConsent } from '../../core/privacy/consent'
 import { GLIDE, TAP } from '../../ui/motion'
 import { HeaderTabs } from '../../ui/HeaderTabs'
 import { dayScore } from '../diary/data'
@@ -337,8 +338,11 @@ function usePast(date: string) {
 
 function DayView({ date, prediction, weights, pattern, horizon, isToday, showDate, onScore, enter = 1 }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; horizon: Horizon; isToday: boolean; showDate: boolean; onScore: Score; /** D’on entra: 1 des de la dreta (endavant), -1 des de l’esquerra. */ enter?: number }) {
   const { hours, curve: forecast, win, factors } = useDay(date, prediction)
-  const { wearable } = usePrefs()
-  const [layers, toggle] = useLayers()
+  const { wearable, consents } = usePrefs()
+  const [saved, toggle] = useLayers()
+  // Sense el permís de meteo, la capa Clima no es pot activar: en tocar-la es demana.
+  const layers = consents.weather ? saved : { ...saved, temp: false }
+  const [askWeather, setAskWeather] = useState(false)
   const [info, setInfo] = useState<Parameters<typeof InfoSheet>[0]['info']>(null)
   const [picked, setPicked] = useState<{ f: ShownFactor; points?: number } | null>(null)
   const { checks, episodes, eps } = usePast(date)
@@ -383,7 +387,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
           return { up: m + s.up, down: Math.hypot(m, s.down) }
         }}
         layers={layers}
-        onToggle={toggle}
+        onToggle={(k) => (k === 'temp' && !consents.weather ? setAskWeather(true) : toggle(k))}
         measured={measured}
         reports={isToday ? checks : undefined}
         onReport={(id) => {
@@ -399,6 +403,21 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
         onScrub={setScrub}
       />
       <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} extra={extra} showWeather={layers.temp} onPick={(f, points) => setPicked({ f, points })} />
+      <Sheet open={askWeather} title="Primer, la meteo" onClose={() => setAskWeather(false)}>
+        <p className="text-body leading-snug text-ink">
+          Per activar el Clima, primer has d’acceptar <b>Meteo de la teva ciutat</b>. Només la ciutat, mai on ets.
+        </p>
+        <button
+          onClick={() => {
+            void setConsent('weather', true)
+            if (!saved.temp) toggle('temp')
+            setAskWeather(false)
+          }}
+          className="mt-4 flex min-h-14 w-full items-center justify-center rounded-full bg-primary px-6 text-title font-bold text-surface shadow-soft"
+        >
+          Accepta
+        </button>
+      </Sheet>
       <InfoSheet info={info} onClose={() => setInfo(null)} />
       <EpisodeEdit group={epGroup} onClose={() => setEpId(null)} />
       <StateEdit id={state?.id ?? null} points={state?.points} onClose={() => setState(null)} />
