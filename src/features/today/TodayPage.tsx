@@ -460,6 +460,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   // Sense el permís de meteo, la capa Clima no es pot activar: en tocar-la es demana.
   const layers = consents.weather ? saved : { ...saved, temp: false }
   const [askWeather, setAskWeather] = useState(false)
+  const [alertOpen, setAlertOpen] = useState(false)
   const [info, setInfo] = useState<Parameters<typeof InfoSheet>[0]['info']>(null)
   const [picked, setPicked] = useState<{ f: ShownFactor; points?: number } | null>(null)
   const { checks, episodes, eps } = usePast(date)
@@ -546,11 +547,19 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
         onPick={(i) => setPicked({ f: factors[i], points: pts.find((x) => factorKeyOf(x.key) === factors[i].key)?.points })}
         scrub={scrub}
         onScrub={setScrub}
-        alert={alert}
+        alert={alert && { ...alert, open: () => setAlertOpen(true) }}
+        best={win}
       />
       <StateNote text={stateNote} />
       {alert && <AttackNote alert={alert} lead={stateNote.lead} usual={pattern.pDay} />}
       <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} extra={extra} showWeather={layers.temp} onPick={(f, points) => setPicked({ f, points })} />
+      <Sheet open={alertOpen && !!alert} title={alert ? `Compte de ${alert.from} a ${alert.to} h` : ''} onClose={() => setAlertOpen(false)}>
+        {alert && (
+          <div className="grid gap-3 text-body leading-snug text-ink">
+            <AttackDetail alert={alert} lead={stateNote.lead} usual={pattern.pDay} />
+          </div>
+        )}
+      </Sheet>
       <Sheet open={askWeather} title="Primer, la meteo" onClose={() => setAskWeather(false)}>
         <p className="text-body leading-snug text-ink">
           Per activar el Clima, primer has d’acceptar <b>Meteo de la teva ciutat</b>. Només la teva zona, mai el lloc exacte.

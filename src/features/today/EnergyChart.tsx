@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CircleCheck, Frown, Maximize2, Meh, Smile, TriangleAlert, X, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, Frown, Maximize2, Meh, Smile, Sparkles, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -41,7 +41,7 @@ const TONE_VAR = {
  */
 interface Bubble {
   key: string
-  lane: 'personal' | 'weather' | 'state' | 'episode'
+  lane: 'personal' | 'weather' | 'state' | 'episode' | 'alert' | 'best'
   rank: number
   hour: number
   energy?: number
@@ -62,7 +62,7 @@ interface Mini {
   y: number
 }
 
-const LANE_TITLE = { personal: 'Estat del dia', weather: 'Clima', state: 'Com estic', episode: 'Episodis' } as const
+const LANE_TITLE = { personal: 'Estat del dia', weather: 'Clima', state: 'Com estic', episode: 'Episodis', alert: 'Avisos', best: 'Millor moment' } as const
 interface Slot {
   items: Bubble[]
   hour: number
@@ -230,7 +230,9 @@ interface ChartProps {
   /** L'estat d'ara (o de l'hora triada) amb els avisos: surt a la pantalla completa, i en tocar-lo s'obre el detall. */
   status?: StatusData
   /** Hores on és més fàcil que vingui un episodi: fons suau groc, darrere de la corba. */
-  alert?: { from: number; to: number }
+  alert?: { from: number; to: number; open?: () => void }
+  /** Franja de més energia del dia: una icona verda a la fila de dalt. */
+  best?: { from: number; to: number; label: string }
 }
 
 /**
@@ -258,6 +260,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
   const instant = reduceMotion || !!osReduce
   const [listed, setListed] = useState<Bubble[] | null>(null)
   const [big, setBig] = useState(false)
+  const [bestOpen, setBestOpen] = useState(false)
   const isFull = !!full
   const nowHour = now && Math.floor(now.hour)
   const home = useMemo(() => homeRange(nowHour), [nowHour])
@@ -465,6 +468,8 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
     return { hi: ey(h) - 3, lo: ey(h) + 3 }
   }
   const bubbles: Bubble[] = []
+  /** Factors personals (son, estrès...): no són d'una hora, van tots junts a dalt a la dreta. */
+  const personal: Bubble[] = []
   const climate: Bubble[] = []
   factors.forEach((f, i) => {
     const weather = WEATHER_FACTORS.has(f.key)
@@ -475,11 +480,24 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
       bg: weather ? 'var(--color-weather-soft)' : c.bg, fg: weather ? 'var(--color-weather)' : c.fg, edge: weather ? 'var(--color-weather)' : 'var(--color-surface)',
       open: () => onPick(i),
     }
-    // Amb temperatures, els del clima van damunt de la línia; sense (l'enllaç dels amics), a prop de la previsió, com els personals.
-    const onLine = weather && temps.length > 0
-    if (!(onLine ? showTemp : layers.icons)) return
-    if (inRange(f.hour)) (onLine ? climate : bubbles).push(b)
+    // Els del clima, a la fila de dalt i a la seva hora (amb la capa Clima); els personals, junts a dalt a la dreta.
+    if (weather ? !(temps.length ? showTemp : layers.icons) : !layers.icons) return
+    if (!weather) personal.push(b)
+    else if (inRange(f.hour)) bubbles.push(b)
   })
+  // L'avís (groc) i el millor moment (verd), a la fila de dalt, al mig de la seva franja.
+  if (layers.forecast && props.alert) {
+    const a = props.alert
+    const h = (a.from + a.to) / 2
+    if (inRange(h))
+      bubbles.push({ key: 'alert', lane: 'alert', rank: 0, hour: h, icon: TriangleAlert, round: true, label: `Compte de ${a.from} a ${a.to} h`, say: 'Possible episodi', bg: 'var(--color-warn-soft)', fg: 'var(--color-warn)', edge: 'var(--color-surface)', open: () => a.open?.() })
+  }
+  if (layers.forecast && props.best) {
+    const w = props.best
+    const h = (w.from + w.to) / 2
+    if (inRange(h) && !(props.alert && h > props.alert.from - 1 && h < props.alert.to + 1))
+      bubbles.push({ key: 'best', lane: 'best', rank: 5, hour: h, icon: Sparkles, round: true, label: `Millor moment: ${w.label}`, say: 'Més energia', bg: 'var(--color-good-soft)', fg: 'var(--color-good)', edge: 'var(--color-surface)', open: () => setBestOpen(true) })
+  }
   if (layers.records) {
     for (const e of episodes)
       if (inRange(e.hour))
@@ -520,7 +538,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
     // Les icones del clima són fixes a la seva hora (amb el «+N», que sobresurt) i la resta les esquiva.
     for (const m of minis) occupied.push({ left: m.x - rMini - 2, right: m.x + rMini + 6 * unit, top: m.y - rMini - 6 * unit, bottom: m.y + rMini + 2 })
     // Agrupa per tipus les que es tocarien de costat; la primera del grup és la que més pesa.
-    for (const lane of ['personal', 'weather', 'state', 'episode'] as const) {
+    for (const lane of ['weather', 'state', 'episode', 'alert', 'best'] as const) {
       const sorted = bubbles.filter((b) => b.lane === lane).sort((a, b) => a.hour - b.hour)
       const groups: Bubble[][] = []
       for (const b of sorted) {
@@ -533,17 +551,24 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         const h = g.reduce((s, b) => s + b.hour, 0) / g.length
         const band = bandAt(h)
         const above = band.hi - r - 4
-        const target =
-          lane === 'personal' || lane === 'weather' ? (above < TOP ? band.lo + r + 4 : above)
-          : laneMid
+        // «Com estic», sobre la corba al seu valor; la resta, a la fila de dalt.
+        const target = lane === 'state' ? yOf(g[0].energy ?? 0.5) : laneMid
+        void above
         slots.push({ items: g, hour: h, target, x: 0, y: 0 })
       }
     }
     slots.sort((a, b) => a.items[0].rank - b.items[0].rank)
-    const isRecord = (sl: Slot) => sl.items[0].lane === 'state' || sl.items[0].lane === 'episode'
-    // Primer els registres, a la franja de dalt: només es poden moure de costat (és d'una fila).
-    const placeRecord = chartPlacement(W, topLimit, laneBottom, [], full ? [] : [{ left: cornerX, right: W, top: 0, bottom: laneBottom }])
-    for (const sl of slots.filter(isRecord)) Object.assign(sl, placeRecord(hx(sl.hour), sl.target, r + 1, 5 * r))
+    const isRecord = (sl: Slot) => sl.items[0].lane !== 'state'
+    // Els personals, en una sola bola amb «+N» a dalt a la dreta (al costat de la icona de pantalla completa).
+    const cornerLeft = full ? W : cornerX
+    if (personal.length) {
+      personal.sort((a, b) => a.rank - b.rank)
+      slots.push({ items: personal, hour: 0, target: laneMid, x: cornerLeft - r - 4 * unit, y: laneMid })
+    }
+    const reserved = personal.length ? cornerLeft - 2 * r - 10 * unit : cornerLeft
+    // Primer la fila de dalt (clima, episodis, avís, millor moment): només es poden moure de costat (és d'una fila).
+    const placeRecord = chartPlacement(W, topLimit, laneBottom, [], reserved < W ? [{ left: reserved, right: W, top: 0, bottom: laneBottom }] : [])
+    for (const sl of slots.filter((x) => isRecord(x) && x.items[0].lane !== 'personal')) Object.assign(sl, placeRecord(hx(sl.hour), sl.target, r + 1, 5 * r))
     // Els graus de la màxima i la mínima del que es veu, sempre: tocant la línia si hi ha lloc; si no, al punt lliure més proper,
     // encara que sigui fora de la zona de la corba (a la franja de dalt o a la de les hores).
     if (showTemp) {
@@ -560,9 +585,9 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         tempLabels.push({ h, ...spot })
       }
     }
-    // Els factors personals (i el clima sense línia), a la seva hora i a prop de la previsió.
-    const place = chartPlacement(W, TOP - 6, BOT, line, occupied)
-    for (const sl of slots.filter((x) => !isRecord(x))) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1, 2 * r))
+    // «Com estic», sobre la corba: es pot apartar poc, perquè el punt segueixi sent el seu valor.
+    const place = chartPlacement(W, laneBottom, BOT, line, occupied.slice(bandBoxes))
+    for (const sl of slots.filter((x) => !isRecord(x))) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1, r))
   }
   const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
@@ -747,6 +772,11 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         />
       )}
 
+      <Sheet open={bestOpen} title="Millor moment" onClose={() => setBestOpen(false)}>
+        <p className="text-body leading-snug text-ink">
+          Entre les <b>{props.best?.from} i les {props.best?.to} h</b> és quan es preveu més energia. Guarda-hi el que et costa més: encàrrecs, exercici o feina que demana atenció.
+        </p>
+      </Sheet>
       <Sheet open={!!listed} title={listed ? LANE_TITLE[listed[0].lane] : ''} onClose={() => setListed(null)}>
         <ul className="grid gap-2">
           {listed?.map((b) => {
