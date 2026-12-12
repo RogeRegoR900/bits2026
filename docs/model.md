@@ -89,6 +89,17 @@ El **son** és el de la nit anterior (registre del mateix dia; si falta, 7 h). L
 
 **Benestar sobre 100** (`energy.ts`): `0,2 + 0,68 · (1 − risc)` + ritme del dia (millor al matí, baixada cap a les 16 h) − calor per sobre de 27 °C. Punts d'un factor = −impacte × risc·(1−risc) × 100.
 
+## El dia per hores (13/12)
+
+El model prediu el risc del **dia**; la corba el reparteix per hores amb els mateixos pesos oberts (`hourShift` a `energy.ts`):
+
+- **Temps de cada hora**: la calor, el fred i la humitat es tornen a calcular amb el valor d'aquella hora. Una glaçada a les 8 h i 12 °C a les 16 h fan un matí dolent i una tarda bona per a qui és sensible al fred.
+- **Quan es nota cada factor personal** (`PERSONAL_PEAK`): el son curt i el pols, al matí (9 h); l'activitat, al migdia; l'estrès o l'ànim, a la tarda (16 h); el cansament acumulat, al vespre (17 h). Pesen més a prop de la seva hora, i la mitjana de 9 a 21 h no canvia.
+- Els **punts** de «Què m'afecta» són exactes: l'energia que hi hauria sense aquell factor, a aquella hora.
+- Els pesos de les variables d'esdeveniment del clima (calor, fred, humitat...) no poden ser negatius a l'entrenament: un pes negatiu només voldria dir que s'han confós amb una altra variable de la mateixa estació.
+
+Perfils demo (`src/core/synthetic/profiles.ts`): tres anys de dades amb meteo real i un guió per al dia d'avui. Jordi (EM secundària progressiva, Vic, fred): matí glaçat, tarda bona. Marta (EM remitent-recurrent, Barcelona, estrès): bon matí, tarda difícil. Núria (EM primària progressiva, Girona, humitat i son): només el migdia és bo. `npx tsx scripts/demo-day.ts [perfil] [HH:MM]` imprimeix la corba de cada un.
+
 ## Base de coneixement i regles (12/12, vespre)
 
 El model és un sistema basat en coneixement que aprèn: els pesos inicials són la base de coneixement (cada un amb la seva font a `population-weights.json` → `sources`) i la regressió els ajusta a cada persona.

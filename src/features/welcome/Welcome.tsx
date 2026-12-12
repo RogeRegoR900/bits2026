@@ -225,7 +225,7 @@ function DemoStep({ onLoaded }: { onLoaded: () => void }) {
   return (
     <>
       <h1 className="mt-6 text-center text-headline leading-tight">Tria una persona</h1>
-      <p className="mt-1 text-center text-muted">Inventada, amb un any de dades i meteo real.</p>
+      <p className="mt-1 text-center text-muted">Inventada, amb tres anys de dades i meteo real.</p>
       <div className="mt-6">
         <DemoPicker onLoaded={onLoaded} />
       </div>

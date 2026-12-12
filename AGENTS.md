@@ -117,7 +117,7 @@ scripts/          utilitats (check-model)
 ### Provar-ho
 
 - `npm run dev` → també accessible des del mòbil a la mateixa wifi (`server.host`).
-- Ajustos → **Carrega pacient demo**: 1 any de dades sintètiques en un toc.
+- Ajustos → **Perfils demo**: 3 anys de dades sintètiques amb meteo real en un toc (Jordi, Marta, Núria i Laia; vegeu `src/core/synthetic/profiles.ts`). `npx tsx scripts/demo-day.ts [perfil] [HH:MM]` diu com es veurà el dia; `npx tsx scripts/demo-weather.ts` actualitza la còpia de la meteo (cal el dia abans de presentar).
 - Ajustos → codi QR per obrir l'app al mòbil.
 
 ## Decisions

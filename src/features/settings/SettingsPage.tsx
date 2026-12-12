@@ -603,7 +603,7 @@ function AppTab({ prefs }: { prefs: Prefs }) {
 
       <WatchGroup prefs={prefs} />
 
-      <Group title="Perfils demo" footer="Persones inventades, amb un any de dades i la meteo real de la seva ciutat.">
+      <Group title="Perfils demo" footer="Persones inventades, amb tres anys de dades i la meteo real de la seva ciutat.">
         <div className="py-4">
           <DemoPicker onLoaded={() => navigate('/')} />
         </div>
