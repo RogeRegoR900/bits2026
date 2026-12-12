@@ -58,6 +58,13 @@ interface Mini {
   y: number
 }
 
+/** Amplada completa: dues vores i una fletxa que les uneix. */
+const FitWidth = () => (
+  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 5v14M21 5v14M8 9l-3 3 3 3M16 9l3 3-3 3M5 12h14" />
+  </svg>
+)
+
 const LANE_TITLE = { personal: 'Estat del dia', weather: 'Clima', state: 'Com estic', episode: 'Episodis' } as const
 interface Slot {
   items: Bubble[]
@@ -239,6 +246,9 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const [H0, H1] = useTween(range, gesture || instant)
   const span = H1 - H0
   const zoomed = range[1] - range[0] < FULL_SPAN - 0.01
+  // La vista ja no és la de 12 h d'entrada (s'ha mogut, ampliat o reduït): surt la icona per tornar-hi.
+  const home = homeRange(now?.hour)
+  const away = Math.abs(range[0] - home[0]) > 0.25 || Math.abs(range[1] - home[1]) > 0.25
   const hx = (h: number) => ((h - H0) / span) * W
   const inRange = (h: number) => h >= H0 && h <= H1
 
@@ -441,7 +451,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   // les del mateix tipus que es trepitjarien fan una sola bola (la que més pesa) amb un «+N» (les que amaga) per veure la resta.
   const unit = width > 0 ? W / width : 0
   const r = 24 * targetScale * unit
-  // Franja de dalt, compartida pels registres i l'hora (la pastilla baixa just a sota si hi ha un registre a la mateixa hora).
+  // Franja de dalt, compartida pels registres i l'hora (l'etiqueta de l'hora els passa per sobre).
   const topLimit = 3 * unit
   const laneMid = topLimit + r + 2
   const laneBottom = topLimit + 2 * r + 4
@@ -475,6 +485,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         bubbles.push({ key: `r${rep.id}`, lane: 'state', rank: 20, hour: rep.hour, energy: rep.energy, icon: CircleCheck, round: false, label: `Com estic · ${Math.round(rep.energy * 100)}`, say: 'Com estic', bg: t.bg, fg: t.fg, edge: 'var(--color-surface)', open: () => onReport?.(rep.id) })
       }
   }
+  const fitX = away ? W - 32 * unit : W // la icona de tornar a les 12 h, a la cantonada
   const slots: Slot[] = []
   // Clima: grups de les que es trepitjarien (la que més pesa, amb «+N»).
   const rMini = 16 * targetScale * unit
@@ -490,10 +501,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     m.y = ty(xToHour(m.x))
   }
   const tempLabels: { h: number; x: number; y: number }[] = []
-  let pillBlocked = false
-  const pillX = clamp(nowX, 30, W - 30)
   const pillHalf = 30 * unit
-  const pillLow = laneBottom + 13 * unit
   if (unit > 0) {
     // Obstacles: la franja (a trossos), el punt d'ara i les etiquetes de temperatura.
     const occupied: Bounds[] = []
@@ -529,17 +537,15 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     slots.sort((a, b) => a.items[0].rank - b.items[0].rank)
     const isRecord = (sl: Slot) => sl.items[0].lane === 'state' || sl.items[0].lane === 'episode'
     // Primer els registres, a la franja de dalt: només es poden moure de costat (és d'una fila).
-    const placeRecord = chartPlacement(W, topLimit, laneBottom, [], [])
+    const placeRecord = chartPlacement(W, topLimit, laneBottom, [], away ? [{ left: fitX, right: W, top: 0, bottom: laneBottom }] : [])
     for (const sl of slots.filter(isRecord)) Object.assign(sl, placeRecord(hx(sl.hour), sl.target, r + 1, 5 * r))
-    pillBlocked = slots.some((sl) => isRecord(sl) && Math.abs(sl.x - pillX) < r + pillHalf)
-    if (showNow && pillBlocked) occupied.push({ left: pillX - pillHalf, right: pillX + pillHalf, top: pillLow - 12 * unit, bottom: pillLow + 12 * unit })
     // Els graus de la màxima i la mínima del que es veu, sempre: tocant la línia si hi ha lloc; si no, al punt lliure més proper,
     // encara que sigui fora de la zona de la corba (a la franja de dalt o a la de les hores).
     if (showTemp) {
       const micro = 0.8125 * parseFloat(getComputedStyle(document.documentElement).fontSize) * unit
       const hh = (micro * 1.25) / 2
       const taken = [...occupied.slice(bandBoxes), ...slots.filter(isRecord).map((sl) => ({ left: sl.x - r, right: sl.x + r, top: sl.y - r, bottom: sl.y + r }))]
-      if (showNow && !pillBlocked) taken.push({ left: pillX - pillHalf, right: pillX + pillHalf, top: laneMid - 12 * unit, bottom: laneMid + 12 * unit })
+      if (showNow) taken.push({ left: nowX - pillHalf, right: nowX + pillHalf, top: laneMid - 12 * unit, bottom: laneMid + 12 * unit })
       for (const t of ticks) taken.push({ left: hx(t) - micro, right: hx(t) + micro, top: BOT, bottom: H })
       for (const h of extrema) {
         const hw = ((String(Math.round(interp(temps, h))).length + 1) * micro) / 2 + 3 * unit
@@ -554,14 +560,11 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
     const place = chartPlacement(W, TOP - 6, BOT, line, occupied)
     for (const sl of slots.filter((x) => !isRecord(x))) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1, 2 * r))
   }
-  // L'hora triada amb el dit es queda a la franja, per sobre dels registres; la d'ara baixa si en té un a sota.
-  const scrubPillX = clamp(scrubX, 30, W - 30)
-  const pillY = pillBlocked ? pillLow : laneMid
-  const scrubPillY = laneMid
   const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
   return (
     <>
+      <div className="relative">
       <div
         ref={box}
         onPointerDown={down}
@@ -607,7 +610,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
             )}
           </AnimatePresence>
 
-          {showNow && <path d={`M${nowX.toFixed(1)} ${showScrub ? TOP - 10 : pillY}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
+          {showNow && <path d={`M${nowX.toFixed(1)} ${showScrub ? TOP - 10 : laneMid}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
           {showNow && (
             <motion.circle cx={nowX} cy={ey(now!.hour)} r="7.5" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 400, damping: 18 }} />
           )}
@@ -623,32 +626,22 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
             ))}
         </AnimatePresence>
 
-        {/* L'hora triada, línia inclosa, va per sobre de totes les icones. */}
+        {/* La línia de l'hora triada va per sobre de totes les icones. */}
         {showScrub && (
           <svg viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0 z-20 size-full" aria-hidden="true">
-            <path d={`M${scrubX.toFixed(1)} ${scrubPillY}V${BOT}`} stroke="var(--color-primary)" strokeWidth="2.5" />
+            <path d={`M${scrubX.toFixed(1)} ${laneMid}V${BOT}`} stroke="var(--color-primary)" strokeWidth="2.5" />
             <circle cx={scrubX} cy={ey(scrub!)} r="8" fill="var(--color-primary)" stroke="var(--color-surface)" strokeWidth="3" />
           </svg>
         )}
-        {showScrub && (
-          <div
-            className="num pointer-events-none absolute z-20 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-micro text-surface"
-            style={{ left: pct(scrubPillX, W), top: pct(scrubPillY, H), translate: '-50% -50%' }}
-          >
-            {hhmm(scrub!)}
-          </div>
-        )}
-        {showNow && !showScrub && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35 }}
-            className="num pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-micro text-surface"
-            style={{ left: pct(pillX, W), top: pct(pillY, H), translate: '-50% -50%' }}
-          >
-            {now!.text}
-          </motion.div>
-        )}
+
+        {/* Torna a la vista de 12 h. Discreta, fosa amb el fons: 20 px a la vista, 48 per tocar. */}
+        <AnimatePresence>
+          {away && (
+            <motion.button key="home" initial={{ opacity: 0 }} animate={{ opacity: 0.7 }} exit={{ opacity: 0 }} onClick={() => setRange(home)} aria-label="Torna a la vista de 12 hores" className="absolute right-1.5 top-1.5 z-10 grid size-6 place-items-center text-muted after:absolute after:-inset-3 after:content-['']">
+              <FitWidth />
+            </motion.button>
+          )}
+        </AnimatePresence>
 
         {slots.map((sl) => {
           const b = sl.items[0]
@@ -681,6 +674,27 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           </span>
         ))}
 
+      </div>
+        {/* Les etiquetes d'hora, centrades a la seva línia: fora del retall de la targeta, passen per sobre de tot, vora inclosa. */}
+        {showScrub && (
+          <div
+            className="num pointer-events-none absolute z-20 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-micro text-surface"
+            style={{ left: pct(scrubX, W), top: pct(laneMid, H), translate: '-50% -50%' }}
+          >
+            {hhmm(scrub!)}
+          </div>
+        )}
+        {showNow && !showScrub && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35 }}
+            className="num pointer-events-none absolute z-20 whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-micro text-surface"
+            style={{ left: pct(nowX, W), top: pct(laneMid, H), translate: '-50% -50%' }}
+          >
+            {now!.text}
+          </motion.div>
+        )}
       </div>
 
       {/* Capes: totes en una línia, mateixa amplada (icona a sobre, nom a sota). */}
