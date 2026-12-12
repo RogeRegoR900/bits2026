@@ -1,4 +1,4 @@
-import { Activity, Apple, Check, CircleHelp, Footprints, LoaderCircle, LocateFixed, MapPin, Search, Snowflake, Sun, UserRound, Watch, type LucideIcon } from 'lucide-react'
+import { Activity, Apple, ArrowDownUp, Check, CircleOff, Droplets, Footprints, LoaderCircle, LocateFixed, MapPin, Search, Snowflake, Sun, UserRound, Watch, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { getPrefs, setPrefs, usePrefs, type Condition, type Prefs, type Sensitivity, type WearableKind } from '../../core/prefs/prefs'
@@ -42,40 +42,33 @@ function Both({ size }: { size: number }) {
   )
 }
 
-export const SENSITIVITY: { key: Exclude<Sensitivity, 'unknown'>; label: string; icon: (size: number) => React.ReactNode }[] = [
+export const SENSITIVITY: { key: Sensitivity; label: string; icon: (size: number) => React.ReactNode }[] = [
   { key: 'heat', label: 'La calor', icon: (s) => <Sun size={s} strokeWidth={2.2} className="text-warn" aria-hidden="true" /> },
   { key: 'cold', label: 'El fred', icon: (s) => <Snowflake size={s} strokeWidth={2.2} className="text-weather" aria-hidden="true" /> },
-  { key: 'both', label: 'Tots dos', icon: (s) => <Both size={s} /> },
+  { key: 'both', label: 'Calor i fred', icon: (s) => <Both size={s} /> },
+  { key: 'swings', label: 'Canvis bruscos', icon: (s) => <ArrowDownUp size={s} strokeWidth={2.2} className="text-change" aria-hidden="true" /> },
+  { key: 'humid', label: 'La humitat', icon: (s) => <Droplets size={s} strokeWidth={2.2} className="text-weather" aria-hidden="true" /> },
+  { key: 'none', label: 'No m’afecta', icon: (s) => <CircleOff size={s} strokeWidth={2.2} className="text-muted" aria-hidden="true" /> },
 ]
 
+/** «No m'afecta» és el valor de qui no respon. */
 export function SensitivityPicker({ value, onChange }: { value: Sensitivity; onChange: (s: Sensitivity) => void }) {
   return (
-    <div>
-      <div role="radiogroup" aria-label="Què et va pitjor?" className="grid grid-cols-3 gap-3">
-        {SENSITIVITY.map((s) => {
-          const on = value === s.key
-          return (
-            <motion.button key={s.key} role="radio" aria-checked={on} whileTap={TAP} onClick={() => onChange(s.key)} className={`${tile} aspect-square ${on ? tileOn : tileOff}`}>
-              {s.icon(40)}
-              <span className="text-caption">{s.label}</span>
-              {on && (
-                <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-surface">
-                  <Check size={16} strokeWidth={3} aria-hidden="true" />
-                </motion.span>
-              )}
-            </motion.button>
-          )
-        })}
-      </div>
-      <button
-        role="radio"
-        aria-checked={value === 'unknown'}
-        onClick={() => onChange('unknown')}
-        className={`mx-auto mt-2 flex min-h-12 items-center gap-2 rounded-full px-4 text-caption font-bold ${value === 'unknown' ? 'bg-primary-soft text-ink' : 'text-muted'}`}
-      >
-        <CircleHelp size={22} strokeWidth={2.2} aria-hidden="true" />
-        No ho sé
-      </button>
+    <div role="radiogroup" aria-label="Què del clima t’afecta?" className="grid grid-cols-3 gap-3">
+      {SENSITIVITY.map((s) => {
+        const on = value === s.key
+        return (
+          <motion.button key={s.key} role="radio" aria-checked={on} whileTap={TAP} onClick={() => onChange(s.key)} className={`${tile} min-h-28 px-1 py-3 ${on ? tileOn : tileOff}`}>
+            {s.icon(36)}
+            <span className="text-center text-caption leading-tight">{s.label}</span>
+            {on && (
+              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-surface">
+                <Check size={16} strokeWidth={3} aria-hidden="true" />
+              </motion.span>
+            )}
+          </motion.button>
+        )
+      })}
     </div>
   )
 }
@@ -275,7 +268,7 @@ export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
   return (
     <div className="space-y-3">
       {PROFILES.map((p, i) => {
-        const sens = SENSITIVITY.find((s) => s.key === p.sensitivity)
+        const sens = p.sensitivity === 'none' ? undefined : SENSITIVITY.find((s) => s.key === p.sensitivity)
         const loading = busy === p.id
         return (
           <motion.button

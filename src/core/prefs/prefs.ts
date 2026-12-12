@@ -13,7 +13,8 @@ export type FontKind = 'atkinson' | 'lexend' | 'dyslexic' | 'system'
 const FONT_SCALE: Record<FontKind, number> = { system: 1, atkinson: 1, lexend: 1, dyslexic: 0.9 }
 
 export type Condition = 'EM' | 'ELA'
-export type Sensitivity = 'heat' | 'cold' | 'both' | 'unknown'
+/** Què del clima et va pitjor. 'none' (no m'afecta) és el valor si no es respon: pesos poblacionals. */
+export type Sensitivity = 'heat' | 'cold' | 'both' | 'swings' | 'humid' | 'none'
 export type WearableKind = 'apple' | 'health-connect' | 'garmin' | 'fitbit'
 
 export interface NotifyPrefs {
@@ -37,7 +38,7 @@ export interface Prefs {
   textSize: TextSize
   font: FontKind
   contrast: 'normal' | 'high'
-  theme: 'system' | 'light' | 'dark'
+  theme: 'light' | 'dark'
   /** true quan la persona ha triat l'aspecte al selector (si no, mana el valor per defecte). */
   themeSet: boolean
   reduceMotion: boolean
@@ -79,7 +80,7 @@ export const DEFAULT_PREFS: Prefs = {
   voiceInput: false,
   name: '',
   condition: 'EM',
-  sensitivity: 'unknown',
+  sensitivity: 'none',
   location: { lat: 41.39, lon: 2.17, name: 'Barcelona' },
   wearable: null,
   consents: { weather: true, wearable: false, friends: false, doctor: false, research: false },
@@ -100,8 +101,10 @@ function load(): Prefs {
     // Migració: abans la mida era un número (1, 1.15...).
     if (typeof saved.textScale === 'number') saved.textSize = saved.textScale > 1.05 ? 'L' : 'M'
     delete saved.textScale
-    // Abans el valor per defecte era 'system' i es desava sense haver-lo triat.
-    if (!saved.themeSet) delete saved.theme
+    // Ja no hi ha aspecte 'system': per defecte, clar.
+    if (!saved.themeSet || saved.theme === 'system') delete saved.theme
+    // Abans «No ho sé» era 'unknown'.
+    if (saved.sensitivity === 'unknown') saved.sensitivity = 'none'
     return { ...DEFAULT_PREFS, ...saved, notify: { ...DEFAULT_PREFS.notify, ...saved.notify }, consents: { ...DEFAULT_PREFS.consents, ...saved.consents } }
   } catch {
     return DEFAULT_PREFS
@@ -113,7 +116,6 @@ export function applyPrefs(p: Prefs = state) {
   r.style.fontSize = `${TEXT_SCALE[p.textSize] * (FONT_SCALE[p.font] ?? 1) * 100}%`
   r.dataset.font = p.font
   r.dataset.contrast = p.contrast
-  // Segueix el sistema (prefers-color-scheme) si la preferència és 'system'. Vegeu index.css.
   r.dataset.theme = p.theme
   r.dataset.motion = p.reduceMotion ? 'reduce' : 'full'
   r.dataset.targets = p.largeTargets ? 'large' : 'normal'

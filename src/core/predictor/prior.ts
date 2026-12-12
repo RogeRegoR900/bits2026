@@ -3,9 +3,10 @@ import populationWeights from './population-weights.json'
 import type { OpenWeights } from './types'
 
 /**
- * Pesos inicials segons la pregunta de la benvinguda «La calor o el fred t'afecten?».
+ * Pesos inicials segons la pregunta «Què del clima t'afecta?».
  * Proporcions de PMID 35963205: només calor 58 %, calor i fred 29 %, només fred 13 %.
- * «No ho sé» deixa els pesos de la població, que ja barregen els tres grups.
+ * Canvis bruscos i humitat reforcen aquests factors. «No m'afecta» (o no respondre) deixa
+ * els pesos de la població, que ja barregen els grups; el model aprèn la resta.
  */
 export function priorFor(s: Sensitivity): OpenWeights {
   const w = structuredClone(populationWeights) as OpenWeights
@@ -22,6 +23,13 @@ export function priorFor(s: Sensitivity): OpenWeights {
     k.tempMax *= 1.2
     k.coldMin = 0.45
     k.firstCold = 0.4
+  } else if (s === 'swings') {
+    k.tempDelta24h *= 2
+    k.pressureDrop24h *= 1.6
+    k.firstCold *= 1.5
+  } else if (s === 'humid') {
+    k.humidity *= 3
+    k.tempMax *= 1.1
   }
   w.version += `+${s}`
   return w

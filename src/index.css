@@ -148,36 +148,6 @@ h3 {
     --color-curve: #b5cdbe;
     color-scheme: dark;
   }
-  @media (prefers-color-scheme: dark) {
-    :root[data-theme='system']:not([data-force-light]) {
-      --color-bg: #0f1a14;
-      --color-surface: #18261d;
-      --color-ink: #e6f0e8;
-      --color-muted: #a3bcab;
-      --color-primary: #5fb884;
-      --color-primary-soft: #1f3d2b;
-      --color-good: #7bd29c;
-      --color-good-soft: #1f3d2b;
-      --color-warn: #f0c35a;
-      --color-warn-soft: #3d3216;
-      --color-danger: #f19a92;
-      --color-danger-soft: #4a201c;
-      --color-good-card: #1b3324;
-      --color-warn-card: #33291a;
-      --color-danger-card: #3a1f1c;
-      --color-warn-ring: #f0c35a;
-      --color-track: #2a3b30;
-      --color-line: #2e4235;
-      --color-night: #1c2538;
-      --color-night-edge: #3a4870;
-      --color-weather: #8fb4ec;
-      --color-change: #f0a34a;
-      --color-change-ink: #f6c27d;
-      --color-tick: #3a4d40;
-      --color-curve: #b5cdbe;
-      color-scheme: dark;
-    }
-  }
   :root[data-contrast='high'] {
     --color-muted: var(--color-ink);
     --color-line: var(--color-ink);
@@ -198,11 +168,6 @@ h3 {
    Fora de @layer perquè guanyi la utilitat `text-white`. */
 :root[data-theme='dark']:not([data-force-light]) :is(.bg-primary, .bg-danger).text-white {
   color: var(--color-bg);
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme='system']:not([data-force-light]) :is(.bg-primary, .bg-danger).text-white {
-    color: var(--color-bg);
-  }
 }
 
 /* Contrast alt: el que està triat porta un contorn gruixut. Com que el text secundari passa a ser
