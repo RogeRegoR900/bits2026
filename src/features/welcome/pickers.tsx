@@ -1,4 +1,4 @@
-import { Activity, Apple, Check, CircleHelp, Footprints, LoaderCircle, LocateFixed, MapPin, Search, Snowflake, Sun, Watch, type LucideIcon } from 'lucide-react'
+import { Activity, Apple, Check, CircleHelp, Footprints, LoaderCircle, LocateFixed, MapPin, Search, Snowflake, Sun, UserRound, Watch, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { getPrefs, setPrefs, usePrefs, type Condition, type Prefs, type Sensitivity, type WearableKind } from '../../core/prefs/prefs'
@@ -13,6 +13,24 @@ import { TAP } from '../../ui/motion'
 const tile = 'relative flex flex-col items-center justify-center gap-2 rounded-card border-2 font-bold transition-colors'
 const tileOn = 'border-primary bg-primary-soft text-ink'
 const tileOff = 'border-transparent bg-surface text-ink shadow-soft'
+
+/** El teu nom (opcional): el veu qui rep un enllaç teu. */
+export function NameField({ value, flat = false }: { value: string; flat?: boolean }) {
+  return (
+    <label className={`flex min-h-14 items-center gap-3 rounded-card px-4 focus-within:ring-2 focus-within:ring-primary ${flat ? 'bg-bg' : 'bg-surface shadow-soft'}`}>
+      <UserRound size={22} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
+      <input
+        value={value}
+        maxLength={24}
+        autoComplete="given-name"
+        onChange={(e) => setPrefs({ name: e.target.value })}
+        placeholder="El teu nom (opcional)"
+        aria-label="El teu nom (opcional)"
+        className="min-w-0 flex-1 bg-transparent text-body font-semibold text-ink outline-none placeholder:text-muted"
+      />
+    </label>
+  )
+}
 
 /** Calor i fred junts: les dues icones encavalcades. */
 function Both({ size }: { size: number }) {

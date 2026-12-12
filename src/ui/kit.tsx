@@ -136,7 +136,7 @@ export function Dropdown<T extends string>({ icon, title, value, options, onChan
 }
 
 /** Control segmentat: columnes iguals, cadascuna amb icona i nom. Una sola manera de triar entre poques opcions. */
-export function Segmented<T extends string>({ value, options, onChange, label, cols }: { value: T; options: { key: T; label: string; icon?: ReactNode; font?: string }[]; onChange: (v: T) => void; label: string; cols?: number }) {
+export function Segmented<T extends string>({ value, options, onChange, label, cols, compact }: { value: T; options: { key: T; label: string; icon?: ReactNode; font?: string }[]; onChange: (v: T) => void; label: string; cols?: number; /** Una sola línia de 48 px, amb la icona al costat del nom. */ compact?: boolean }) {
   return (
     <div role="radiogroup" aria-label={label} className="grid gap-1 rounded-card bg-track p-1" style={{ gridTemplateColumns: `repeat(${cols ?? options.length}, minmax(0, 1fr))` }}>
       {options.map((o) => {
@@ -148,7 +148,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.key)}
-            className={`relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-seg px-1 text-caption font-bold ${on ? 'text-ink' : 'text-muted'}`}
+            className={`relative flex items-center justify-center rounded-seg px-1 text-caption font-bold ${compact ? 'min-h-12 gap-1.5' : 'min-h-16 flex-col gap-1'} ${on ? 'text-ink' : 'text-muted'}`}
           >
             {on && <motion.span layoutId={`seg-${label}`} className="absolute inset-0 rounded-seg bg-surface shadow-soft" transition={GLIDE} />}
             {o.icon && <span className="relative grid h-7 place-items-center">{o.icon}</span>}

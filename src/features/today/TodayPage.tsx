@@ -39,12 +39,14 @@ const TABS: { key: View; label: string }[] = [
   { key: 'setmana', label: 'Setmana' },
 ]
 
-function useNow() {
+/** L'hora, cada minut i també quan s'anota alguna cosa (`logged`): si no, el registre nou quedaria «al futur». */
+function useNow(logged: number) {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60_000)
     return () => clearInterval(t)
-  }, [])
+  }, [logged])
+  useEffect(() => setNow(new Date()), [logged])
   return now
 }
 
@@ -377,10 +379,10 @@ function DayView({ date, prediction, weights, pattern, isToday, showDate, onScor
   const [layers, toggle] = useLayers()
   const [info, setInfo] = useState<Parameters<typeof InfoSheet>[0]['info']>(null)
   const [picked, setPicked] = useState<{ f: ShownFactor; points?: number } | null>(null)
-  const now = useNow()
+  const { checks, episodes, eps } = usePast(date)
+  const now = useNow(checks.length + eps.length)
   const h = now.getHours() + now.getMinutes() / 60
   const nowHour = isToday && h >= 6 ? h : undefined
-  const { checks, episodes, eps } = usePast(date)
   // Avui, la previsió es corregeix amb el que ja ha passat (episodis, «Com estic» i el teu patró).
   const live = useMemo(() => (isToday ? nowcast(forecast, date, eps, checks, pattern, nowHour) : null), [isToday, forecast, date, eps, checks, pattern, nowHour])
   const curve = live?.curve ?? forecast
@@ -455,7 +457,7 @@ function WeekView({ week, pattern, onOpen, onScore }: { week: { date: string; pr
   const checkins = useLiveQuery(() => db.checkins.where('date').between(monday, sunday, true, true).toArray(), [monday, sunday]) ?? []
   const allEps = useLiveQuery(() => db.episodes.toArray(), []) ?? []
   const { checks, eps: todayEps } = usePast(today)
-  const clockNow = useNow()
+  const clockNow = useNow(checks.length + todayEps.length)
   const nowHour = clockNow.getHours() + clockNow.getMinutes() / 60
   const rows = days.map((date) => {
     const pred = week.find((w) => w.date === date)?.prediction

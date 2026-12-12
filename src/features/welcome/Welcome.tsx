@@ -6,7 +6,7 @@ import { getPrefs, setPrefs, usePrefs } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { useInstallAction } from '../install/InstallGuide'
 import { Switch } from '../../ui/Switch'
-import { CityPicker, ConditionPicker, DemoPicker, SensitivityPicker, WatchPicker } from './pickers'
+import { CityPicker, ConditionPicker, DemoPicker, NameField, SensitivityPicker, WatchPicker } from './pickers'
 
 /** Rutes que obren persones que no són l'usuari (l'amic amb l'enllaç, el panell públic). */
 const isGuestRoute = () => (location.pathname.startsWith('/compartit') && location.hash.length > 1) || location.pathname.startsWith('/panell')
@@ -98,7 +98,8 @@ function Welcome({ onDone }: { onDone: () => void }) {
             ) : step === 1 ? (
               <>
                 <div className="flex flex-1 flex-col justify-center pb-10">
-                  <h1 className="text-center text-headline leading-tight">Què et va pitjor?</h1>
+                  <NameField value={prefs.name} />
+                  <h1 className="mt-8 text-center text-headline leading-tight">Què et va pitjor?</h1>
                   <div className="mt-6">
                     <SensitivityPicker value={prefs.sensitivity} onChange={(s) => setPrefs({ sensitivity: s })} />
                   </div>

@@ -37,12 +37,14 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
 - **Diari, en tocar un dia**: la **línia del dia amb registres i despeses** al seu moment (D2 + costos), i al peu el que ha costat el dia i quant espera un ajut. Referència: pantalla 6 de [prototip/vistes.html](prototip/vistes.html).
 - **Capes del gràfic**: **qualsevol element del gràfic s'ha de poder activar i desactivar**: previsió (línia i marge), els teus registres (punts del rellotge), temperatura, dia/nit, millor moment i icones de factors. Totes en un sol full de capes (botó a la cantonada del gràfic), amb icona per a cada una. Per defecte actives: previsió, registres, icones i millor moment; temperatura desactivada.
 - **Compartir** (full del botó de dalt a la dreta), tot amb valors per defecte perquè n'hi hagi prou amb un toc:
-  - **Què es veu**: només l'estat (número i corba) *(per defecte)* o també les causes (factors).
-  - **Quins dies**: avui *(per defecte)*, també demà, o la setmana.
-  - **Fins quan**: fins a mitjanit *(per defecte)*, 3 dies, una setmana o fins que ho aturis. L'enllaç caduca sol.
-  - **Aturar a l'instant**: els enllaços actius es veuen al mateix full, cadascun amb un botó per tallar-lo.
-  - Afegits per fer-ho intuïtiu: una **vista prèvia petita** del que veurà l'altra persona, que canvia en directe amb les opcions, i un **nom opcional** per a cada enllaç («Mare», «Feina») per saber quin aturar.
-  - L'**informe del metge** s'obre **des del mateix full de Compartir**, com a opció separada (és més tècnic: pesos, estàndard contra pacient, mesos passats i vinents).
+  - **Vista prèvia a dalt**, compacta i amb tot el que es tria: el **títol és el nom de l'enllaç** («Mare», «Feina»; opcional, s'escriu a sota, al costat de les causes), full de calendari amb dia i mes, número, corba amb les causes a sobre i, a baix, dues caselles: **Què veu** i **Fins**.
+  - **El dia a dia**: qui l'obre veu el dia que és en aquell moment (avui, avui i demà, o la setmana). Durada amb − i +, d'1 hora a 12 mesos o sense fi (per defecte 24 h).
+  - **Un dia concret**: sempre el mateix dia; **caduca quan s'acaba el dia**, no es pregunta fins quan.
+  - **Mostra les causes**: interruptor, desactivat per defecte.
+  - **Nou · Actius** a dalt del full: els actius s'editen o es treuen. Canviar el nom no demana res més; canviar la vista genera un enllaç que cal tornar a enviar.
+  - **Nom i gènere**: el nom de qui comparteix (opcional) es posa a la Benvinguda o a Ajustos → Perfil. No sabem el gènere de ningú: el nom va sol, sense frase ni article («Marta», no «Com està la Marta»), i els textos eviten adjectius i pronoms amb gènere.
+  - **Límit**: sense servidor, l'enllaç porta 14 dies de previsió, no s'actualitza i no es pot revocar a qui ja el té. El full ho diu.
+  - L'**informe del metge ja no s'obre des d'aquí**; està pendent decidir-ne el lloc (la pàgina és `/informe`).
 
 ### Decisions delegades a Claude (12 de desembre)
 L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure-la feta, es canvia.
@@ -70,9 +72,9 @@ L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure
 ### Ajustos, benvinguda i avisos (fet el 12 de desembre)
 - **Benvinguda** (`src/features/welcome/`), 3 pantalles animades i saltables. Surt només la primera vegada (`prefs.onboarded`); qui ja té registres no la veu, i tampoc l'amic que obre un enllaç compartit.
   1. Icona, «Clariana», tres targetes (Com estaràs · Què t'afecta · Què et costa) i la promesa «Al teu mòbil, xifrat». Botons **Comença** i **Prova un perfil demo** (Marta, Jordi, Núria com a targetes grans; en tocar-ne una es genera un any de dades i s'entra a l'app).
-  2. **«Què et va pitjor?»**: calor · fred · tots dos (+ «No ho sé»), que ajusta els pesos inicials del model (`prior.ts`), i EM o ELA.
+  2. **El teu nom** (opcional) i **«Què et va pitjor?»**: calor · fred · tots dos (+ «No ho sé»), que ajusta els pesos inicials del model (`prior.ts`), i EM o ELA.
   3. **On vius?**: cerca de ciutat (geocodificació d'Open-Meteo) o ubicació del mòbil arrodonida a 2 decimals; **rellotge** (Apple Health, Health Connect, Garmin, Fitbit; simulat); permís de meteo activat per defecte. Recerca i amics es decideixen a Ajustos.
-- **Ajustos**: 4 pestanyes amb icona i nom (control segmentat), en aquest ordre: **Perfil** (EM/ELA, què et va pitjor, quins avisos vols i hores de silenci) · **Dades** (PIN, permisos amb historial, exportar per a recerca, esborrar-ho tot) · **Accés** (mida del text, lletra, contrast alt, botons grans, menys animacions, veu) · **App** (instal·lar, actualitzar, QR, tornar a la benvinguda, ciutat i rellotge, permís de notificacions i prova, perfils demo). L'URL recorda la pestanya (`/ajustos?tab=dades`).
+- **Ajustos**: 4 pestanyes amb icona i nom (control segmentat), en aquest ordre: **Perfil** (el teu nom, EM/ELA, què et va pitjor, quins avisos vols i hores de silenci) · **Dades** (PIN, permisos amb historial, exportar per a recerca, esborrar-ho tot) · **Accés** (mida del text, lletra, contrast alt, botons grans, menys animacions, veu) · **App** (instal·lar, actualitzar, QR, tornar a la benvinguda, ciutat i rellotge, permís de notificacions i prova, perfils demo). L'URL recorda la pestanya (`/ajustos?tab=dades`).
 - **Veu** (desactivada per defecte, `src/core/speech/`): llegir la pantalla amb la veu del dispositiu i respondre el «Com estàs?» parlant. Només surt si el navegador ho permet. Si no pot entendre la veu dins del dispositiu, l'àudio passa pel servei de veu del navegador, i Ajustos ho avisa.
 - Interruptors de debò (no caselles), i les mateixes peces per triar a la Benvinguda i a Ajustos (`welcome/pickers.tsx`).
 - **Botons grans**: fa créixer un 16 % totes les mides de Tailwind (`--spacing`).
