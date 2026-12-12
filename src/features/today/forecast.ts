@@ -1,5 +1,5 @@
 import type { WeatherHour } from '../../core/db'
-import { factorByKey, type FactorKey } from '../../core/catalog'
+import { factorByKey, WEATHER_FACTORS, type FactorKey } from '../../core/catalog'
 import type { HourEnergy } from '../../core/predictor'
 import type { Factor as ModelFactor, FeatureKey, Prediction } from '../../core/predictor/types'
 
@@ -116,6 +116,18 @@ export function topFactors(p: Prediction, hours: WeatherHour[], best: string) {
     .sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact))
     .slice(0, 3)
     .map((f) => explainFactor(f, hours, best))
+}
+
+/**
+ * Factors del gràfic: els 3 personals que més pesen (l'estat del dia) i tots els del clima que pesen de debò
+ * (p. ex. «Molta humitat»), que van en blau al costat de la línia de temperatura. Del que més pesa al que menys.
+ */
+export function chartFactors(p: Prediction, hours: WeatherHour[], best: string) {
+  const sorted = [...p.factors].sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact))
+  const isWeather = (f: (typeof sorted)[number]) => WEATHER_FACTORS.has(explainFactor(f, hours, best).key)
+  const personal = sorted.filter((f) => !isWeather(f)).slice(0, 3)
+  const weather = sorted.filter((f) => isWeather(f) && Math.abs(f.impact) >= 0.1).slice(0, 4)
+  return sorted.filter((f) => personal.includes(f) || weather.includes(f)).map((f) => explainFactor(f, hours, best))
 }
 
 const hh = (h: number) => `${h % 24}`

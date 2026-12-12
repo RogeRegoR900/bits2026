@@ -29,7 +29,7 @@ import type { Episode } from '../../core/db'
 import { ShareButton } from '../share/ShareSheet'
 import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
-import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, dayOf, explainFactor, longDate, topFactors, type ShownFactor } from './forecast'
+import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, chartFactors, dayOf, explainFactor, longDate, type ShownFactor } from './forecast'
 import { useLayers } from './layers'
 import { GLIDE, TAP } from '../../ui/motion'
 import { HeaderTabs } from '../../ui/HeaderTabs'
@@ -310,7 +310,7 @@ function useDay(date: string, prediction: Prediction) {
   const hours = useLiveQuery(() => db.weather.where('hour').startsWith(date).toArray(), [date]) ?? NO_HOURS
   const curve = useMemo(() => energyCurve(prediction.risk, hours, 6, 24), [prediction.risk, hours])
   const win = bestWindow(curve)
-  return { hours, curve, win, factors: topFactors(prediction, hours, win.label) }
+  return { hours, curve, win, factors: chartFactors(prediction, hours, win.label) }
 }
 
 /** Fins ara: un punt cada mitja hora del rellotge (simulat a la demo) i els «Com estic» de la persona. */
