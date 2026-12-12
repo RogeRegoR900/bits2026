@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  Accessibility,
+  Eye,
   Bell,
   BellRing,
   CircleCheck,
@@ -28,6 +28,7 @@ import {
   Snail,
   Stethoscope,
   Sunrise,
+  Thermometer,
   Trash2,
   Mic,
   Volume2,
@@ -73,7 +74,7 @@ type Tab = 'accessibilitat' | 'perfil' | 'dades' | 'app'
 const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
   { key: 'perfil', label: 'Perfil', icon: UserRound },
   { key: 'dades', label: 'Dades', icon: ShieldCheck },
-  { key: 'accessibilitat', label: 'Accés', icon: Accessibility },
+  { key: 'accessibilitat', label: 'Accés', icon: Eye },
   { key: 'app', label: 'App', icon: Smartphone },
 ]
 
@@ -96,7 +97,6 @@ function AccessibilityTab({ prefs }: { prefs: Prefs }) {
   return (
     <>
       <Group title="Text">
-        <Dropdown icon={Type} title="Lletra" value={prefs.font} onChange={(f) => setPrefs({ font: f })} options={FONTS.map((f) => ({ key: f.key, label: f.label, style: { fontFamily: f.family } }))} />
         <div className="py-4">
           <Segmented
             label="Mida del text"
@@ -105,6 +105,7 @@ function AccessibilityTab({ prefs }: { prefs: Prefs }) {
             options={SIZES.map((s) => ({ key: s.key, label: s.label, icon: <span className="block font-bold leading-none" style={{ fontSize: s.px }} aria-hidden="true">Aa</span> }))}
           />
         </div>
+        <Dropdown icon={Type} title="Lletra" value={prefs.font} onChange={(f) => setPrefs({ font: f })} options={FONTS.map((f) => ({ key: f.key, label: f.label, style: { fontFamily: f.family } }))} />
       </Group>
       <Group title="Veure i tocar">
         <Row icon={Contrast} title="Contrast alt" sub="Text i vores més marcats" trailing={<Switch label="Contrast alt" on={prefs.contrast === 'high'} onChange={(v) => setPrefs({ contrast: v ? 'high' : 'normal' })} />} />
@@ -141,24 +142,8 @@ function VoiceGroup({ prefs }: { prefs: Prefs }) {
 /* ---------- Perfil ---------- */
 
 function ProfileTab({ prefs }: { prefs: Prefs }) {
-  const [city, setCity] = useState(false)
-  const [watch, setWatch] = useState(false)
-  const watchName = WATCHES.find((w) => w.key === prefs.wearable)?.label
   return (
     <>
-      <Group title="Què et va pitjor?">
-        <div className="py-4">
-          <Segmented
-            label="Què et va pitjor?"
-            value={prefs.sensitivity}
-            onChange={(s) => setPrefs({ sensitivity: s })}
-            options={[
-              ...SENSITIVITY.map((s) => ({ key: s.key, label: s.label, icon: s.icon(22) })),
-              { key: 'unknown' as const, label: 'No ho sé', icon: <CircleHelp size={22} strokeWidth={2.2} aria-hidden="true" /> },
-            ]}
-          />
-        </div>
-      </Group>
       <Group title="Malaltia">
         <div className="py-4">
           <Segmented
@@ -171,12 +156,33 @@ function ProfileTab({ prefs }: { prefs: Prefs }) {
             ]}
           />
         </div>
+        <Dropdown
+          icon={Thermometer}
+          title="Què et va pitjor?"
+          value={prefs.sensitivity}
+          onChange={(s) => setPrefs({ sensitivity: s })}
+          options={[
+            ...SENSITIVITY.map((s) => ({ key: s.key, label: s.label, icon: s.icon(22) })),
+            { key: 'unknown' as const, label: 'No ho sé', icon: <CircleHelp size={22} strokeWidth={2.2} className="text-muted" aria-hidden="true" /> },
+          ]}
+        />
       </Group>
-      <Group title="Context">
+      <NotifyGroup prefs={prefs} />
+    </>
+  )
+}
+
+/** On vius i el rellotge: connexions de l'aparell, a App. */
+function ContextGroup({ prefs }: { prefs: Prefs }) {
+  const [city, setCity] = useState(false)
+  const [watch, setWatch] = useState(false)
+  const watchName = WATCHES.find((w) => w.key === prefs.wearable)?.label
+  return (
+    <>
+      <Group title="Connexions">
         <Row icon={MapPin} title={prefs.location.name} sub="La meteo és d'aquí" onClick={() => setCity(true)} />
         <Row icon={Watch} title={watchName ?? 'Sense rellotge'} sub={watchName ? 'Pols, son i passos (simulats)' : 'Connecta’n un'} onClick={() => setWatch(true)} />
       </Group>
-      <NotifyGroup prefs={prefs} />
 
       <Sheet open={city} title="On vius" onClose={() => setCity(false)}>
         <CityPicker
@@ -412,7 +418,7 @@ function DataTab({ prefs }: { prefs: Prefs }) {
 
 /* ---------- App ---------- */
 
-function AppTab() {
+function AppTab({ prefs }: { prefs: Prefs }) {
   const install = useInstallAction()
   const navigate = useNavigate()
   const [qr, setQr] = useState(false)
@@ -438,6 +444,7 @@ function AppTab() {
         />
       </Group>
 
+      <ContextGroup prefs={prefs} />
       <NotifyPermissionGroup />
 
       <Group title="Perfils de prova" footer="Persones inventades, amb un any de dades i la meteo real de la seva ciutat.">
@@ -492,7 +499,7 @@ export function SettingsPage() {
           {tab === 'accessibilitat' && <AccessibilityTab prefs={prefs} />}
           {tab === 'perfil' && <ProfileTab prefs={prefs} />}
           {tab === 'dades' && <DataTab prefs={prefs} />}
-          {tab === 'app' && <AppTab />}
+          {tab === 'app' && <AppTab prefs={prefs} />}
         </motion.div>
       </AnimatePresence>
     </div>
