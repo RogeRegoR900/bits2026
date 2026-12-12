@@ -266,7 +266,7 @@ export function CostsPage() {
             })}
           </ul>
           <p className="mt-3 text-caption text-muted">
-            Ara mateix, <span className="num text-ink">{eur(data.monthlyNow)}</span> al mes.
+            Ara mateix, de mitjana, <span className="num text-ink">{eur(data.monthlyNow)}</span> al mes.
           </p>
           </div>
         </section>

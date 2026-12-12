@@ -193,7 +193,7 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
   for (const r of profile.recurring) expenses.push({ date: addDays(today, -r.startDaysAgo), amount: r.amount, category: r.category, every: r.every, note: r.note })
   for (const o of profile.once) expenses.push({ date: addDays(today, -o.daysAgo), amount: o.amount, category: o.category, note: o.note })
   for (const day of badDays) {
-    if (rnd() < 0.6) expenses.push({ date: day, amount: profile.careHoursBadDay * careRate, hours: profile.careHoursBadDay, category: 'cures', note: 'Cura familiar' })
+    if (rnd() < 0.6) expenses.push({ date: day, amount: profile.careHoursBadDay * careRate, category: 'cures', note: 'Cura familiar' })
     if (rnd() < 0.15 && profile.condition === 'EM') expenses.push({ date: day, amount: 4 * 16, hours: 4, category: 'feina', note: 'Hores de feina perdudes' })
   }
   const aids: Aid[] = profile.aids.map(({ appliedDaysAgo, resolvedDaysAgo, payInDays, ...a }) => ({

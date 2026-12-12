@@ -74,10 +74,10 @@ export type CostCategory = 'medicacio' | 'terapia' | 'transport' | 'casa' | 'mat
 export interface Expense {
   id?: number
   date: string
-  /** Import en euros. Per a 'cures' i 'feina' es calcula a partir de les hores. */
+  /** Import en euros. Per a 'feina' es calcula a partir de les hores. */
   amount: number
   category: CostCategory
-  /** Hores (cura informal o feina perduda). */
+  /** Hores (feina perduda; també cura familiar en registres antics). */
   hours?: number
   /** Feina perduda: s'ha perdut tota la jornada (`hours` en guarda la durada). */
   fullDay?: boolean

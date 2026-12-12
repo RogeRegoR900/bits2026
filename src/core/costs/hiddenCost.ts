@@ -42,7 +42,7 @@ export interface HiddenCostSummary {
   waits: AidWait[]
   occurrences: Occurrence[]
   nextPayment?: { aid: Aid; date: string; amount: number }
-  /** Despesa mitjana mensual dels últims 3 mesos. */
+  /** Despesa mitjana mensual dels últims 3 mesos (o del temps que fa que s'apunta, mínim un mes). */
   monthlyNow: number
 }
 
@@ -137,6 +137,10 @@ export function hiddenCost(expenses: Expense[], aids: Aid[], today = todayIso(),
   const since = localDay(new Date(Date.parse(today + 'T12:00') - 91 * 86_400_000))
   const last3 = occ.filter((o) => o.date > since).reduce((s, o) => s + o.amount, 0)
 
+  // Amb menys de 3 mesos apuntats es divideix pel temps real; per sota d'un mes compta com un mes.
+  const tracked = occ.length ? Math.min(91, daysBetween(occ[0].date, today) + 1) : 0
+  const months3 = Math.max(1, (tracked * 3) / 91)
+
   return {
     total,
     recovered,
@@ -147,6 +151,6 @@ export function hiddenCost(expenses: Expense[], aids: Aid[], today = todayIso(),
     waits,
     occurrences: occ,
     nextPayment: upcoming ? { aid: upcoming, date: upcoming.payAt!, amount: upcoming.amount } : undefined,
-    monthlyNow: last3 / 3,
+    monthlyNow: last3 / months3,
   }
 }

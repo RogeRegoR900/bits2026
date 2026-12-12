@@ -123,7 +123,6 @@ function PayForm({ pay, onDone }: { pay?: WorkPay; onDone: () => void }) {
 }
 
 export function ExpenseForm({ onDone }: { onDone: () => void }) {
-  const { careRate } = usePrefs()
   const [cat, setCat] = useState<CostCategory | null>(null)
   const [value, setValue] = useState('')
   const [every, setEvery] = useState<'no' | 'week' | 'month'>('no')
@@ -136,8 +135,7 @@ export function ExpenseForm({ onDone }: { onDone: () => void }) {
   const work = workValue(pay)
   const wholeDay = cat === 'feina' && fullDay
   const n = wholeDay ? work.dayHours : parseAmount(value)
-  const rate = cat === 'feina' ? work.hour : careRate
-  const amount = wholeDay ? work.day : hours ? n * rate : n
+  const amount = wholeDay ? work.day : hours ? n * work.hour : n
   if (editPay) return <PayForm pay={pay} onDone={() => setEditPay(false)} />
   return (
     <div>

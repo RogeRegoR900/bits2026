@@ -40,7 +40,7 @@ Es va omplint a mesura que s'acaba cada bloc.
 - Lletra única Atkinson, mida de text S/M/L, tokens de mode fosc i alt contrast (`src/index.css`, `src/core/prefs/prefs.ts`).
 - **Model**: calor i fred separats, primers freds, hores de llum, pesos inicials segons sensibilitat, i tot darrere de `src/core/predictor/index.ts` (vegeu docs/model.md).
 - **Xifratge**: dades de salut i econòmiques xifrades a IndexedDB (XSalsa20-Poly1305 amb `tweetnacl`, middleware de Dexie a `src/core/crypto/`), PIN opcional (PBKDF2) i porta d'entrada (`src/app/Gate.tsx`). Registre de consentiments (`db.consentLog`).
-- **Cost ocult** (`/costos`): despesa en un pas (9 categories amb icona, teclat numèric, recurrent, cura familiar en hores × 15 €/h), ajuts i beques amb dates i documents, catàleg d'ajuts amb enllaç al tràmit oficial, guardiola animada, línia del temps amb 60/180/261 dies, «Tu i la resta» i aportació anònima.
+- **Cost ocult** (`/costos`): despesa en un pas (9 categories amb icona, teclat numèric, recurrent, cura familiar en euros, feina perduda amb el sou propi), ajuts i beques amb dates i documents, catàleg d'ajuts amb enllaç al tràmit oficial, guardiola animada, línia del temps amb 60/180/261 dies, «Tu i la resta» i aportació anònima.
 - **Panell per a entitats** (`/panell`): comunitat simulada de 500 persones, esperes, cost avançat i CSV.
 - **Perfils demo** amb meteo real d'Open-Meteo (Marta, Jordi, Núria).
 - **Pronòstic** segons les decisions validades: número de benestar, corba neutra, punts del rellotge, previsió amb marge, full de capes, detall de factor, «Què m'afecta ara», setmana de dilluns a diumenge amb dies passats ratllats.

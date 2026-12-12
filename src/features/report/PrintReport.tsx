@@ -472,7 +472,7 @@ export function PrintReport({ r, name, condition }: { r: ReportData; name: strin
                   ))}
                 </tbody>
               </table>
-              <p className="note">La cura familiar i la feina perduda es valoren a partir de les hores.</p>
+              <p className="note">La feina perduda es valora a partir de les hores o les jornades no treballades.</p>
             </div>
           )}
           {c.waits.length > 0 && (

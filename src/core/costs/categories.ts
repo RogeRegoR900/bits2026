@@ -5,7 +5,7 @@ export interface CategoryInfo {
   key: CostCategory
   label: string
   icon: LucideIcon
-  /** Es registra en hores i es converteix a euros (cura informal, feina perduda). */
+  /** Es registra en hores i es converteix a euros (feina perduda). */
   hours?: boolean
   /** Color de la categoria als gràfics (sempre amb icona al costat). */
   color: string
@@ -16,7 +16,7 @@ export const CATEGORIES: CategoryInfo[] = [
   { key: 'medicacio', label: 'Medicació', icon: Pill, color: '#2f7a4f' },
   { key: 'terapia', label: 'Teràpia', icon: HandHeart, color: '#3d6fb6' },
   { key: 'transport', label: 'Transport', icon: CarTaxiFront, color: '#c77d14' },
-  { key: 'cures', label: 'Cura familiar', icon: HeartHandshake, hours: true, color: '#b3261e' },
+  { key: 'cures', label: 'Cura familiar', icon: HeartHandshake, color: '#b3261e' },
   { key: 'cuidador', label: 'Cuidador', icon: Users, color: '#8e4fb3' },
   { key: 'casa', label: 'Casa', icon: House, color: '#5f7d2a' },
   { key: 'material', label: 'Material', icon: PersonWheelchair, color: '#1f8a8a' },
