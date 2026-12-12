@@ -29,6 +29,7 @@ export const FEATURE_FACTOR: Record<FeatureKey, FactorKey> = {
   fatigue3d: 'accumulatedFatigue',
   daysSinceRelapse: 'recentRelapse',
   restingHrDelta: 'heartRate',
+  fever: 'fever',
 }
 export const featureLabel = (k: FeatureKey) => factorByKey[FEATURE_FACTOR[k]].label
 

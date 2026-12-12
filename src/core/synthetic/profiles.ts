@@ -43,7 +43,7 @@ export const PROFILES: DemoProfile[] = [
     city: { name: 'Barcelona', lat: 41.39, lon: 2.17 },
     wearable: 'health-connect',
     truth: { tempMax: 1.1, sleepHours: -0.7, stress: 0.35, coldMin: 0.05 },
-    bias: -1.2,
+    bias: -1.6,
     symptoms: ['fatigue', 'vision', 'tingling', 'cognition'],
     recurring: [
       { amount: 40, category: 'terapia', every: 'week', note: 'Fisioteràpia', startDaysAgo: 330 },
@@ -73,7 +73,7 @@ export const PROFILES: DemoProfile[] = [
     city: { name: 'Vic', lat: 41.93, lon: 2.25 },
     wearable: 'garmin',
     truth: { tempMax: 0.1, coldMin: 0.8, firstCold: 0.7, tempDelta24h: 0.6, activity: 0.3 },
-    bias: -1.3,
+    bias: -1.35,
     symptoms: ['pain', 'gait', 'weakness', 'fatigue'],
     recurring: [
       { amount: 35, category: 'terapia', every: 'week', note: 'Fisioteràpia', startDaysAgo: 360 },
@@ -100,7 +100,7 @@ export const PROFILES: DemoProfile[] = [
     city: { name: 'Girona', lat: 41.98, lon: 2.82 },
     wearable: 'apple',
     truth: { tempMax: 0.5, fatigue3d: 0.9, sleepHours: -0.5, restingHrDelta: 0.4 },
-    bias: -0.7,
+    bias: -1,
     symptoms: ['weakness', 'fatigue', 'gait', 'mood'],
     recurring: [
       { amount: 1450, category: 'cuidador', every: 'month', note: 'Cuidadora de dia', startDaysAgo: 240 },
@@ -130,7 +130,7 @@ export const PROFILES: DemoProfile[] = [
     city: { name: 'Tarragona', lat: 41.12, lon: 1.25 },
     wearable: 'apple',
     truth: { tempMax: 0.8, coldMin: 0.4, tempDelta24h: 0.4, humidity: 0.3, sleepHours: -0.6, stress: 0.5 },
-    bias: -1,
+    bias: -1.5,
     symptoms: ['fatigue', 'weakness', 'gait', 'cognition', 'vision', 'pain', 'tingling', 'mood'],
     recurring: [
       { amount: 40, category: 'terapia', every: 'week', note: 'Fisioteràpia', startDaysAgo: 364 },

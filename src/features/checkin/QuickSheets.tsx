@@ -1,11 +1,11 @@
-import { Check, Trash2, TriangleAlert } from 'lucide-react'
+import { Check, Thermometer, Trash2, TriangleAlert } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
 import { useRef, useState, type ReactNode } from 'react'
 import { SYMPTOMS, symptomByKey, type SymptomKey } from '../../core/catalog'
-import type { Episode } from '../../core/db'
+import { db, type Episode } from '../../core/db'
 import { SheetHero } from '../../ui/SheetHero'
-import { addEpisode, deleteEpisodes, endEpisodes, recentEpisodes, SAME_EPISODE_MINUTES, updateEpisodeGroup } from '../../core/diary/actions'
+import { addEpisode, toggleFever, deleteEpisodes, endEpisodes, recentEpisodes, SAME_EPISODE_MINUTES, updateEpisodeGroup } from '../../core/diary/actions'
 import { hoursSince } from '../../core/diary/day'
 import { localDay } from '../../core/diary/day'
 import { EPISODE_INTENSITY, episodeLabel, STARTED_AGO } from '../../core/diary/options'
@@ -81,6 +81,25 @@ export function QuickSheet({ state, date, onClose, onOpen }: { state: SheetState
 interface FormProps {
   date: string
   onDone: () => void
+}
+
+/**
+ * «Tinc febre»: un toc l'anota per a aquell dia (un altre la treu). No és un símptoma de l'EM: el model
+ * la compta com a regla fixa (puja la temperatura del cos, com la calor) avui i demà.
+ */
+function FeverButton({ date }: { date: string }) {
+  const on = useLiveQuery(async () => (await db.entries.where('date').equals(date).toArray()).some((e) => e.kind === 'fever'), [date]) ?? false
+  return (
+    <motion.button
+      whileTap={TAP}
+      aria-pressed={on}
+      onClick={() => toggleFever(date)}
+      className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-2 font-bold ${on ? 'border-danger bg-danger-soft text-danger' : 'border-line bg-surface text-ink'}`}
+    >
+      <Thermometer size={22} strokeWidth={2.3} aria-hidden="true" />
+      {on ? 'Febre anotada: toca per treure-la' : 'Tinc febre o una infecció'}
+    </motion.button>
+  )
 }
 
 const episodeIconOf = (type: string) => (type === 'brot' ? TriangleAlert : (symptomByKey[type as SymptomKey]?.icon ?? TriangleAlert))
@@ -237,10 +256,13 @@ function EpisodeForm({ relapse, date, onDone, onOpen, group }: FormProps & { rel
         />
       )}
       {!relapse && !editing && (
-        <button onClick={() => onOpen({ kind: 'relapse' })} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-bold text-danger">
-          <TriangleAlert size={22} strokeWidth={2.4} aria-hidden="true" />
-          Crec que és un brot
-        </button>
+        <>
+          <FeverButton date={date} />
+          <button onClick={() => onOpen({ kind: 'relapse' })} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-bold text-danger">
+            <TriangleAlert size={22} strokeWidth={2.4} aria-hidden="true" />
+            Crec que és un brot
+          </button>
+        </>
       )}
     </>
   )

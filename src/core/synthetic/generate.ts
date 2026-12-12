@@ -3,6 +3,7 @@ import { localDay } from '../diary/day'
 import { halfHour } from '../diary/options'
 import { addDays, buildSources, featuresFor } from '../predictor/features'
 import type { FeatureKey } from '../predictor/types'
+import { zOf } from '../predictor/scale'
 import populationWeights from '../predictor/population-weights.json'
 import { PROFILES, type DemoProfile } from './profiles'
 
@@ -185,7 +186,7 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
     }
     const f = featuresFor(day, sources)
     let logit = profile.bias
-    for (const k of Object.keys(truth) as FeatureKey[]) logit += truth[k] * ((f[k] - pw.mean[k]) / pw.std[k])
+    for (const k of Object.keys(truth) as FeatureKey[]) logit += truth[k] * zOf(pw, k, f[k])
     if (inRelapse(day)) logit += 2.5
     const bad = rnd() < 1 / (1 + Math.exp(-logit))
     base.fatigue = Math.round(bad ? clamp(8 + gauss() * 0.8, 7, 10) : clamp(3.5 + gauss() * 1.3, 0, 6))

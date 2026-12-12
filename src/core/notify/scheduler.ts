@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 import { aidInfo } from '../costs/aidCatalog'
 import { daysBetween } from '../costs/hiddenCost'
 import { db, type WeatherHour } from '../db'
+import { feverDays } from '../diary/actions'
+import { ASK_AFTER_HOURS, shouldAsk } from '../diary/ask'
 import { localDay } from '../diary/day'
 import { streak } from '../gamification'
 import { addDays, bandOf, buildSources, createModel, energyCurve, episodePattern, forecastFeatures, labeledHistory, learnHabits, nowcast, wellbeing } from '../predictor'
@@ -24,8 +26,8 @@ async function forecast(today: string) {
   const { location, sensitivity } = getPrefs()
   const key = `${today}|${location.lat},${location.lon}|${sensitivity.join('+')}`
   if (cache && cache.key === key && Date.now() - cache.at < 30 * 60_000) return cache
-  const [checkins, weather, wearable, episodes] = await Promise.all([db.checkins.toArray(), db.weather.toArray(), db.wearable.toArray(), db.episodes.toArray()])
-  const sources = buildSources(checkins, weather, wearable, episodes, location)
+  const [checkins, weather, wearable, episodes, fevers] = await Promise.all([db.checkins.toArray(), db.weather.toArray(), db.wearable.toArray(), db.episodes.toArray(), feverDays()])
+  const sources = buildSources(checkins, weather, wearable, episodes, location, fevers)
   const history = labeledHistory(sources)
   if (!history.length) return null
   const model = createModel(sensitivity)
@@ -105,6 +107,13 @@ async function due(kind: NotifyKind, now: Date, today: string): Promise<NotifyMe
       const n = streak(days, today)
       return n >= 3 ? { title: `${n} dies seguits`, body: 'Anota avui i no perdis la ratxa.', url: '/diari' } : null
     }
+    case 'checkin': {
+      // Amb l'app a la vista ja ho demana el Pronòstic; l'avís és per quan és tancada o en segon pla.
+      if (h < 8 || h >= 22 || document.visibilityState === 'visible') return null
+      if (now.getTime() - Number(localStorage.getItem(CHECKIN_SENT) ?? 0) < ASK_AFTER_HOURS * 3_600_000) return null
+      if (!(await shouldAsk(now))) return null
+      return { title: 'Com estàs?', body: `Fa més de ${ASK_AFTER_HOURS} h que no ho dius. Com més ho anotes, millor t’entén la previsió.`, url: '/' }
+    }
     case 'evening': {
       if (h < 20.5 || h >= 22) return null
       if (sentToday('streak', today) || (await loggedDays()).has(today)) return null
@@ -126,7 +135,9 @@ async function due(kind: NotifyKind, now: Date, today: string): Promise<NotifyMe
   }
 }
 
-const KINDS: NotifyKind[] = ['morning', 'ahead', 'aids', 'streak', 'hardTomorrow', 'evening']
+const KINDS: NotifyKind[] = ['morning', 'ahead', 'aids', 'streak', 'hardTomorrow', 'evening', 'checkin']
+/** «Com estàs?» pot sortir més d'un cop al dia: cada 2 h com a molt. Es recorda l'instant de l'últim. */
+const CHECKIN_SENT = 'clariana:notify-checkin-at'
 
 export async function tick(now = new Date()) {
   if (permission() !== 'granted') return
@@ -135,9 +146,12 @@ export async function tick(now = new Date()) {
   if (inQuiet(now.getHours(), notify.quiet)) return
   const today = localDay(now)
   for (const kind of KINDS) {
-    if (!notify[kind] || sentToday(kind, today)) continue
+    const repeats = kind === 'checkin'
+    if (!notify[kind] || (!repeats && sentToday(kind, today))) continue
     const m = await due(kind, now, today).catch(() => null)
-    if (m && (await show(kind, m))) markSent(kind, today)
+    if (!m || !(await show(kind, m))) continue
+    if (repeats) localStorage.setItem(CHECKIN_SENT, String(now.getTime()))
+    else markSent(kind, today)
   }
 }
 

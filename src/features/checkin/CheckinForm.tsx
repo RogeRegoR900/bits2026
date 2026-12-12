@@ -32,7 +32,7 @@ import { POP, TAP, TAP_ROUND } from '../../ui/motion'
 export const STRESS: { value: number; label: string; icon: LucideIcon }[] = [
   { value: 2, label: 'Calma', icon: Feather },
   { value: 5, label: 'Normal', icon: Meh },
-  { value: 8, label: 'Estrès', icon: Stressed },
+  { value: 8, label: 'Estrès o ànim baix', icon: Stressed },
 ]
 const MINUTES = [0, 15, 30, 60, 90]
 
@@ -138,7 +138,7 @@ export function FatigueGrid({ value, onChange }: { value: number | null; onChang
   )
 }
 
-/** Calma · Normal · Estrès. */
+/** Calma · Normal · Estrès o ànim baix (al model, una sola variable: vegeu population-weights.json). */
 export function StressPicker({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
       <div role="radiogroup" aria-label="Estat" className="grid grid-cols-3 gap-2">
@@ -240,7 +240,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
     const steps: { key: Exclude<Step, 'confirm'>; q: string; parse: (t: string) => number | undefined; set: (n: number) => void }[] = [
       { key: 'sleep', q: `${ask.sleep} Ara posa ${fmtHours(v.sleep)}.`, parse: (t) => { const n = parseNumber(t); return n !== undefined && n <= 14 ? Math.round(n * 2) / 2 : undefined }, set: (n) => setSleep((v.sleep = n)) },
       { key: 'fatigue', q: `${ask.fatigue} De l’1 al 10.`, parse: parseFatigue, set: (n) => { told = true; setFatigue((v.fatigue = n)) } },
-      { key: 'stress', q: `${ask.stress} Calma, normal o estrès?`, parse: parseStress, set: (n) => setStress((v.stress = n)) },
+      { key: 'stress', q: `${ask.stress} Calma, normal, o estrès o ànim baix?`, parse: parseStress, set: (n) => setStress((v.stress = n)) },
       { key: 'minutes', q: ask.minutes, parse: (t) => { const m = parseMinutes(t); return m === undefined ? undefined : nearest(MINUTES, m) }, set: (n) => setMinutes((v.minutes = n)) },
     ]
     try {

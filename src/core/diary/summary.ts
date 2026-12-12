@@ -96,7 +96,7 @@ export interface Comparison {
 const COMPARE = [
   { key: 'fatigue', label: 'Fatiga', threshold: 1, up: 'Més fatiga que els teus últims dies', down: 'Menys fatiga que els teus últims dies', same: 'Fatiga com els últims dies' },
   { key: 'sleepHours', label: 'Son', threshold: 0.75, up: 'Has dormit més que els teus últims dies', down: 'Has dormit menys que els teus últims dies', same: 'Has dormit com els últims dies' },
-  { key: 'stress', label: 'Estrès', threshold: 1, up: 'Més estrès que els teus últims dies', down: 'Menys estrès que els teus últims dies', same: 'Estrès com els últims dies' },
+  { key: 'stress', label: 'Estrès o ànim', threshold: 1, up: 'Més estrès o ànim més baix que els teus últims dies', down: 'Més calma que els teus últims dies', same: 'Estat com els últims dies' },
   { key: 'activity', label: 'Activitat', threshold: 1, up: "Més activitat que els teus últims dies", down: 'Menys activitat que els teus últims dies', same: 'Activitat com els últims dies' },
 ] as const
 

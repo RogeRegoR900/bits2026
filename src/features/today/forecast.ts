@@ -55,11 +55,12 @@ const GOOD_LABEL: Record<FeatureKey, string> = {
   humidity: 'Aire lleuger',
   pressureDrop24h: 'Pressió estable',
   sleepHours: 'Bon descans',
-  stress: 'Calma',
+  stress: 'Calma i bon ànim',
   activity: 'Moviment',
   fatigue3d: 'Energia recuperada',
   daysSinceRelapse: 'Estabilitat',
   restingHrDelta: 'Pols en calma',
+  fever: 'Sense febre',
 }
 const BAD_LABEL: Partial<Record<FeatureKey, string>> = {
   sleepHours: 'Poc son',
@@ -99,13 +100,14 @@ export function explainFactor(f: ModelFactor, hours: WeatherHour[], best: string
     pressureDrop24h: () => shown('pressure', 12, bad ? 'La pressió de l’aire baixarà. A algunes persones les fa sentir més cansades.' : 'La pressió de l’aire serà estable.'),
     sleepHours: () =>
       shown('sleep', 7, bad ? `Has dormit ${fmt(v, 1)} h, menys de les habituals. Quan dormim poc, l’energia baixa abans.` : `Has dormit ${fmt(v, 1)} h. Descansar bé t’ajuda a tenir energia.`, 'Mantén l’hora d’anar a dormir.'),
-    stress: () => shown('stress', 15, bad ? 'L’estrès dels últims dies és alt. Fa que el cos es recuperi més a poc a poc.' : 'L’estrès dels últims dies és baix.'),
+    stress: () => shown('stress', 15, bad ? 'L’estrès o l’ànim baix dels últims dies pesen. Fan que el cos es recuperi més a poc a poc.' : 'Els últims dies han estat tranquils i de bon ànim.'),
     activity: () =>
       shown('activity', 12, bad ? 'Els últims dies t’has mogut menys del que és habitual per a tu. Moure’s una mica cada dia ajuda a mantenir l’energia.' : 'Els últims dies t’has mogut de manera regular. Això ajuda a mantenir l’energia.', 'Reparteix l’activitat en estones curtes.'),
     fatigue3d: () => shown('accumulatedFatigue', 16, bad ? 'Els últims tres dies has tingut força fatiga. El cansament s’acumula.' : 'Els últims dies has tingut poca fatiga.'),
     daysSinceRelapse: () => shown('recentRelapse', 10, bad ? `Fa ${fmt(v)} dies del darrer brot. Els dies després d’un brot poden ser més fluixos.` : 'Fa temps del darrer brot.'),
     restingHrDelta: () =>
       shown('heartRate', 9, bad ? `El pols en repòs està ${fmt(v)} batecs per sobre del teu habitual. El cos va més carregat.` : 'El pols en repòs està com sempre.'),
+    fever: () => shown('fever', 12, 'Has anotat febre o una infecció. Quan puja la temperatura del cos, els símptomes poden empitjorar una estona. Si no baixa, consulta.'),
   }
   return map[f.key]()
 }

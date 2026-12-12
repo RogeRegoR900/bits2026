@@ -1,4 +1,5 @@
 import { recencyWeights } from './logistic'
+import { zOf } from './scale'
 import { FEATURES, type DayFeatures, type LabeledDay, type OpenWeights, type Prediction } from './types'
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x))
@@ -16,7 +17,7 @@ const MAX_TRUST = 0.4
  */
 export function withSimilarDays(p: Prediction, features: DayFeatures, history: LabeledDay[], w: OpenWeights): Prediction {
   if (history.length < K * 2) return p
-  const z = (f: DayFeatures, k: (typeof FEATURES)[number]) => (f[k] - w.mean[k]) / (w.std[k] || 1)
+  const z = (f: DayFeatures, k: (typeof FEATURES)[number]) => zOf(w, k, f[k])
   const rw = recencyWeights(history)
   const near = history
     .map((h, i) => ({

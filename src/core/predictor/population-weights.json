@@ -1,7 +1,7 @@
 {
-  "version": "0.2.0-literatura",
-  "description": "Pesos inicials poblacionals (regressió logística sobre variables estandarditzades). Magnitud segons l'evidència de docs/model.md: calor alta (Uhthoff, 60-80 %), fred i primers freds mitjana (13 % només fred, 29 % calor i fred), hores de llum baixa. Es personalitzen al dispositiu.",
-  "bias": -1.1,
+  "version": "0.3.0-literatura",
+  "description": "Pesos inicials poblacionals (regressió logística sobre variables estandarditzades). La mida de cada pes segueix l'evidència (vegeu 'sources' i docs/model.md). La calor només compta per sobre de 20 °C de màxima (llindar de l'Uhthoff). La febre és una regla: el pes no s'aprèn. La resta es personalitzen al dispositiu.",
+  "bias": -1.45,
   "weights": {
     "tempMax": 0.55,
     "coldMin": 0.15,
@@ -11,11 +11,12 @@
     "humidity": 0.12,
     "pressureDrop24h": 0.15,
     "sleepHours": -0.45,
-    "stress": 0.4,
+    "stress": 0.5,
     "activity": -0.15,
     "fatigue3d": 0.6,
     "daysSinceRelapse": -0.25,
-    "restingHrDelta": 0.2
+    "restingHrDelta": 0.2,
+    "fever": 1.2
   },
   "mean": {
     "tempMax": 20,
@@ -30,7 +31,8 @@
     "activity": 4,
     "fatigue3d": 4.5,
     "daysSinceRelapse": 120,
-    "restingHrDelta": 0
+    "restingHrDelta": 0,
+    "fever": 0
   },
   "std": {
     "tempMax": 6,
@@ -45,10 +47,27 @@
     "activity": 2.2,
     "fatigue3d": 2,
     "daysSinceRelapse": 90,
-    "restingHrDelta": 4
+    "restingHrDelta": 4,
+    "fever": 1
   },
   "trainedOn": {
     "days": 0,
     "source": "population-synthetic"
+  },
+  "sources": {
+    "tempMax": "Uhthoff en el 60-80 % (Davis 2018, PMID 30459034); 58 % sensible només a la calor (PMID 35963205); efecte en 16 de 24 estudis (PMID 40359743). Llindar: la calor no compta per sota de 20 °C.",
+    "coldMin": "13 % sensible només al fred i 29 % a calor i fred (PMID 35963205).",
+    "firstCold": "Presentació del repte (Hospital del Mar): primers freds.",
+    "tempDelta24h": "Dies calorosos i freds com a desencadenants (PMID 35963205); canvis bruscos a la presentació del repte.",
+    "daylight": "Presentació del repte. Sense efecte quantificat: pes petit.",
+    "humidity": "Presentació del repte. Sense efecte quantificat: pes petit.",
+    "pressureDrop24h": "Presentació del repte. Sense efecte quantificat: pes petit.",
+    "sleepHours": "Son no reparador associat a més fatiga (TONiC, N=6.356, PMID 41825388).",
+    "stress": "Estrès o ànim. Depressió → fatiga β=0,45 i ansietat → fatiga β=0,18 (Berrigan 2016, N=949, Neurology, doi 10.1212/WNL.0000000000002564); més contratemps abans de les exacerbacions (n=61, PMID 10335516).",
+    "activity": "Activitat i pols associats a la fatiga al llarg del dia (wearables, n=51, PMID 38362266).",
+    "fatigue3d": "Fatiga persistent: 28,9 % amb fatiga greu continuada (TONiC, PMID 41825388).",
+    "daysSinceRelapse": "Context clínic: els dies després d'un brot són més fluixos.",
+    "restingHrDelta": "Pols i activitat simpàtica associats a la fatiga (wearables, n=51, PMID 38362266).",
+    "fever": "Regla, no s'aprèn: la febre puja la temperatura interna, el mateix mecanisme de l'Uhthoff (Davis 2018, PMID 30459034)."
   }
 }

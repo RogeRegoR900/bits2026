@@ -51,6 +51,8 @@ export interface Sources {
   baselineHr: number
   lat: number
   lon: number
+  /** Dies amb febre o infecció anotada (diari, `kind: 'fever'`). */
+  fevers: Set<string>
 }
 
 export function buildSources(
@@ -59,6 +61,7 @@ export function buildSources(
   wearable: WearableDay[],
   episodes: Episode[],
   where: { lat: number; lon: number } = { lat: 41.39, lon: 2.17 },
+  fevers: string[] = [],
 ): Sources {
   const hrs = wearable.map((w) => w.restingHr).sort((a, b) => a - b)
   return {
@@ -69,6 +72,7 @@ export function buildSources(
     baselineHr: hrs.length ? hrs[Math.floor(hrs.length / 2)] : 65,
     lat: where.lat,
     lon: where.lon,
+    fevers: new Set(fevers),
   }
 }
 
@@ -122,17 +126,21 @@ export function featuresFor(day: string, s: Sources): DayFeatures {
     fatigue3d: fat.length ? fat.reduce((a, b) => a + b, 0) / fat.length : 4.5,
     daysSinceRelapse: Math.min(daysSince, 365),
     restingHrDelta: wear ? wear.restingHr - s.baselineHr : 0,
+    // La febre d'ahir encara compta: el cos tarda a refredar-se.
+    fever: s.fevers.has(day) || s.fevers.has(addDays(day, -1)) ? 1 : 0,
   }
 }
 
 export const inRelapse = (day: string, episodes: Episode[]) =>
   episodes.some((e) => e.type === 'brot' && e.start.slice(0, 10) <= day && (e.end ?? e.start).slice(0, 10) >= day)
 
-/** Els dies dins d'un brot no s'usen per entrenar: el brot no depèn d'aquests factors i n'emmascararia l'efecte. */
+/**
+ * Els dies dins d'un brot no s'usen per entrenar: el brot no depèn d'aquests factors i n'emmascararia l'efecte.
+ * Tampoc els de febre: és una regla fixa, i així el seu pes no es mou dels pesos poblacionals.
+ */
 export function labeledHistory(s: Sources): LabeledDay[] {
-  return [...s.checkins.values()].filter((c) => !inRelapse(c.date, s.episodes)).map((c) => ({
-    features: featuresFor(c.date, s),
-    badDay: isBadDay(c, s.episodes),
-    date: c.date,
-  }))
+  return [...s.checkins.values()]
+    .filter((c) => !inRelapse(c.date, s.episodes))
+    .map((c) => ({ features: featuresFor(c.date, s), badDay: isBadDay(c, s.episodes), date: c.date }))
+    .filter((d) => !d.features.fever)
 }

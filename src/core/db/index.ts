@@ -23,8 +23,9 @@ export interface Checkin {
  * - activity: value = intensitat 1-4 (suau, normal, intens, "m'he passat"); minutes; extra = tipus
  * - stress:   value = 0-10 (5 nivells: 1,3,5,7,9); extra = 'moment' | 'dia'
  * - fatigue:  value = 0-10 (5 nivells: 1,3,5,7,9); extra = 'moment' | 'dia'
+ * - fever:    value = 1 (febre o infecció aquell dia; el model la compta avui i demà)
  */
-export type EntryKind = 'sleep' | 'activity' | 'stress' | 'fatigue'
+export type EntryKind = 'sleep' | 'activity' | 'stress' | 'fatigue' | 'fever'
 
 export interface DiaryEntry {
   id?: number

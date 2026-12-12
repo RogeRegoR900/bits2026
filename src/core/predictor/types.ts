@@ -14,6 +14,8 @@ export const FEATURES = [
   'fatigue3d',
   'daysSinceRelapse',
   'restingHrDelta',
+  /** Febre o infecció anotada avui o ahir (0/1). És una regla: el pes no s'aprèn. */
+  'fever',
 ] as const
 
 export type FeatureKey = (typeof FEATURES)[number]
@@ -56,6 +58,8 @@ export interface OpenWeights {
   mean: Record<FeatureKey, number>
   std: Record<FeatureKey, number>
   trainedOn: { days: number; source: 'population-synthetic' | 'personal' }
+  /** D'on surt cada pes inicial (només als pesos poblacionals). */
+  sources?: Partial<Record<FeatureKey, string>>
 }
 
 export interface LabeledDay {

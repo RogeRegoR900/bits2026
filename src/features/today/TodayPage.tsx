@@ -368,8 +368,14 @@ function DayView({ date, prediction, tomorrow, weights, pattern, horizon, isToda
     return {
       label: tomorrow || daysAhead === 1 ? 'Demà' : longDate(date).split(/[ ,]/)[0],
       score: wellbeing(nowcast(ahead.curve, d.date, [], [], pattern, undefined, d.prediction.risk).curve),
+      best: ahead.win.label,
+      // El que més pesa en contra; si no n'hi ha cap, el que més ajuda.
+      factor: (() => {
+        const f = ahead.factors.find((x) => x.status !== 'ok') ?? ahead.factors[0]
+        return f && { key: f.key, label: f.label, against: f.status !== 'ok' }
+      })(),
     }
-  }, [tomorrow, date, prediction, daysAhead, ahead.curve, pattern])
+  }, [tomorrow, date, prediction, daysAhead, ahead.curve, ahead.win.label, ahead.factors, pattern])
   const extra = liveRows({ checks, live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo, openState: (id, points) => setState({ id, points }) })
   const epGroup = epId === null ? undefined : groupEpisodes(eps).find((g) => g.some((e) => e.id === epId))
   return (
@@ -431,7 +437,7 @@ function DayView({ date, prediction, tomorrow, weights, pattern, horizon, isToda
 
 /** Mapa variable del model → factor del catàleg (per trobar els punts d'un factor tocat al gràfic). */
 const factorKeyOf = (k: string) =>
-  ({ tempMax: 'heat', coldMin: 'cold', firstCold: 'firstCold', tempDelta24h: 'tempChange', daylight: 'daylight', humidity: 'humidity', pressureDrop24h: 'pressure', sleepHours: 'sleep', stress: 'stress', activity: 'activity', fatigue3d: 'accumulatedFatigue', daysSinceRelapse: 'recentRelapse', restingHrDelta: 'heartRate' })[k]
+  ({ tempMax: 'heat', coldMin: 'cold', firstCold: 'firstCold', tempDelta24h: 'tempChange', daylight: 'daylight', humidity: 'humidity', pressureDrop24h: 'pressure', sleepHours: 'sleep', stress: 'stress', activity: 'activity', fatigue3d: 'accumulatedFatigue', daysSinceRelapse: 'recentRelapse', restingHrDelta: 'heartRate', fever: 'fever' })[k]
 
 /**
  * Setmana de dilluns a diumenge: barres amb bigoti i color d'estat. Els dies passats es veuen

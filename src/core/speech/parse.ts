@@ -68,7 +68,7 @@ export function parseMinutes(text: string): number | undefined {
 /** Estrès en tres graons (2 calma, 5 normal, 8 molt). També accepta un número del 0 al 10. */
 export function parseStress(text: string): 2 | 5 | 8 | undefined {
   const t = normalize(text)
-  if (has(t, 'molt', 'molta', 'moltíssim', 'estrès', 'estressat', 'bastant', 'força', 'alt', 'estressada', 'fatal', 'nerviós', 'nerviosa')) return 8
+  if (has(t, 'molt', 'molta', 'moltíssim', 'estrès', 'estressat', 'bastant', 'força', 'alt', 'estressada', 'fatal', 'nerviós', 'nerviosa', 'trist', 'trista', 'baix', 'desanimat', 'desanimada')) return 8
   if (has(t, 'calma', 'tranquil', 'tranquil·la', 'tranquila', 'relaxat', 'relaxada', 'gens', 'poc', 'poca', 'bé')) return 2
   if (has(t, 'normal', 'regular', 'una mica', 'mig', 'mitjà', 'com sempre')) return 5
   const n = parseNumber(t)

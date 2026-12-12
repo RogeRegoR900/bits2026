@@ -139,3 +139,15 @@ export function groupEpisodes<T extends Pick<Episode, 'start'>>(eps: T[]): T[][]
   }
   return groups
 }
+
+/** Dies amb febre o infecció anotada (per al model: la febre és una regla fixa). */
+export async function feverDays() {
+  return (await db.entries.toArray()).filter((e) => e.kind === 'fever').map((e) => e.date)
+}
+
+/** «Tinc febre»: un toc l'anota per a aquell dia; un altre la treu. */
+export async function toggleFever(date: string) {
+  const had = (await db.entries.where('date').equals(date).toArray()).some((e) => e.kind === 'fever')
+  if (had) await removeKind(date, 'fever')
+  else await db.entries.add({ date, kind: 'fever', value: 1, at: date === localDay() ? localStamp() : `${date}T12:00`, ...(date === localDay() ? {} : { retro: true }) })
+}

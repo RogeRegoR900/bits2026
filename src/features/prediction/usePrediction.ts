@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../core/db'
+import { feverDays } from '../../core/diary/actions'
 import { localDay } from '../../core/diary/day'
 import { addDays, buildSources, createModel, episodePattern, forecastFeatures, labeledHistory, learnHabits, learnHorizon, withSimilarDays, type Prediction } from '../../core/predictor'
 import { usePrefs } from '../../core/prefs/prefs'
@@ -12,13 +13,14 @@ import { usePrefs } from '../../core/prefs/prefs'
 export function usePrediction() {
   const { location, sensitivity } = usePrefs()
   return useLiveQuery(async () => {
-    const [checkins, weather, wearable, episodes] = await Promise.all([
+    const [checkins, weather, wearable, episodes, fevers] = await Promise.all([
       db.checkins.toArray(),
       db.weather.toArray(),
       db.wearable.toArray(),
       db.episodes.toArray(),
+      feverDays(),
     ])
-    const sources = buildSources(checkins, weather, wearable, episodes, location)
+    const sources = buildSources(checkins, weather, wearable, episodes, location, fevers)
     const model = createModel(sensitivity)
     const history = labeledHistory(sources)
     model.train(history)

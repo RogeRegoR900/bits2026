@@ -77,9 +77,11 @@ function entryItem(e: DiaryEntry): Item {
     case 'activity':
       return { ...base, icon: PersonStanding, tone: e.value === 4 ? 'warn' : 'good', title: e.extra ?? 'Activitat', value: `${e.minutes} min` }
     case 'stress':
-      return { ...base, icon: Stressed, tone: level(e.value), title: 'Estrès', value: `${e.value}/10` }
+      return { ...base, icon: Stressed, tone: level(e.value), title: 'Estrès o ànim', value: `${e.value}/10` }
     case 'fatigue':
       return { ...base, icon: Tired, tone: level(e.value), title: 'Fatiga', value: `${e.value}/10` }
+    case 'fever':
+      return { ...base, icon: Thermometer, tone: 'bad', title: 'Febre o infecció' }
   }
 }
 
@@ -207,7 +209,7 @@ export function DayView({ date, onBack, onDay }: { date: string; onBack: () => v
   const tiles = [
     { icon: Moon, tone: sleep !== undefined && sleep < 6 ? 'warn' : 'good', value: sleep !== undefined ? fmt(sleep) : undefined, unit: 'h', label: 'Son' },
     { icon: Tired, tone: fatigue !== undefined ? level(fatigue) : 'neutral', value: fatigue !== undefined ? fmt(fatigue, 0) : undefined, unit: '/10', label: 'Fatiga' },
-    { icon: Stressed, tone: stress !== undefined ? level(stress) : 'neutral', value: stress !== undefined ? fmt(stress, 0) : undefined, unit: '/10', label: 'Estrès' },
+    { icon: Stressed, tone: stress !== undefined ? level(stress) : 'neutral', value: stress !== undefined ? fmt(stress, 0) : undefined, unit: '/10', label: 'Estrès o ànim' },
     summary.activity.sessions || !wear
       ? { icon: PersonStanding, tone: summary.activity.overexertion ? 'warn' : 'good', value: summary.activity.sessions ? String(summary.activity.minutes) : undefined, unit: 'min', label: 'Activitat' }
       : { icon: Footprints, tone: 'good', value: wear.steps >= 1000 ? `${fmt(wear.steps / 1000)}k` : String(wear.steps), unit: '', label: 'Passos' },

@@ -1,5 +1,6 @@
 import type { WeatherHour } from '../db'
 import type { FeatureKey, OpenWeights, Prediction } from './types'
+import { zOf } from './scale'
 
 /**
  * De la predicció (risc del dia) a allò que veu la persona: energia per hores i benestar
@@ -85,7 +86,7 @@ export function contributionsAt(p: Prediction, w: OpenWeights, at?: WeatherHour)
   return base.map((c) => {
     const x = hourly[c.key]
     if (x === undefined) return c
-    const impact = w.weights[c.key] * ((x - w.mean[c.key]) / (w.std[c.key] || 1))
+    const impact = w.weights[c.key] * zOf(w, c.key, x)
     return { ...c, value: x, points: -impact * slope }
   })
 }

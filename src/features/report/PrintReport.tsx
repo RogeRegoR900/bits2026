@@ -36,11 +36,12 @@ function situation(t: Trigger) {
     humidity: `humitat del ${v} % ${more}`,
     pressureDrop24h: `baixada de ${d} hPa ${more}`,
     sleepHours: `${d} h de son ${more}`,
-    stress: `estrès de ${v}/10 ${more} el dia abans`,
+    stress: `estrès o ànim baix de ${v}/10 ${more} el dia abans`,
     activity: `activitat de ${v}/10 ${more} el dia abans`,
     fatigue3d: `fatiga de ${d}/10 ${more} els 3 dies abans`,
     daysSinceRelapse: `fa ${v} dies ${more} de l’últim brot`,
     restingHrDelta: `pols en repòs ${v >= 0 ? '+' : ''}${v} respecte l’habitual, ${more}`,
+    fever: 'febre o infecció',
   }
   return text[t.key]
 }

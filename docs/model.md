@@ -79,7 +79,7 @@ Tot el model viu a `src/core/predictor/` i la UI només hi entra per **`src/core
 | `energy.ts` | Del risc del dia a la corba d'energia per hores, el benestar sobre 100 i els punts de cada factor. |
 | `index.ts` | Entrada única: `createModel(sensitivity)` i la resta d'utilitats. |
 
-**Variables actuals**: calor (`tempMax`), fred (`coldMin` = graus per sota de 12 °C a la mínima), primers freds (`firstCold` = baixada respecte la mitjana de les 2 setmanes anteriors), canvi brusc (`tempDelta24h`), hores de llum (`daylight`, calculades amb la latitud), humitat, baixada de pressió, son, estrès, activitat, fatiga dels 3 dies anteriors, dies des del brot i pols en repòs.
+**Variables actuals**: calor (`tempMax`, **només per sobre de 20 °C**, `scale.ts`), fred (`coldMin` = graus per sota de 12 °C a la mínima), primers freds (`firstCold` = baixada respecte la mitjana de les 2 setmanes anteriors), canvi brusc (`tempDelta24h`), hores de llum (`daylight`, calculades amb la latitud), humitat, baixada de pressió, son, estrès o ànim, activitat, fatiga dels 3 dies anteriors, dies des del brot, pols en repòs i febre (regla).
 
 El **son** és el de la nit anterior (registre del mateix dia; si falta, 7 h). L'**estrès** i l'**activitat** són els de l'últim registre **anterior** al dia: els del mateix dia no se saben quan es fa la previsió. Per això el que s'anota avui compta a partir de la previsió de demà.
 
@@ -88,6 +88,18 @@ El **son** és el de la nit anterior (registre del mateix dia; si falta, 7 h). L
 **Comprovar-lo**: `npm run check-model [llavors] [dies]` genera els quatre perfils demo (Marta: calor; Jordi: fred, primers freds i canvis bruscos; Núria: EM avançada, cansament acumulat; Laia: tot el clima, son i estrès) i mostra la mitjana i la desviació dels pesos personals al costat dels reals. **No us fieu d'una sola llavor**: amb el pes del recent, un any compta com uns 85 dies i un pes pot variar ±0,2. Resultat del 12/12 amb 10 llavors: Marta calor 1,02 (real 1,1), son −0,56 (−0,7); Jordi fred 0,72 (0,8), primers freds 0,73 (0,7), canvi brusc 0,66 (0,6); Núria fatiga acumulada 0,67 (0,9). Amb 3000 dies i sense regularització els pesos convergeixen als reals.
 
 **Benestar sobre 100** (`energy.ts`): `0,2 + 0,68 · (1 − risc)` + ritme del dia (millor al matí, baixada cap a les 16 h) − calor per sobre de 27 °C. Punts d'un factor = −impacte × risc·(1−risc) × 100.
+
+## Base de coneixement i regles (12/12, vespre)
+
+El model és un sistema basat en coneixement que aprèn: els pesos inicials són la base de coneixement (cada un amb la seva font a `population-weights.json` → `sources`) i la regressió els ajusta a cada persona.
+
+- **Calor amb llindar** (`scale.ts`): l'Uhthoff és un llindar, no una recta. Abans un dia fresc restava risc («bona temperatura») i l'hivern sortia massa bo per a qui només és sensible a la calor; ara la calor no compta per sota de 20 °C, i el fred ja té les seves variables.
+- **Estrès o ànim**: el registre pregunta «Calma · Normal · Estrès o ànim baix». És la variable amb més evidència per a la fatiga en el paper EM2 (Berrigan 2016, N=949: depressió → fatiga β=0,45, ansietat → fatiga β=0,18). Pes inicial 0,4 → 0,5.
+- **Febre o infecció**: botó al full d'episodi (+ → Episodi). Compta avui i demà amb un pes fix d'1,2 (gairebé triplica les odds). És una regla: els dies amb febre no s'usen per entrenar, així que el pes no es mou.
+- **Més de 24 h**: `LongSymptomAlert` avisa que pot ser un brot i deriva a l'equip clínic (ja existia).
+- **Papers EM1-EM3 (Neurology)**: EM1 parla del diagnòstic diferencial i no ens serveix. EM3 (comorbiditats → +0,18 EDSS per malaltia, en anys) és progressió a llarg termini, no el dia a dia. Tots comparen persones entre si, no dies de la mateixa persona: donen el signe i l'ordre, no pesos diaris.
+- **Datasets**: BRAINTEASER (723 persones amb EM) és per visita i amb contaminació, i Floodlight ja no és accessible. No n'hi ha cap de diari; seguim amb el sintètic.
+- **Límit honest**: el pacient sintètic es genera amb la mateixa forma de model, així que `check-model` prova que el model *aprèn*, no que l'estructura sigui la real.
 
 ## Adaptar-se al que acaba de passar (12/12, tarda)
 

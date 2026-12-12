@@ -1,4 +1,5 @@
 import { FEATURE_LABELS } from './labels'
+import { zOf } from './scale'
 import populationWeights from './population-weights.json'
 import {
   FEATURES,
@@ -46,7 +47,7 @@ export class LogisticPredictor implements Predictor {
   }
 
   private z(f: DayFeatures, k: FeatureKey) {
-    return (f[k] - this.w.mean[k]) / (this.w.std[k] || 1)
+    return zOf(this.w, k, f[k])
   }
 
   train(history: LabeledDay[], { epochs = 800, lr = 0.3, lambda = 2 } = {}) {
