@@ -46,7 +46,7 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
   - **Nom i gènere**: el nom de qui comparteix (opcional) es posa a la Benvinguda o a Ajustos → Perfil. No sabem el gènere de ningú: el nom va sol, sense frase ni article («Marta», no «Com està la Marta»), i els textos eviten adjectius i pronoms amb gènere.
   - **Consentiment**: tocar «Comparteix» ja és el permís explícit. No hi ha pregunta abans ni interruptor «Amics i família» a Ajustos (decisió de Roger, 12/12); els enllaços es controlen a la pestanya Actius.
   - **Límit**: sense servidor, l'enllaç porta 14 dies de previsió, no s'actualitza i no es pot revocar a qui ja el té. La pestanya Actius avisa que treure'l no el revoca; el límit de 14 dies no surt al full (decisió de Roger).
-  - L'**informe del metge ja no s'obre des d'aquí**; està pendent decidir-ne el lloc (la pàgina és `/informe`).
+  - L'**informe del metge ja no s'obre des d'aquí**, sinó des del Diari (la pàgina és `/informe`).
 
 ### Decisions delegades a Claude (12 de desembre)
 L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure-la feta, es canvia.
@@ -143,11 +143,11 @@ Referència: [prototip/vistes.html](prototip/vistes.html). Quan contradigui secc
 - **En baixar** (variant M2): la capçalera queda fixa i compacta, amb la data petita i una minicorba amb «Ara: energia alta». A sota apareixen, separats per una línia amb nom: **Què m'afecta ara** (tots els factors, números dins la barra, N2) i **Et convé**.
 - **Detall d'un factor**: full que puja des de baix, amb el número, «Per què?» i «Què pots fer».
 - **Setmana**: barres amb bigoti i color, dies passats ratllats, i a sota el millor dia i el més difícil.
-- **Diari** (fet; a la capçalera, selector **Diari · Costos**): calendari del mes amb cada dia pintat segons com va anar (verd, groc, vermell; mateix criteri que l'etiqueta del model). El color no va sol: **el cercle s'omple segons l'energia** (ple, 2/3, 1/3). Punt per als episodis, avui amb anella, fletxes o lliscar per canviar de mes. Dues xifres: **dies seguits** i **despeses** del mes (porta a `/costos`). L'**encert** de la previsió només surt a l'Informe. Ajuts i cost avançat viuen a `/costos`.
+- **Diari** (fet; a la capçalera, selector **Diari · Costos**): calendari del mes amb cada dia pintat segons com va anar (verd, groc, vermell; mateix criteri que l'etiqueta del model). El color no va sol: **el cercle s'omple segons l'energia** (ple, 2/3, 1/3). Punt per als episodis, avui amb anella, fletxes o lliscar per canviar de mes. Dues xifres: **dies seguits** i **despeses** del mes (porta a `/costos`). A sota, el botó **Informe per al metge** (targetes i PDF, `/informe`). L'**encert** de la previsió només surt a l'Informe. Ajuts i cost avançat viuen a `/costos`.
 - **Un dia** (`/diari?dia=AAAA-MM-DD`, també des de la Setmana): pastilla de com va anar, sis fitxes amb icona (son, fatiga, estrès, activitat o passos, màxima/mínima, despeses), la línia del dia amb registres, episodis amb durada i despeses (marca «Ajut» si l'espera un ajut pendent), i al peu «ha costat» i «pendent d'ajut». Dies futurs: previsió, temperatura, plans i despeses recurrents previstes. Fletxes o lliscar per anar al dia anterior o següent; tocar un registre mostra «Esborra».
 - **Com estic** (fet): una sola pantalla amb valors ja posats (son del rellotge si n'hi ha, i si no l'últim registre): hores dormides amb + i −, fatiga 0-10 en una fila de números, estrès en 3 opcions (Calma, Normal, Molt) i minuts d'activitat (0, 15, 30, 60, 90+). Un toc a «Desa» si tot quadra. En desar: foc, ratxa i fites de 3, 7 i 30 dies; es tanca sola als 3 s, excepte si hi ha una fita. Un dia passat s'anota i es corregeix amb el mateix full, en passat.
 - **Paraules i escala**: els dies són **bon dia · dia regular · dia difícil** a tot arreu. La fatiga es tradueix a benestar amb una sola escala (`fatigueScore`): verd fins a 4, groc 5 i 6, vermell des de 7.
-- **Compartir**: full del botó de dalt a la dreta (vegeu «Més decisions»): vista prèvia, què es veu, quins dies, fins quan, nom opcional, enllaços actius amb «Atura», QR, i a sota «Informe per al metge».
+- **Compartir**: full del botó de dalt a la dreta (vegeu «Més decisions»): vista prèvia, què es veu, quins dies, fins quan, nom opcional, enllaços actius amb «Atura», QR.
 - **Estil comú**: cada pantalla segueix l'ordre títol → peça principal → com a molt tres destacats → una frase de consell → detall en baixar.
 
 ## Pantalla principal: Pronòstic
