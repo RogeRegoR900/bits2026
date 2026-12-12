@@ -2,9 +2,12 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../core/db'
 import { addDays, buildSources, featuresFor, isoDay, labeledHistory } from '../../core/predictor/features'
 import { LogisticPredictor } from '../../core/predictor/logistic'
+import { priorFor } from '../../core/predictor/prior'
+import { usePrefs } from '../../core/prefs/prefs'
 
 /** Entrena el model amb l'historial local i prediu avui i demà. Es recalcula quan canvien les dades. */
 export function usePrediction() {
+  const { location, sensitivity } = usePrefs()
   return useLiveQuery(async () => {
     const [checkins, weather, wearable, episodes] = await Promise.all([
       db.checkins.toArray(),
@@ -12,8 +15,8 @@ export function usePrediction() {
       db.wearable.toArray(),
       db.episodes.toArray(),
     ])
-    const sources = buildSources(checkins, weather, wearable, episodes)
-    const model = new LogisticPredictor()
+    const sources = buildSources(checkins, weather, wearable, episodes, location)
+    const model = new LogisticPredictor(priorFor(sensitivity))
     const history = labeledHistory(sources)
     model.train(history)
     const today = isoDay(new Date())
@@ -28,5 +31,5 @@ export function usePrediction() {
         return { date: day, prediction: model.predict(featuresFor(day, sources), i === 0 ? '24h' : '48h') }
       }),
     }
-  })
+  }, [location.lat, location.lon, sensitivity])
 }

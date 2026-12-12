@@ -1,7 +1,10 @@
 import type { FeatureKey } from './types'
 
 export const FEATURE_LABELS: Record<FeatureKey, { label: string; unit: string }> = {
-  tempMax: { label: 'Temperatura màxima', unit: '°C' },
+  tempMax: { label: 'Calor (temperatura màxima)', unit: '°C' },
+  coldMin: { label: 'Fred (graus per sota de 12 °C a la mínima)', unit: '°C' },
+  firstCold: { label: 'Primers freds (baixada respecte les dues setmanes anteriors)', unit: '°C' },
+  daylight: { label: 'Hores de llum', unit: 'h' },
   tempDelta24h: { label: 'Canvi brusc de temperatura', unit: '°C' },
   humidity: { label: 'Humitat', unit: '%' },
   pressureDrop24h: { label: 'Baixada de pressió', unit: 'hPa' },

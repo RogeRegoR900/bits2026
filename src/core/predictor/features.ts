@@ -1,4 +1,5 @@
 import type { Checkin, Episode, WeatherHour, WearableDay } from '../db'
+import { sunTimes } from '../sun'
 import type { DayFeatures, LabeledDay } from './types'
 
 export const isoDay = (d: Date) => d.toISOString().slice(0, 10)
@@ -11,6 +12,7 @@ export const addDays = (day: string, n: number) => {
 export interface DailyWeather {
   date: string
   tempMax: number
+  tempMin: number
   tempMean: number
   humidity: number
   pressure: number
@@ -29,6 +31,7 @@ export function dailyWeather(hours: WeatherHour[]): Map<string, DailyWeather> {
     out.set(date, {
       date,
       tempMax: Math.max(...hs.map((h) => h.temp)),
+      tempMin: Math.min(...hs.map((h) => h.temp)),
       tempMean: avg((h) => h.temp),
       humidity: avg((h) => h.humidity),
       pressure: avg((h) => h.pressure),
@@ -46,6 +49,8 @@ interface Sources {
   wearable: Map<string, WearableDay>
   episodes: Episode[]
   baselineHr: number
+  lat: number
+  lon: number
 }
 
 export function buildSources(
@@ -53,6 +58,7 @@ export function buildSources(
   weatherHours: WeatherHour[],
   wearable: WearableDay[],
   episodes: Episode[],
+  where: { lat: number; lon: number } = { lat: 41.39, lon: 2.17 },
 ): Sources {
   const hrs = wearable.map((w) => w.restingHr).sort((a, b) => a - b)
   return {
@@ -61,6 +67,8 @@ export function buildSources(
     wearable: new Map(wearable.map((w) => [w.date, w])),
     episodes,
     baselineHr: hrs.length ? hrs[Math.floor(hrs.length / 2)] : 65,
+    lat: where.lat,
+    lon: where.lon,
   }
 }
 
@@ -89,8 +97,19 @@ export function featuresFor(day: string, s: Sources): DayFeatures {
     ? Math.round((Date.parse(day) - Date.parse(lastRelapse)) / 86_400_000)
     : 365
   const wear = s.wearable.get(day) ?? s.wearable.get(addDays(day, -1))
+  // Primers freds: quant més fred fa avui que la mitjana de les dues setmanes anteriors.
+  const prev: number[] = []
+  for (let i = 1; i <= 14; i++) {
+    const p = s.weather.get(addDays(day, -i))
+    if (p) prev.push(p.tempMean)
+  }
+  const prevMean = prev.length >= 5 ? prev.reduce((a, b) => a + b, 0) / prev.length : undefined
+  const sun = sunTimes(day, s.lat, s.lon)
   return {
     tempMax: w?.tempMax ?? 20,
+    coldMin: w ? Math.max(0, 12 - w.tempMin) : 2,
+    firstCold: w && prevMean !== undefined ? Math.max(0, prevMean - w.tempMean) : 0.8,
+    daylight: sun.sunset - sun.sunrise,
     tempDelta24h: w && wPrev ? Math.abs(w.tempMean - wPrev.tempMean) : 2,
     humidity: w?.humidity ?? 65,
     pressureDrop24h: w && wPrev ? Math.max(0, wPrev.pressure - w.pressure) : 0,

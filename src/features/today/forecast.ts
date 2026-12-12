@@ -59,6 +59,12 @@ export function explainFactor(f: ModelFactor, hours: WeatherHour[], best: string
       v >= 18
         ? shown('heat', peakHour(hours, (h) => h.temp, 15), bad ? `Arribarà a ${fmt(v)} °C. La calor pot fer que els símptomes empitjorin una estona.` : `Farà ${fmt(v)} °C com a màxim. Aquesta temperatura no et sol afectar.`)
         : shown('cold', peakHour(hours, (h) => h.temp, 9, true), `Farà fred: com a màxim ${fmt(v)} °C.`, 'Una capa més de roba si surts.'),
+    coldMin: () =>
+      shown('cold', peakHour(hours, (h) => h.temp, 8, true), bad ? `La mínima baixarà fins a ${fmt(12 - v)} °C. El fred pot fer més rígids els músculs.` : 'No farà prou fred per afectar-te.'),
+    firstCold: () =>
+      shown('firstCold', 9, bad ? `Farà ${fmt(v)} °C menys que les dues últimes setmanes. Els primers freds poden cansar més.` : 'La temperatura és semblant a la de les últimes setmanes.'),
+    daylight: () =>
+      shown('daylight', 18, bad ? `Avui només hi haurà ${fmt(v, 1)} h de llum.` : `Avui hi haurà ${fmt(v, 1)} h de llum.`, 'Aprofita la llum del matí.'),
     tempDelta24h: () =>
       shown('tempChange', 17, bad ? `La temperatura canviarà uns ${fmt(v)} °C respecte d’ahir. Els canvis bruscos de temperatura poden augmentar el cansament.` : 'La temperatura serà semblant a la d’ahir.'),
     humidity: () => shown('humidity', peakHour(hours, (h) => h.humidity, 20), bad ? `Hi haurà molta humitat (${fmt(v)} %).` : 'La humitat serà normal.'),

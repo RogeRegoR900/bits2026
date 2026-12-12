@@ -22,6 +22,7 @@ import {
   Snowflake,
   Sunset,
   Thermometer,
+  ThermometerSnowflake,
   ThermometerSun,
   Zap,
   type LucideIcon,
@@ -58,6 +59,7 @@ export const SYMPTOMS: Symptom[] = [
 export type FactorKey =
   | 'heat'
   | 'cold'
+  | 'firstCold'
   | 'tempChange'
   | 'humidity'
   | 'pressure'
@@ -83,6 +85,7 @@ export interface Factor {
 export const FACTORS: Factor[] = [
   { key: 'heat', label: 'Calor', icon: ThermometerSun, evidence: 'alta', tip: 'Dutxa freda, ventilador o tovallola humida, i surt a primera hora.' },
   { key: 'cold', label: 'Fred', icon: Snowflake, evidence: 'mitjana', tip: 'Una capa més de roba i evita les hores més fredes.' },
+  { key: 'firstCold', label: 'Primers freds', icon: ThermometerSnowflake, evidence: 'mitjana', tip: 'Treu la roba d\'hivern abans que arribi el fred i abriga\'t bé.' },
   { key: 'tempChange', label: 'Canvi brusc', icon: ArrowDownUp, evidence: 'mitjana', tip: 'Porta roba per capes i deixa marge a l\'agenda.' },
   { key: 'humidity', label: 'Humitat', icon: Droplets, evidence: 'baixa', tip: 'Busca llocs ventilats o amb aire condicionat.' },
   { key: 'pressure', label: 'Baixada de pressió', icon: Gauge, evidence: 'baixa', tip: 'Planifica un dia més tranquil.' },

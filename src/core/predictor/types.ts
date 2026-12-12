@@ -2,7 +2,10 @@
 
 export const FEATURES = [
   'tempMax',
+  'coldMin',
+  'firstCold',
   'tempDelta24h',
+  'daylight',
   'humidity',
   'pressureDrop24h',
   'sleepHours',
