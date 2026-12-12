@@ -36,7 +36,6 @@ import {
   Volume2,
   Type,
   UserRound,
-  UsersRound,
   Watch,
   type LucideIcon,
   RefreshCw,
@@ -234,11 +233,11 @@ function ContextGroup({ prefs }: { prefs: Prefs }) {
 const CONSENTS: { key: ConsentPurpose; label: string; sub: string; icon: LucideIcon }[] = [
   { key: 'weather', label: 'Meteo', sub: 'Només la ciutat, a Open-Meteo', icon: CloudSun },
   { key: 'wearable', label: 'Rellotge', sub: 'Pols, son i passos', icon: Watch },
-  { key: 'friends', label: 'Amics i família', sub: 'Enllaços del teu estat', icon: UsersRound },
   { key: 'doctor', label: 'Metge', sub: "L’informe complet", icon: Stethoscope },
   { key: 'research', label: 'Recerca', sub: 'Dades anònimes per a estudis', icon: FlaskConical },
 ]
-const consentLabel = (k: ConsentPurpose) => CONSENTS.find((c) => c.key === k)?.label ?? k
+// «Amics i família» ja no és un interruptor (compartir ja és el permís), però pot sortir a l'historial antic.
+const consentLabel = (k: ConsentPurpose) => CONSENTS.find((c) => c.key === k)?.label ?? (k === 'friends' ? 'Amics i família' : k)
 const when = (iso: string) => new Date(iso).toLocaleString('ca', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 const NOTIFY: { key: NotifyKind; label: string; icon: LucideIcon }[] = [
