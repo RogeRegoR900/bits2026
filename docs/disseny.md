@@ -44,6 +44,7 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
   - **Només l'estat · Amb les causes** i el **nom**, cadascun a tota l'amplada.
   - **Nou · Actius** a dalt del full: els actius s'editen o es treuen. Canviar el nom no demana res més; canviar la vista genera un enllaç que cal tornar a enviar.
   - **Nom i gènere**: el nom de qui comparteix (opcional) es posa a la Benvinguda o a Ajustos → Perfil. No sabem el gènere de ningú: el nom va sol, sense frase ni article («Marta», no «Com està la Marta»), i els textos eviten adjectius i pronoms amb gènere.
+  - **Consentiment**: tocar «Comparteix» ja és el permís explícit; activa sol «Amics i família» (Ajustos → Dades, on es pot retirar). Sense frase ni pregunta abans (decisió de Roger, 12/12).
   - **Límit**: sense servidor, l'enllaç porta 14 dies de previsió, no s'actualitza i no es pot revocar a qui ja el té. La pestanya Actius avisa que treure'l no el revoca; el límit de 14 dies no surt al full (decisió de Roger).
   - L'**informe del metge ja no s'obre des d'aquí**; està pendent decidir-ne el lloc (la pàgina és `/informe`).
 
