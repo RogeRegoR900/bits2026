@@ -31,7 +31,8 @@ export function useModal(open: boolean, wrap: RefObject<HTMLElement | null>, fir
     if (!open || !wrap.current) return
     const opener = document.activeElement as HTMLElement | null
     const restore = inertOutside(wrap.current)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
+    // Si té un altre panell a sobre (i per això és inert), Escape només tanca el de dalt.
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !wrap.current?.inert && close.current()
     addEventListener('keydown', onKey)
     first.current?.focus({ preventScroll: true })
     return () => {

@@ -8,6 +8,7 @@ import { usePrefs, useTargetScale } from '../../core/prefs/prefs'
 import { useWidth } from '../../ui/useWidth'
 import { Gauge } from '../../ui/Gauge'
 import { Sheet } from '../../ui/Sheet'
+import { landscapeFrame, useOpenLandscape, type Landscape } from '../../ui/landscape'
 import { useModal } from '../../ui/useModal'
 import { bandEdges, bandOf, energyAt, marginAt, wellbeing, type HourEnergy } from '../../core/predictor'
 import { STATUS, type ShownFactor } from './forecast'
@@ -213,19 +214,11 @@ interface ChartProps {
   onScrub?: (hour: number | null) => void
 }
 
-/** El gràfic a pantalla completa: mida en píxels i si està girat (mòbil dret). */
-interface FullView {
-  w: number
-  h: number
-  rotated: boolean
-  onList: (b: Bubble[]) => void
-}
-
 /**
  * Gràfic d'energia per hores: corba neutra; fins ara, punts del rellotge; des d'ara, previsió amb el marge.
  * El petit ensenya 12 h fixes; a pantalla completa, el dia sencer en horitzontal. El dit només fa una cosa: mirar l'hora (toc o arrossegar).
  */
-export function EnergyChart(props: ChartProps & { full?: FullView }) {
+export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mida del gràfic. */ full?: Landscape }) {
   const { curve, hours, factors, now, confidence, margin, label, layers, measured, reports = [], onReport, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub, full } = props
   const W = full?.w ?? SMALL.w
   const H = full?.h ?? SMALL.h
@@ -478,7 +471,6 @@ export function EnergyChart(props: ChartProps & { full?: FullView }) {
     const place = chartPlacement(W, TOP - 6, BOT, line, occupied)
     for (const sl of slots.filter((x) => !isRecord(x))) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1, 2 * r))
   }
-  const list = full?.onList ?? setListed
   const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
   return (
@@ -569,7 +561,7 @@ export function EnergyChart(props: ChartProps & { full?: FullView }) {
             <motion.button
               key={b.key}
               {...ball}
-              onClick={() => (more ? list(sl.items) : b.open())}
+              onClick={() => (more ? setListed(sl.items) : b.open())}
               aria-label={more ? `${b.label} i ${more} més. Obre la llista` : `${b.label}, ${b.say}, a les ${hhmm(b.hour)}. Obre`}
               className={`absolute grid size-12 place-items-center border-[3px] shadow-ball after:absolute after:-inset-px after:content-[''] ${b.round ? 'rounded-full' : 'rounded-[14px]'}`}
               style={{ left: pct(sl.x, W), top: pct(sl.y, H), translate: '-50% -50%', background: b.bg, color: b.fg, borderColor: b.edge }}
@@ -584,7 +576,7 @@ export function EnergyChart(props: ChartProps & { full?: FullView }) {
           )
         })}
 
-        {minis.map((m) => <MiniClimate key={m.items[0].key} m={m} at={{ left: pct(m.x, W), top: pct(m.y, H) }} hhmm={hhmm} onList={list} />)}
+        {minis.map((m) => <MiniClimate key={m.items[0].key} m={m} at={{ left: pct(m.x, W), top: pct(m.y, H) }} hhmm={hhmm} onList={setListed} />)}
 
         {ticks.map((t) => (
           <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-caption text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>
@@ -644,7 +636,6 @@ export function EnergyChart(props: ChartProps & { full?: FullView }) {
             setBig(false)
             if (scrub !== null && !inRange(scrub)) setScrub(null)
           }}
-          onList={setListed}
         />
       )}
 
@@ -683,45 +674,45 @@ const PAD = 24
 const HEAD = 100
 const time = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
 
-/** El dia sencer a pantalla completa i en horitzontal. Amb el mòbil dret, es gira sol: no cal tocar la rotació del mòbil. */
-function FullChart({ onClose, onList, ...chart }: ChartProps & { onClose: () => void; onList: (b: Bubble[]) => void }) {
-  const [screen, setScreen] = useState({ w: window.innerWidth, h: window.innerHeight })
-  const { now, curve, scrub = null } = chart
-  useEffect(() => {
-    const resize = () => setScreen({ w: window.innerWidth, h: window.innerHeight })
-    window.addEventListener('resize', resize)
-    return () => window.removeEventListener('resize', resize)
-  }, [])
+/** El dia sencer a pantalla completa i en horitzontal. Amb el mòbil dret, es gira sol: no cal tocar la rotació del mòbil. Les fitxes s'hi obren a dins. */
+function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) {
+  const view = useOpenLandscape()
+  const { now, curve, scrub = null, layers, onToggle, chips } = chart
   const wrap = useRef<HTMLDivElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   useModal(true, wrap, close, onClose)
-  const rotated = screen.h > screen.w
-  const w = rotated ? screen.h : screen.w
-  const h = rotated ? screen.w : screen.h
-  // Les fitxes s'obren a la pantalla normal.
-  const leave = <A,>(f?: (a: A) => void) => (a: A) => {
-    onClose()
-    f?.(a)
-  }
   return createPortal(
     <div ref={wrap} role="dialog" aria-modal="true" aria-label="El dia sencer" className="fixed inset-0 z-40 touch-none overflow-hidden bg-bg">
-      <div className="absolute left-0 top-0 origin-top-left" style={{ width: w, height: h, padding: `0 ${PAD}px`, transform: rotated ? `translateX(${h}px) rotate(90deg)` : undefined }}>
-        {/* Com a la pantalla principal: l'arc amb el número i, al costat, l'hora (un toc torna a ara). */}
-        <div className="relative flex items-center gap-3" style={{ height: HEAD }}>
+      <div style={{ ...landscapeFrame(view), padding: `0 ${PAD}px` }}>
+        {/* Com a la pantalla principal: l'arc amb el número al mig i, al costat, l'hora (un toc torna a ara). A la dreta, les capes. */}
+        <div className="relative flex items-center justify-center" style={{ height: HEAD }}>
           <div className="shrink-0"><Gauge score={wellbeing(curve, scrub ?? now?.hour)} /></div>
           {scrub !== null ? (
-            <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num relative flex h-9 w-32 items-center justify-center gap-1.5 rounded-full bg-primary-soft text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
+            <button onClick={() => chart.onScrub?.(null)} aria-label={`A les ${time(scrub)}. Treu l’hora triada`} className="num absolute right-[calc(50%+98px)] flex h-9 w-32 items-center justify-center gap-1.5 rounded-full bg-primary-soft text-caption font-bold text-primary after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
               a les {time(scrub)}
               <X size={16} strokeWidth={2.6} aria-hidden="true" />
             </button>
           ) : (
-            <span className="w-32 text-caption font-semibold text-muted">{now ? 'ara' : 'de mitjana'}</span>
+            <span className="absolute right-[calc(50%+98px)] text-caption font-semibold text-muted">{now ? 'ara' : 'de mitjana'}</span>
+          )}
+          {onToggle && (
+            <div role="group" aria-label="Capes del gràfic" className="absolute left-[calc(50%+96px)] right-16 top-3 flex justify-end gap-1.5">
+              {LAYERS.filter((l) => !chips || chips.includes(l.key)).map((l) => {
+                const on = layers[l.key]
+                const Icon = l.icon
+                return (
+                  <button key={l.key} aria-label={l.label} aria-pressed={on} onClick={() => onToggle(l.key)} className={`grid h-12 min-w-0 max-w-12 flex-1 place-items-center rounded-full border-2 transition-colors ${on ? 'border-primary bg-primary-soft text-primary' : 'border-line bg-surface text-muted'}`}>
+                    <Icon size={22} strokeWidth={2.4} aria-hidden="true" className={on ? '' : 'opacity-50'} />
+                  </button>
+                )
+              })}
+            </div>
           )}
           <button ref={close} onClick={onClose} aria-label="Tanca la pantalla completa" className="absolute right-0 top-3 grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
             <X size={24} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>
-        <EnergyChart {...chart} onToggle={undefined} onPick={leave(chart.onPick)} onReport={leave(chart.onReport)} onEpisode={leave(chart.onEpisode)} full={{ w: w - 2 * PAD, h: h - HEAD - 8, rotated, onList: leave(onList) }} />
+        <EnergyChart {...chart} onToggle={undefined} full={{ ...view, w: view.w - 2 * PAD, h: view.h - HEAD - 8 }} />
       </div>
     </div>,
     document.body,
