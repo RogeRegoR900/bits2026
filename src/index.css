@@ -40,7 +40,25 @@
   /* Corba d'energia: neutra (decisions del 12/12); el color queda per als factors. */
   --color-curve: #3e5c4b;
 
+  /* Escala única (12/12). En rem perquè segueixi la mida de text triada a Ajustos.
+     micro: eixos i marques dels gràfics · caption: text secundari · body: text normal
+     title: títols de secció · headline: títols de pàgina i xifres · display: xifres grans */
+  --text-micro: 0.8125rem;
+  --text-micro--line-height: 1.25;
+  --text-caption: 0.9375rem;
+  --text-caption--line-height: 1.35;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.45;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.25;
+  --text-headline: 1.75rem;
+  --text-headline--line-height: 1.1;
+  --text-display: 3rem;
+  --text-display--line-height: 1;
+
+  /* Radis: rounded-full per a botons, xips i icones; card per a targetes; inner per a peces dins d'una targeta. */
   --radius-card: 1.5rem;
+  --radius-inner: 1rem;
   --shadow-soft: 0 1px 3px rgb(20 48 31 / 0.08);
   --shadow-nav: 0 -4px 20px rgb(20 48 31 / 0.06);
 }
