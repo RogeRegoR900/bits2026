@@ -1,7 +1,7 @@
 import { factorByKey, type FactorKey } from '../../core/catalog'
 import { hiddenCost } from '../../core/costs/hiddenCost'
 import { db, type Episode, type WeatherHour } from '../../core/db'
-import { localDay } from '../../core/diary/day'
+import { localDay, localStamp } from '../../core/diary/day'
 import { addDays, buildSources, createModel, FEATURES, featuresFor, isBadDay, labeledHistory, priorFor, type FeatureKey } from '../../core/predictor'
 import type { Prefs } from '../../core/prefs/prefs'
 
@@ -84,7 +84,7 @@ export async function loadReport(prefs: Prefs) {
   const inPeriod = checkins.filter((c) => c.date >= since && c.date <= today)
   const eps = episodes.filter((e) => e.start.slice(0, 10) >= since).sort((a, b) => a.start.localeCompare(b.start))
   const relapses = eps.filter((e) => e.type === 'brot')
-  const now = new Date().toISOString()
+  const now = localStamp()
   const long = eps.filter((e) => e.type !== 'brot' && hoursBetween(e.start, e.end ?? (e.ongoing ? now : e.start)) > 24)
   const badDays = inPeriod.filter((c) => isBadDay(c, episodes)).length
 
@@ -206,4 +206,4 @@ export async function loadReport(prefs: Prefs) {
 }
 
 export type ReportData = Awaited<ReturnType<typeof loadReport>>
-export const episodeHours = (e: Episode) => hoursBetween(e.start, e.end ?? (e.ongoing ? new Date().toISOString() : e.start))
+export const episodeHours = (e: Episode) => hoursBetween(e.start, e.end ?? (e.ongoing ? localStamp() : e.start))
