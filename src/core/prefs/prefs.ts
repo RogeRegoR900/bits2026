@@ -124,3 +124,11 @@ export function usePrefs(): Prefs {
     () => state,
   )
 }
+
+/**
+ * Factor de mida per a les peces amb mides fixes en píxels (barra inferior, +).
+ * Ha de coincidir amb `--spacing` de `data-targets='large'` a src/index.css (0,29 / 0,25).
+ */
+export function useTargetScale() {
+  return usePrefs().largeTargets ? 1.16 : 1
+}
