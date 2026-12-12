@@ -97,14 +97,24 @@ interface ChartProps {
   onToggle: (k: LayerKey) => void
   /** Capes que es poden tocar (per defecte, totes). L'enllaç per a amics n'amaga algunes. */
   chips?: LayerKey[]
+  /** Hora triada amb el dit (null = cap). El número de dalt passa a ser el d'aquella hora. */
+  scrub?: number | null
+  onScrub?: (hour: number | null) => void
 }
 
 /**
  * Gràfic d'energia per hores (decisions del 12/12): corba neutra; fins ara, punts del rellotge
- * i anelles amb els registres; des d'ara, previsió discontínua amb el marge. Zoom amb dos dits
- * (o Ctrl + roda), doble toc per ampliar o tornar, i un dit per desplaçar-se quan està ampliat.
+ * i anelles amb els registres; des d'ara, previsió discontínua amb el marge. Un dit sobre el
+ * gràfic tria una hora (i es pot arrossegar); dos dits amplien i desplacen (o Ctrl + roda), i un
+ * doble toc amplia o torna al dia sencer.
  */
-export function EnergyChart({ curve, hours, factors, now, confidence, date, label, layers, measured, checks, onPick, onToggle, chips }: ChartProps) {
+export function EnergyChart({ curve, hours, factors, now, confidence, date, label, layers, measured, checks, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
+  const [scrubOwn, setScrubOwn] = useState<number | null>(null)
+  const scrub = scrubProp !== undefined ? scrubProp : scrubOwn
+  const setScrub = (h: number | null) => {
+    setScrubOwn(h)
+    onScrub?.(h)
+  }
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const { location, reduceMotion } = usePrefs()
   const osReduce = useReducedMotion()
@@ -133,6 +143,10 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
     const r = box.current!.getBoundingClientRect()
     return clamp((clientX - r.left) / r.width, 0, 1)
   }
+  const scrubAt = (clientX: number) => {
+    const h = H0 + fracAt(clientX) * span
+    setScrub(clamp(Math.round(h * 4) / 4, FULL[0], FULL[1]))
+  }
   const toggleZoomAt = (clientX: number) => {
     if (zoomed) return setRange(FULL)
     const h = H0 + fracAt(clientX) * span
@@ -150,6 +164,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
       setGesture(true)
     } else if (pts.current.size === 1) {
       pan.current = { x0: e.clientX, r0: range, moved: false }
+      if (!(e.target as Element).closest('button')) scrubAt(e.clientX)
     }
   }
   const move = (e: PointerEvent) => {
@@ -161,19 +176,18 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
       const len0 = p.r0[1] - p.r0[0]
       const len = spanOf((len0 * p.d0) / Math.max(20, Math.abs(a - b)))
       const hMid = p.r0[0] + p.mid * len0
-      setRange(rangeAt(hMid - p.mid * len, len))
+      const midNow = (fracAt(a) + fracAt(b)) / 2
+      setRange(rangeAt(hMid - midNow * len, len))
       return
     }
     const q = pan.current
-    if (!q || q.r0[1] - q.r0[0] >= FULL_SPAN - 0.01) return
-    const dx = e.clientX - q.x0
-    if (!q.moved && Math.abs(dx) < 8) return
+    if (!q || (e.target as Element).closest('button')) return
+    if (!q.moved && Math.abs(e.clientX - q.x0) < 4) return
     if (!q.moved) {
       q.moved = true
       setGesture(true)
     }
-    const len = q.r0[1] - q.r0[0]
-    setRange(rangeAt(q.r0[0] - (dx / box.current!.getBoundingClientRect().width) * len, len))
+    scrubAt(e.clientX)
   }
   const end = (e: PointerEvent, isUp: boolean) => {
     if (!pts.current.has(e.pointerId)) return
@@ -247,6 +261,9 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
 
   const showNow = !!now && inRange(now.hour)
   const nowX = showNow ? hx(now!.hour) : -40
+  const showScrub = scrub !== null && inRange(scrub)
+  const scrubX = showScrub ? hx(scrub!) : -40
+  const hhmm = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
 
   // Marques horàries: cada 3 h, i més sovint com més s'amplia.
   const step = span > 12 ? 3 : span > 7 ? 2 : 1
@@ -328,6 +345,12 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
           {showNow && (
             <motion.circle cx={nowX} cy={ey(now!.hour)} r="7.5" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 400, damping: 18 }} />
           )}
+          {showScrub && (
+            <g aria-hidden="true">
+              <path d={`M${scrubX.toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-primary)" strokeWidth="2.5" />
+              <circle cx={scrubX} cy={ey(scrub!)} r="8" fill="var(--color-primary)" stroke="var(--color-surface)" strokeWidth="3" />
+            </g>
+          )}
 
           {/* Dia i nit: franja fina sota l'eix (fosca de nit), sol a la sortida i lluna a la posta. */}
           {layers.daynight && (
@@ -358,7 +381,15 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
             ))}
         </AnimatePresence>
 
-        {showNow && (
+        {showScrub && (
+          <div
+            className="num pointer-events-none absolute top-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-[13px] text-white"
+            style={{ left: pct(clamp(scrubX, 30, W - 30), W) }}
+          >
+            {hhmm(scrub!)}
+          </div>
+        )}
+        {showNow && !showScrub && (
           <motion.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}

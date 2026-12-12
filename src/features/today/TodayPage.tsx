@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, Coins, Lightbulb, Moon, Trophy, Zap } from 'lucide-react'
+import { CalendarCheck, Coins, Lightbulb, Moon, Trophy, X, Zap } from 'lucide-react'
 import { eur } from '../../core/costs/categories'
 import { expand } from '../../core/costs/hiddenCost'
 import { AnimatePresence, motion } from 'motion/react'
-import { useMemo, useState, useEffect } from 'react'
+import { useCallback, useMemo, useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { factorByKey } from '../../core/catalog'
@@ -197,7 +197,7 @@ function usePast(date: string, curve: HourEnergy[], nowHour?: number) {
   return { measured, checks }
 }
 
-function DayView({ date, prediction, isToday, showDate, onScore }: { date: string; prediction: Prediction; isToday: boolean; showDate: boolean; onScore: (n: number) => void }) {
+function DayView({ date, prediction, isToday, showDate, onScore }: { date: string; prediction: Prediction; isToday: boolean; showDate: boolean; onScore: Score }) {
   const { hours, curve, win, factors } = useDay(date, prediction)
   const [layers, toggle] = useLayers()
   const [picked, setPicked] = useState<{ f: ShownFactor; points?: number } | null>(null)
@@ -205,8 +205,10 @@ function DayView({ date, prediction, isToday, showDate, onScore }: { date: strin
   const h = now.getHours() + now.getMinutes() / 60
   const nowHour = isToday && h >= 6 ? h : undefined
   const { measured, checks } = usePast(date, curve, nowHour)
-  const score = wellbeing(curve, nowHour)
-  useEffect(() => onScore(score), [score, onScore])
+  const [scrub, setScrub] = useState<number | null>(null)
+  const score = wellbeing(curve, scrub ?? nowHour)
+  const caption = scrub !== null ? `a les ${Math.floor(scrub)}:${String(Math.round((scrub % 1) * 60)).padStart(2, '0')}` : nowHour !== undefined ? 'ara' : 'de mitjana'
+  useEffect(() => onScore(score, caption, scrub !== null ? () => setScrub(null) : undefined), [score, caption, scrub, onScore])
   const pts = contributions(prediction)
   return (
     <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
@@ -224,6 +226,8 @@ function DayView({ date, prediction, isToday, showDate, onScore }: { date: strin
         label={`Energia per hores, ${longDate(date)}. Millor moment ${win.label}`}
         onPick={(i) => setPicked({ f: factors[i], points: pts.find((x) => factorKeyOf(x.key) === factors[i].key)?.points })}
         onToggle={toggle}
+        scrub={scrub}
+        onScrub={setScrub}
       />
       <Suits p={prediction} />
       <Affects p={prediction} hours={hours} best={win.label} onPick={(f, points) => setPicked({ f, points })} />
@@ -240,7 +244,7 @@ const factorKeyOf = (k: string) =>
  * Setmana de dilluns a diumenge: barres amb bigoti i color d'estat. Els dies passats es veuen
  * apagats i ratllats i obren la fitxa del Diari; els que vénen obren el dia per hores.
  */
-function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; onOpen: (date: string) => void; onScore: (n: number) => void }) {
+function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; onOpen: (date: string) => void; onScore: Score }) {
   const nav = useNavigate()
   const today = localDay()
   const monday = addDays(today, -((dayOf(today).getDay() + 6) % 7))
@@ -261,7 +265,7 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
   })
   const future = rows.filter((r) => !r.past && r.score !== undefined).map((r) => r.score!)
   const avg = future.length ? Math.round(future.reduce((a, b) => a + b, 0) / future.length) : 0
-  useEffect(() => onScore(avg), [avg, onScore])
+  useEffect(() => onScore(avg, 'de mitjana'), [avg, onScore])
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <div className="grid grid-cols-7 items-end gap-1 rounded-[28px] bg-surface px-2 pb-3 pt-4">
@@ -403,11 +407,16 @@ function PeriodTabs({ view, onPick }: { view: View; onPick: (v: View) => void })
   )
 }
 
+/** El número de dalt: valor, què representa i, si s'ha triat una hora, com tornar a ara. */
+type Score = (n: number, caption: string, reset?: () => void) => void
+
 export function TodayPage() {
   const p = usePrediction()
   const [view, setView] = useState<View>('avui')
   const [day, setDay] = useState<string | null>(null)
-  const [score, setScore] = useState<number | null>(null)
+  const [shown, setShown] = useState<{ n: number; caption: string; reset?: () => void } | null>(null)
+  const setScore = useCallback<Score>((n, caption, reset) => setShown({ n, caption, reset }), [])
+  const score = shown?.n ?? null
   const pick = (v: View) => {
     setView(v)
     setDay(null)
@@ -452,6 +461,16 @@ export function TodayPage() {
       {header}
       <LongSymptomAlert />
       <AnimatePresence>{score !== null && <Gauge score={score} />}</AnimatePresence>
+      <div className="flex h-9 items-center justify-center">
+        {shown?.reset ? (
+          <button onClick={shown.reset} className="flex h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-[15px] font-bold text-primary">
+            <span className="num">{shown.caption}</span>
+            <X size={16} strokeWidth={2.6} aria-label="Torna a ara" />
+          </button>
+        ) : (
+          <span className="text-[15px] font-semibold text-muted">{shown?.caption}</span>
+        )}
+      </div>
       <div className="mt-3 min-w-0">{content}</div>
     </>
   )
