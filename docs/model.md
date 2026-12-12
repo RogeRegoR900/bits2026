@@ -81,9 +81,11 @@ Tot el model viu a `src/core/predictor/` i la UI només hi entra per **`src/core
 
 **Variables actuals**: calor (`tempMax`), fred (`coldMin` = graus per sota de 12 °C a la mínima), primers freds (`firstCold` = baixada respecte la mitjana de les 2 setmanes anteriors), canvi brusc (`tempDelta24h`), hores de llum (`daylight`, calculades amb la latitud), humitat, baixada de pressió, son, estrès, activitat, fatiga dels 3 dies anteriors, dies des del brot i pols en repòs.
 
+El **son** és el de la nit anterior (registre del mateix dia; si falta, 7 h). L'**estrès** i l'**activitat** són els de l'últim registre **anterior** al dia: els del mateix dia no se saben quan es fa la previsió. Per això el que s'anota avui compta a partir de la previsió de demà.
+
 **Canviar el model** (p. ex. un ONNX entrenat amb el dataset de l'organització): implementeu `Predictor` de `types.ts` i torneu-lo a `createModel` d'`index.ts`. Si canvieu variables, actualitzeu `FEATURES`, `labels.ts`, `population-weights.json` i el mapa de textos de `src/features/today/forecast.ts` (`explainFactor`).
 
-**Comprovar-lo**: `npm run check-model` genera els tres perfils demo (Marta: calor; Jordi: fred, primers freds i canvis bruscos; Núria: ELA, cansament acumulat) i mostra els pesos poblacionals → personals al costat dels reals. Resultat del 12/12: Marta calor 1,31 (real 1,1), son −0,59 (−0,7); Jordi fred 1,03 (0,8), primers freds 0,89 (0,7), canvi brusc 0,57 (0,6); Núria fatiga acumulada 0,99 (0,9).
+**Comprovar-lo**: `npm run check-model [llavors] [dies]` genera els tres perfils demo (Marta: calor; Jordi: fred, primers freds i canvis bruscos; Núria: ELA, cansament acumulat) i mostra la mitjana i la desviació dels pesos personals al costat dels reals. **No us fieu d'una sola llavor**: amb el pes del recent, un any compta com uns 85 dies i un pes pot variar ±0,2. Resultat del 12/12 amb 10 llavors: Marta calor 1,02 (real 1,1), son −0,56 (−0,7); Jordi fred 0,72 (0,8), primers freds 0,73 (0,7), canvi brusc 0,66 (0,6); Núria fatiga acumulada 0,67 (0,9). Amb 3000 dies i sense regularització els pesos convergeixen als reals.
 
 **Benestar sobre 100** (`energy.ts`): `0,2 + 0,68 · (1 − risc)` + ritme del dia (millor al matí, baixada cap a les 16 h) − calor per sobre de 27 °C. Punts d'un factor = −impacte × risc·(1−risc) × 100.
 
@@ -98,4 +100,4 @@ El model logístic dona la previsió del dia **abans** de saber com t'ha anat. A
    - **Que torni avui** (`pattern.ts`): probabilitat de repetició apresa de l'historial amb un prior Beta (0,4, força 5) i l'interval típic entre episodis. A cada hora es resta el valor esperat, **condicionat a no haver-lo tingut fins ara** (com més estona passa, menys risc).
    - **«Com estic»**: la corba passa pel valor dit i torna a la previsió en ~3 h.
 
-**Comprovar-ho**: `npm run check-model` també mostra el patró après (el sintètic té una repetició real de 0,5: surt 0,50 / 0,57 / 0,38) i el Brier dels últims 60 dies sense entrenar-los: freqüència 0,225 · model 0,217 · model + dies semblants 0,217 (Marta). Amb aquest pacient sintètic els dies semblants no milloren res perquè les dades s'han generat amb un model logístic; serviran quan les dades reals tinguin interaccions que el model lineal no capta.
+**Comprovar-ho**: `npm run check-model` també mostra el patró après (el sintètic té una repetició real de 0,5: surt 0,52 / 0,48 / 0,50 de mitjana) i el Brier dels últims 60 dies sense entrenar-los: freqüència 0,218 · model 0,189 · model + dies semblants 0,189 (Marta, 10 llavors). Amb aquest pacient sintètic els dies semblants no milloren res perquè les dades s'han generat amb un model logístic; serviran quan les dades reals tinguin interaccions que el model lineal no capta.
