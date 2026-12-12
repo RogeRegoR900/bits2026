@@ -43,7 +43,7 @@ export function dailyWeather(hours: WeatherHour[]): Map<string, DailyWeather> {
 export const isBadDay = (c: Checkin, episodes: Episode[]) =>
   c.fatigue >= 7 || episodes.some((e) => e.start.slice(0, 10) <= c.date && (e.end ?? e.start).slice(0, 10) >= c.date && e.intensity >= 3)
 
-interface Sources {
+export interface Sources {
   checkins: Map<string, Checkin>
   weather: Map<string, DailyWeather>
   wearable: Map<string, WearableDay>

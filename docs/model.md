@@ -99,3 +99,15 @@ El model logístic dona la previsió del dia **abans** de saber com t'ha anat. A
    - **«Com estic»**: la corba passa pel valor dit i torna a la previsió en ~3 h.
 
 **Comprovar-ho**: `npm run check-model` també mostra el patró après (el sintètic té una repetició real de 0,5: surt 0,50 / 0,57 / 0,38) i el Brier dels últims 60 dies sense entrenar-los: freqüència 0,225 · model 0,217 · model + dies semblants 0,217 (Marta). Amb aquest pacient sintètic els dies semblants no milloren res perquè les dades s'han generat amb un model logístic; serviran quan les dades reals tinguin interaccions que el model lineal no capta.
+
+## El futur no se sap (branca `model-incertesa`)
+
+Fins ara, per a un dia futur el model copiava el son, l'estrès i l'activitat de l'últim registre com si fossin segurs, i tractava igual la meteo de demà que la de d'aquí a 10 dies. Ara el que encara no se sap entra com a incertesa, i el risc és la **mitjana sobre aquesta incertesa**, no el risc dels valors esperats.
+
+1. **Variables personals** (`uncertainty.ts`): previsió AR(1) apresa de la persona (mitjana, desviació i persistència d'un dia al següent dels últims 90 dies, amb prior). Demà s'assembla a avui; d'aquí a una setmana, al teu dia habitual. Error σ·√(1 − ρ^2h).
+2. **Meteo**: error de previsió ≈ 1,2 °C el primer dia i 0,6 °C més cada dia, fins al sostre del clima (5 °C).
+3. **Risc esperat** (`logistic.ts`, `expectedRisk`): E[σ(z)] ≈ σ(μ / √(1 + πv/8)), amb v = Σ (pes · σ / std)². Com més incert, més a prop del 50 %: els dies que semblaven bons baixen. Fila «Incertesa» a «Què m'afecta» (`Prediction.uncertainty`).
+4. **Imprevistos** (`nowcast.ts`, `pattern.ts`): si encara no hi ha hagut cap episodi, en pot venir un. Probabilitat amb riscos proporcionals, 1 − (1 − pDay)^(risc / risc habitual), amb el ritme d'episodis de la persona (els dies recents pesen més); hora d'inici segons quan solen començar els seus, condicionada a no haver-lo tingut fins ara. Les hores que vénen baixen pel valor esperat. Fila «Imprevistos».
+5. **Franja asimètrica**: per dalt arriba fins a «no passa res»; per baix s'eixampla amb la desviació dels episodis que poden venir i de la incertesa del risc.
+
+**Comprovar-ho** (`npm run check-model`): predint a 1, 3 i 7 dies vista amb soroll de previsió meteo, el Brier amb incertesa és igual o millor que sense en els tres perfils (Marta, a 7 dies: 0,297 → 0,281; Núria: 0,285 → 0,273; Jordi: 0,211 → 0,207). La probabilitat d'episodi encerta la freqüència real per a la Marta (13 % / 12 %) i el Jordi (17 % / 18 %); la Núria (ELA) empitjora al final de l'any i el model va per darrere (11 % / 28 %). Amb la Marta, el benestar de demà en endavant baixa uns 6-9 punts; el d'avui gairebé no canvia.

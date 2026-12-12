@@ -1,6 +1,6 @@
 import type { Episode } from '../db'
 import { energyAt, type HourEnergy } from './energy'
-import type { EpisodePattern } from './pattern'
+import { depthOf, episodeChance, type EpisodePattern } from './pattern'
 
 /**
  * Ajust d'avui amb el que ja ha passat (com la previsió del temps, que es corregeix amb cada
@@ -14,14 +14,16 @@ import type { EpisodePattern } from './pattern'
  * 3. Cada «Com estic» ancora la corba: passa pel valor que has dit i torna a poc a poc cap a la
  *    previsió (unes 3 h).
  *
+ * 4. Imprevistos: el que encara no ha passat no se sap. Si avui no hi ha hagut cap episodi, pot
+ *    venir-ne un a qualsevol hora que queda: la probabilitat surt del risc del dia i del teu ritme
+ *    d'episodis, i l'hora, de quan solen començar els teus. Les hores futures baixen pel valor
+ *    esperat i la franja d'incertesa s'eixampla cap avall (els episodis només treuen energia).
+ *
  * Tot és additiu i per parts, de manera que cada part es pot ensenyar com una fila amb punts.
  */
 
 const STEP = 0.25
 
-/** Quanta energia (0-1) treu un episodi segons la intensitat (2 lleu, 3 moderat, 4 fort). */
-const DEPTH: Record<number, number> = { 1: 0.1, 2: 0.15, 3: 0.28, 4: 0.4, 5: 0.45 }
-const depthOf = (e: Episode) => (e.type === 'brot' ? 0.4 : (DEPTH[e.intensity] ?? 0.25))
 /** Recuperació després d'un episodi (h) i quant dura l'efecte d'un «Com estic» (h). */
 const RECOVER = 1.5
 const CHECK_FADE = 3
@@ -31,13 +33,15 @@ const REPEAT_SHARE = 0.6
 const hourIn = (stamp: string, date: string) => (stamp.slice(0, 10) < date ? 0 : stamp.slice(0, 10) > date ? 24 : Number(stamp.slice(11, 13)) + Number(stamp.slice(14, 16)) / 60)
 
 export interface LivePart {
-  kind: 'episode' | 'repeat' | 'check'
+  kind: 'episode' | 'repeat' | 'unforeseen' | 'check'
   /** Episodi (per a 'episode' i 'repeat', l'últim del dia). */
   episode?: Episode
   /** Hora del «Com estic». */
   at?: number
-  /** Canvi d'energia (−1 a 1) a l'hora h. */
+  /** Canvi d'energia (−1 a 1) a l'hora h (valor esperat). */
   delta: (h: number) => number
+  /** Variància d'aquest canvi a l'hora h: les parts que encara no se saben (repetició, imprevistos). */
+  variance?: (h: number) => number
 }
 
 export interface Nowcast {
@@ -45,6 +49,13 @@ export interface Nowcast {
   parts: LivePart[]
   /** Probabilitat que en vingui un altre (des d'ara), si n'hi ha hagut algun avui. */
   repeatChance?: number
+  /** Probabilitat de tenir un episodi d'aquí al final del dia, si encara no n'hi ha hagut cap. */
+  unforeseenChance?: number
+  /**
+   * Marge extra a l'hora h per les parts incertes: `up` és fins on arribaria si no passa res
+   * (la corba és un valor esperat) i `down`, la desviació típica cap avall.
+   */
+  spread: (h: number) => { up: number; down: number }
 }
 
 export function nowcast(
@@ -54,6 +65,8 @@ export function nowcast(
   checks: { hour: number; energy: number }[],
   pattern: EpisodePattern,
   now?: number,
+  /** Risc del dia segons el model. Sense, no es compten els imprevistos. */
+  dayRisk?: number,
 ): Nowcast {
   const parts: LivePart[] = []
   const eps = [...episodes].sort((a, b) => a.start.localeCompare(b.start))
@@ -89,10 +102,51 @@ export function nowcast(
     const sFrom = survive(from)
     const d = (sym.reduce((a, e) => a + depthOf(e), 0) / sym.length) * REPEAT_SHARE
     repeatChance = 1 - survive(24) / sFrom
+    const q = (h: number) => (h <= from ? 0 : (sFrom - survive(h)) / sFrom)
     parts.push({
       kind: 'repeat',
       episode: last,
-      delta: (h) => (h <= from ? 0 : -d * ((sFrom - survive(h)) / sFrom)),
+      delta: (h) => -d * q(h),
+      variance: (h) => d * d * q(h) * (1 - q(h)),
+    })
+  }
+
+  // 4. Imprevistos: un primer episodi que encara no ha arribat.
+  let unforeseenChance: number | undefined
+  if (!sym.length && dayRisk !== undefined) {
+    const from = now ?? base[0].hour
+    const P = episodeChance(pattern, dayRisk)
+    const f = pattern.startHour
+    // Probabilitat (sense condicionar) que el primer episodi del dia hagi començat abans de t.
+    const F = (t: number) => {
+      let acc = 0
+      for (let b = 0; b < 24 && b < t; b++) acc += f[b] * Math.min(1, t - b)
+      return acc
+    }
+    const none = 1 - P * F(from)
+    unforeseenChance = (P * (1 - F(from))) / none
+    // Densitat de començar a t sabent que fins ara no n'hi ha hagut cap.
+    const g = (t: number) => (P * f[Math.floor(t) % 24]) / none
+    // Efecte a h d'un episodi que comença a t: tot mentre dura, i es recupera després.
+    const k = (u: number) => (u < 0 ? 0 : u <= pattern.duration ? 1 : Math.exp(-(u - pattern.duration) / RECOVER))
+    const d = pattern.depth
+    const moments = (h: number) => {
+      let m1 = 0
+      let m2 = 0
+      for (let t = from + STEP / 2; t < h; t += STEP) {
+        const w = g(t) * STEP * k(h - t)
+        m1 += w
+        m2 += w * k(h - t)
+      }
+      return [m1, m2]
+    }
+    parts.push({
+      kind: 'unforeseen',
+      delta: (h) => -d * moments(h)[0],
+      variance: (h) => {
+        const [m1, m2] = moments(h)
+        return d * d * Math.max(0, m2 - m1 * m1)
+      },
     })
   }
 
@@ -108,5 +162,10 @@ export function nowcast(
   }
 
   const curve = hours.map((hour) => ({ hour, energy: Math.max(0.03, Math.min(0.97, energyAt(base, hour) + sum(hour))) }))
-  return { curve, parts, repeatChance }
+  const uncertain = parts.filter((p) => p.variance)
+  const spread = (h: number) => ({
+    up: -uncertain.reduce((a, p) => a + p.delta(h), 0),
+    down: Math.sqrt(uncertain.reduce((a, p) => a + p.variance!(h), 0)),
+  })
+  return { curve, parts, repeatChance, unforeseenChance, spread }
 }

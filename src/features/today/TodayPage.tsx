@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, ChevronLeft, ChevronRight, CircleCheck, Coins, History, Lightbulb, Moon, Repeat, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Coins, Dices, History, Lightbulb, Moon, Repeat, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
 import { Tired } from '../../core/icons'
 import { SECTION_TITLE, StatTile } from '../../ui/kit'
 import { eur } from '../../core/costs/categories'
@@ -12,7 +12,7 @@ import { factorByKey, symptomByKey, type SymptomKey } from '../../core/catalog'
 import { db, type WeatherHour } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { usePrefs } from '../../core/prefs/prefs'
-import { addDays, bandOf, contributionsAt, energyAt, energyCurve, marginAt, nowcast, wellbeing, type EpisodePattern, type Nowcast, type Prediction } from '../../core/predictor'
+import { addDays, bandOf, contributionsAt, energyAt, energyCurve, marginAt, nowcast, riskSpread, wellbeing, type EpisodePattern, type Nowcast, type Prediction } from '../../core/predictor'
 import type { OpenWeights } from '../../core/predictor/types'
 import { BAND_COLOR, Gauge } from '../../ui/Gauge'
 import { Leaves } from '../../ui/Leaves'
@@ -290,7 +290,7 @@ type Info = NonNullable<Parameters<typeof InfoSheet>[0]['info']>
  * Files de «Què m'afecta» que no són factors del model: dies semblants (qualsevol dia) i, avui,
  * cada episodi, el risc que es repeteixi i cada «Com estic», amb els punts a l'hora que es mira.
  */
-function liveRows({ live, lookAt, prediction, pattern, openEpisode, openInfo }: { live: Nowcast | null; lookAt?: number; prediction: Prediction; pattern: EpisodePattern; openEpisode: (id: number) => void; openInfo: (i: Info) => void }): Row[] {
+function liveRows({ live, lookAt, prediction, pattern, openEpisode, openInfo }: { live: Nowcast; lookAt?: number; prediction: Prediction; pattern: EpisodePattern; openEpisode: (id: number) => void; openInfo: (i: Info) => void }): Row[] {
   const rows: Row[] = []
   const s = prediction.similar
   if (s) {
@@ -309,9 +309,29 @@ function liveRows({ live, lookAt, prediction, pattern, openEpisode, openInfo }: 
         }),
     })
   }
-  if (!live || lookAt === undefined) return rows
+  const u = prediction.uncertainty
+  if (u && Math.abs(prediction.risk - u.pointRisk) >= 0.005) {
+    const points = -0.68 * (prediction.risk - u.pointRisk) * 100
+    rows.push({
+      key: 'uncertain',
+      icon: CircleHelp,
+      label: 'Incertesa',
+      points,
+      onPick: () =>
+        openInfo({
+          icon: CircleHelp,
+          title: 'Incertesa',
+          points,
+          why: `Hi ha coses d’aquest dia que encara no sabem: com dormiràs, l’estrès o el temps exacte. Com més lluny és el dia, menys se sap, i la previsió s’acosta al teu dia habitual. Si ho sabéssim tot, el risc seria d’un ${Math.round(u.pointRisk * 100)} %; comptant el que no sabem, és d’un ${Math.round(prediction.risk * 100)} %.`,
+        }),
+    })
+  }
+  if (!live) return rows
+  // Sense hora triada (un altre dia), els punts són la mitjana de les hores de dia, com el benestar.
+  const day = Array.from({ length: 13 }, (_, i) => 9 + i)
+  const at = (part: Nowcast['parts'][number]) => (lookAt !== undefined ? part.delta(lookAt) : day.reduce((a, h) => a + part.delta(h), 0) / day.length) * 100
   for (const part of live.parts) {
-    const points = part.delta(lookAt) * 100
+    const points = at(part)
     const e = part.episode
     if (part.kind === 'episode' && e) rows.push({ key: `ep${e.id}`, icon: episodeIcon(e), label: episodeLabel(e.type), points, onPick: () => openEpisode(e.id!) })
     if (part.kind === 'repeat') {
@@ -320,6 +340,12 @@ function liveRows({ live, lookAt, prediction, pattern, openEpisode, openInfo }: 
         ? `Dels teus ${pattern.days} dies amb algun episodi, en ${pattern.repeats} te’n va venir un altre més tard, unes ${Math.round(pattern.gap)} h després. Comptant l’estona que ja ha passat sense que torni, la probabilitat que torni avui és d’un ${pct} %.`
         : `Encara tens pocs episodis anotats per saber el teu patró; fem servir el més habitual. La probabilitat que torni avui és d’un ${pct} %.`
       rows.push({ key: 'repeat', icon: Repeat, label: 'Que torni avui', points, onPick: () => openInfo({ icon: Repeat, title: 'Que torni avui', points, why, todo: 'Si pots, deixa les hores que vénen per a coses tranquil·les.' }) })
+    }
+    if (part.kind === 'unforeseen') {
+      const pct = Math.round((live.unforeseenChance ?? 0) * 100)
+      const peak = pattern.startHour.indexOf(Math.max(...pattern.startHour))
+      const why = `Encara no sabem si tindràs algun episodi. Amb la previsió d’aquest dia i el teu historial, la probabilitat és d’un ${pct} %; els teus solen començar cap a les ${peak} h. Per això la corba baixa una mica i la franja s’eixampla cap avall.`
+      rows.push({ key: 'unforeseen', icon: Dices, label: 'Imprevistos', points, onPick: () => openInfo({ icon: Dices, title: 'Imprevistos', points, why }) })
     }
     if (part.kind === 'check' && part.at !== undefined) {
       const at = part.at
@@ -378,8 +404,9 @@ function DayView({ date, prediction, weights, pattern, isToday, showDate, onScor
   const nowHour = isToday && h >= 6 ? h : undefined
   const { checks, episodes, eps } = usePast(date)
   // Avui, la previsió es corregeix amb el que ja ha passat (episodis, «Com estic» i el teu patró).
-  const live = useMemo(() => (isToday ? nowcast(forecast, date, eps, checks, pattern, nowHour) : null), [isToday, forecast, date, eps, checks, pattern, nowHour])
-  const curve = live?.curve ?? forecast
+  // Qualsevol dia, el que encara no ha passat (imprevistos) baixa les hores que vénen.
+  const live = useMemo(() => nowcast(forecast, date, isToday ? eps : [], isToday ? checks : [], pattern, nowHour, prediction.risk), [isToday, forecast, date, eps, checks, pattern, nowHour, prediction.risk])
+  const curve = live.curve
   // Rellotge simulat (demo): segueix la corba corregida, amb una mica de soroll.
   const measured: Point[] = []
   if (wearable && nowHour !== undefined)
@@ -401,6 +428,11 @@ function DayView({ date, prediction, weights, pattern, isToday, showDate, onScor
         factors={factors}
         now={nowHour !== undefined ? { hour: nowHour, text: `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}` } : undefined}
         confidence={prediction.confidence}
+        spread={(t) => {
+          const s = live.spread(t)
+          const r = riskSpread(prediction)
+          return { up: s.up + r, down: Math.hypot(s.down, r) }
+        }}
         layers={layers}
         onToggle={toggle}
         measured={measured}
@@ -429,7 +461,7 @@ const factorKeyOf = (k: string) =>
  */
 const MONTH_SHORT = ['gen.', 'febr.', 'març', 'abr.', 'maig', 'juny', 'jul.', 'ag.', 'set.', 'oct.', 'nov.', 'des.']
 
-function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; onOpen: (date: string) => void; onScore: Score }) {
+function WeekView({ week, pattern, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; pattern: EpisodePattern; onOpen: (date: string) => void; onScore: Score }) {
   const nav = useNavigate()
   const today = localDay()
   const thisMonday = addDays(today, -((dayOf(today).getDay() + 6) % 7))
@@ -453,11 +485,11 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
     const pred = week.find((w) => w.date === date)?.prediction
     const past = date < today
     const hours = weather.filter((h) => h.hour.startsWith(date))
-    const score = pred ? wellbeing(energyCurve(pred.risk, hours, 6, 24)) : undefined
+    const score = pred ? wellbeing(nowcast(energyCurve(pred.risk, hours, 6, 24), date, [], [], pattern, undefined, pred.risk).curve) : undefined
     const real = checkins.find((c) => c.date === date)
     const pastScore = real ? Math.round(100 - real.fatigue * 8) : undefined
     const ahead = Math.max(0, (Date.parse(date) - Date.parse(today)) / 86_400_000)
-    const m = pred ? Math.round(marginAt(pred.confidence, ahead * 24) * 100) : 0
+    const m = pred ? Math.round(Math.hypot(marginAt(pred.confidence, ahead * 24), riskSpread(pred)) * 100) : 0
     const top = pred ? [...pred.factors].sort((a, b) => b.impact - a.impact)[0] : undefined
     const f = top && top.impact > 0.1 ? explainFactor(top, hours, '') : undefined
     return { date, past, score: past ? pastScore : score, m, f }
@@ -661,7 +693,7 @@ export function TodayPage() {
   const weekShown = view === 'setmana' && !opened
   const content =
     view === 'setmana' && !opened ? (
-      <WeekView key="week" week={p.week} onOpen={setDay} onScore={setScore} />
+      <WeekView key="week" week={p.week} pattern={p.pattern} onOpen={setDay} onScore={setScore} />
     ) : opened ? (
       <DayView key={opened.date} date={opened.date} prediction={opened.prediction} weights={weights} pattern={p.pattern} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} />
     ) : view === 'dema' ? (

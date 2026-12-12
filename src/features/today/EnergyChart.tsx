@@ -94,6 +94,8 @@ interface ChartProps {
   /** Hora actual (només avui). */
   now?: { hour: number; text: string }
   confidence: number
+  /** Marge extra de les parts que encara no se saben (episodis que poden venir): vegeu `Nowcast.spread`. */
+  spread?: (h: number) => { up: number; down: number }
   label: string
   layers: Layers
   /** Dades mesurades pel rellotge fins ara. */
@@ -117,7 +119,7 @@ interface ChartProps {
  * gràfic tria una hora (i es pot arrossegar); dos dits amplien i desplacen (o Ctrl + roda); un cop ampliat, arrossegar amb un dit desplaça (l'hora es tria amb un toc), i un
  * doble toc amplia o torna al dia sencer.
  */
-export function EnergyChart({ curve, hours, factors, now, confidence, label, layers, measured, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
+export function EnergyChart({ curve, hours, factors, now, confidence, spread, label, layers, measured, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
   const [scrubOwn, setScrubOwn] = useState<number | null>(null)
   const scrub = scrubProp !== undefined ? scrubProp : scrubOwn
   const setScrub = (h: number | null) => {
@@ -264,8 +266,16 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
   const seen = measured.filter((m) => m.hour >= H0 - 0.5 && m.hour <= H1 + 0.5).sort((a, b) => a.hour - b.hour)
   const pastLine = seen.length > 1 ? toPath(seen.map((m) => [hx(m.hour), yOf(m.energy)])) : ''
   const ahead = (h: number) => (now ? h - now.hour : h - 6)
+  // Franja: el marge del model i, a sobre, el que encara no se sap. Per dalt arriba fins a «no passa
+  // res»; per baix s'eixampla amb la incertesa dels episodis que poden venir.
+  const edge = (h: number, side: 1 | -1) => {
+    const m = marginAt(confidence, ahead(h))
+    const s = spread?.(h) ?? { up: 0, down: 0 }
+    const e = energyAt(curve, h) + (side > 0 ? s.up + m : -Math.sqrt(m * m + s.down * s.down))
+    return Math.max(0, Math.min(1, e))
+  }
   const band = forecast
-    ? `${toPath(fs.map((h) => [hx(h), yOf(energyAt(curve, h) + marginAt(confidence, ahead(h)))]))} ${toPath(fs.map((h) => [hx(h), yOf(energyAt(curve, h) - marginAt(confidence, ahead(h)))] as [number, number]).reverse()).replace('M', 'L')} Z`
+    ? `${toPath(fs.map((h) => [hx(h), yOf(edge(h, 1))]))} ${toPath(fs.map((h) => [hx(h), yOf(edge(h, -1))] as [number, number]).reverse()).replace('M', 'L')} Z`
     : ''
 
   // Temperatura (normalitzada a l'alçada del gràfic sobre tot el dia) i canvis bruscos.

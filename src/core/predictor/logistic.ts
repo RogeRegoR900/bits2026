@@ -74,7 +74,7 @@ export class LogisticPredictor implements Predictor {
     this.w = { ...this.w, bias: b, weights: w, trainedOn: { days: n, source: 'personal' } }
   }
 
-  predict(features: DayFeatures, horizon: Prediction['horizon'] = '24h'): Prediction {
+  predict(features: DayFeatures, horizon: Prediction['horizon'] = '24h', sd: Partial<DayFeatures> = {}): Prediction {
     const factors = FEATURES.map((key) => ({
       key,
       label: FEATURE_LABELS[key].label,
@@ -83,11 +83,20 @@ export class LogisticPredictor implements Predictor {
     })).sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact))
     const logit = this.w.bias + factors.reduce((s, f) => s + f.impact, 0)
     const days = this.w.trainedOn.days
+    // Variància de la log-odds per les variables que encara no se saben (independents).
+    const v = FEATURES.reduce((a, k) => a + ((this.w.weights[k] * (sd[k] ?? 0)) / (this.w.std[k] || 1)) ** 2, 0)
     return {
-      risk: sigmoid(logit),
+      risk: expectedRisk(logit, v),
+      uncertainty: v > 0 ? { sd: Math.sqrt(v), pointRisk: sigmoid(logit) } : undefined,
       horizon,
       factors,
       confidence: Math.min(1, 0.35 + days / 90),
     }
   }
 }
+
+/**
+ * Risc mitjà quan la log-odds és normal (mitjana `mu`, variància `v`): aproximació probit,
+ * E[σ(z)] ≈ σ(mu / √(1 + πv/8)). Com més incert, més a prop del 50 %.
+ */
+export const expectedRisk = (mu: number, v: number) => sigmoid(mu / Math.sqrt(1 + (Math.PI * v) / 8))

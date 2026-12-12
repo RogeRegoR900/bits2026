@@ -4,7 +4,7 @@ import { daysBetween } from '../costs/hiddenCost'
 import { db, type WeatherHour } from '../db'
 import { localDay } from '../diary/day'
 import { streak } from '../gamification'
-import { addDays, bandOf, buildSources, createModel, energyCurve, featuresFor, labeledHistory, wellbeing } from '../predictor'
+import { addDays, bandOf, buildSources, createModel, energyCurve, episodePattern, forecastFeatures, labeledHistory, learnHabits, nowcast, wellbeing } from '../predictor'
 import { getPrefs } from '../prefs/prefs'
 import { inQuiet, markSent, permission, sentToday, show, type NotifyKind, type NotifyMessage } from './notify'
 
@@ -32,8 +32,17 @@ async function forecast(today: string) {
   model.train(history)
   const tomorrow = addDays(today, 1)
   const hoursOf = (d: string) => weather.filter((w) => w.hour.startsWith(d))
-  const curveToday = energyCurve(model.predict(featuresFor(today, sources), '24h').risk, hoursOf(today), 6, 24)
-  const curveTomorrow = energyCurve(model.predict(featuresFor(tomorrow, sources), '48h').risk, hoursOf(tomorrow), 6, 24)
+  // Com al Pronòstic: el que encara no se sap entra com a incertesa, i els episodis que poden venir baixen la corba.
+  const habits = learnHabits(sources, today)
+  const past = history.filter((h) => !h.date || h.date < today)
+  const pattern = episodePattern(episodes, today, past)
+  const curveOf = (d: string, horizon: '24h' | '48h') => {
+    const f = forecastFeatures(d, today, sources, habits)
+    const risk = model.predict(f.mean, horizon, f.sd).risk
+    return nowcast(energyCurve(risk, hoursOf(d), 6, 24), d, [], [], pattern, undefined, risk).curve
+  }
+  const curveToday = curveOf(today, '24h')
+  const curveTomorrow = curveOf(tomorrow, '48h')
   // Millor moment: la franja contínua a prop del màxim, de 7 a 22 h (com al Pronòstic).
   const day = curveToday.filter((c) => c.hour >= 7 && c.hour <= 22)
   const max = Math.max(...day.map((c) => c.energy))

@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../core/db'
-import { addDays, buildSources, createModel, episodePattern, featuresFor, isoDay, labeledHistory, withSimilarDays, type Prediction } from '../../core/predictor'
+import { addDays, buildSources, createModel, episodePattern, forecastFeatures, isoDay, labeledHistory, learnHabits, withSimilarDays, type Prediction } from '../../core/predictor'
 import { usePrefs } from '../../core/prefs/prefs'
 
 /**
  * Entrena el model amb l'historial local (els dies recents pesen més) i prediu avui, demà i la
- * setmana; cada predicció es corregeix amb els dies semblants del teu historial. També aprèn el teu
+ * setmana, comptant que com més lluny, menys se sap; cada predicció es corregeix amb els dies semblants del teu historial. També aprèn el teu
  * patró d'episodis (si després d'un en sol venir un altre). Es recalcula quan canvien les dades.
  */
 export function usePrediction() {
@@ -24,9 +24,11 @@ export function usePrediction() {
     const today = isoDay(new Date())
     const w = model.getWeights()
     const past = history.filter((h) => !h.date || h.date < today)
+    // El que encara no se sap (son, estrès, meteo d'aquí a uns dies) entra com a incertesa.
+    const habits = learnHabits(sources, today)
     const predict = (day: string, horizon: Prediction['horizon']) => {
-      const f = featuresFor(day, sources)
-      return withSimilarDays(model.predict(f, horizon), f, past, w)
+      const f = forecastFeatures(day, today, sources, habits)
+      return withSimilarDays(model.predict(f.mean, horizon, f.sd), f.mean, past, w)
     }
     const week = Array.from({ length: 14 }, (_, i) => {
       const day = addDays(today, i)
@@ -38,7 +40,7 @@ export function usePrediction() {
       today: week[0].prediction,
       tomorrow: week[1].prediction,
       week,
-      pattern: episodePattern(episodes, today),
+      pattern: episodePattern(episodes, today, past),
     }
   }, [location.lat, location.lon, sensitivity])
 }

@@ -2,7 +2,7 @@ import { factorByKey, type FactorKey } from '../../core/catalog'
 import { hiddenCost } from '../../core/costs/hiddenCost'
 import { db, type Episode, type WeatherHour } from '../../core/db'
 import { localDay } from '../../core/diary/day'
-import { addDays, buildSources, createModel, FEATURES, featuresFor, isBadDay, labeledHistory, priorFor, type FeatureKey } from '../../core/predictor'
+import { addDays, buildSources, createModel, FEATURES, forecastFeatures, isBadDay, labeledHistory, learnHabits, priorFor, type FeatureKey } from '../../core/predictor'
 import type { Prefs } from '../../core/prefs/prefs'
 
 /**
@@ -120,10 +120,16 @@ export async function loadReport(prefs: Prefs) {
     for (const h of byDay.get(addDays(d, -364)) ?? []) extra.push({ ...h, hour: d + h.hour.slice(10) })
   }
   const futureSources = buildSources(checkins, [...weather, ...extra], wearable, episodes, prefs.location)
+  // Com més lluny, menys se sap (son, estrès, temps): el risc és la mitjana sobre aquesta incertesa.
+  const habits = learnHabits(futureSources, today)
+  const predictAhead = (d: string) => {
+    const f = forecastFeatures(d, today, futureSources, habits)
+    return model.predict(f.mean, '48h', f.sd).risk
+  }
   const next: WeekBar[] = Array.from({ length: NEXT_WEEKS }, (_, i) => {
     const start = addDays(monday, (i + 1) * 7)
     let value = 0
-    for (let k = 0; k < 7; k++) value += model.predict(featuresFor(addDays(start, k), futureSources), '48h').risk
+    for (let k = 0; k < 7; k++) value += predictAhead(addDays(start, k))
     return {
       start,
       value,
@@ -134,7 +140,7 @@ export async function loadReport(prefs: Prefs) {
   })
   // La setmana en curs: el que ja ha passat + el que es preveu.
   const cur = past.at(-1)!
-  for (let d = addDays(today, 1); d <= addDays(monday, 6); d = addDays(d, 1)) cur.value += model.predict(featuresFor(d, futureSources), '48h').risk
+  for (let d = addDays(today, 1); d <= addDays(monday, 6); d = addDays(d, 1)) cur.value += predictAhead(d)
 
   // Mesos.
   const months = new Map<string, MonthRow>()

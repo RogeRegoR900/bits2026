@@ -39,6 +39,11 @@ export interface Prediction {
    * i quant han mogut el risc (log-odds, positiu = més risc). `risk` ja ho inclou.
    */
   similar?: { days: number; bad: number; shift: number; modelRisk: number }
+  /**
+   * Quant no se sap d'aquest dia (desviació típica en log-odds, per les variables que encara són
+   * previsió). `risk` ja és la mitjana sobre aquesta incertesa; `pointRisk`, el risc dels valors esperats.
+   */
+  uncertainty?: { sd: number; pointRisk: number }
 }
 
 /** Pesos oberts: el que veuen l'usuari i el metge. */
@@ -64,5 +69,6 @@ export interface Predictor {
   readonly name: string
   getWeights(): OpenWeights
   train(history: LabeledDay[]): void
-  predict(features: DayFeatures, horizon?: Prediction['horizon']): Prediction
+  /** `sd`: desviació típica de les variables que encara no se saben (vegeu uncertainty.ts). */
+  predict(features: DayFeatures, horizon?: Prediction['horizon'], sd?: Partial<DayFeatures>): Prediction
 }
