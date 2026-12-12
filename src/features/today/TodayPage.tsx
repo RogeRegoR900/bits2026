@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { BatteryLow, CalendarCheck, Coins, Lightbulb, Moon, Trophy, X, Zap } from 'lucide-react'
+import { BatteryLow, CalendarCheck, ChevronLeft, ChevronRight, Coins, Lightbulb, Moon, Trophy, X, Zap } from 'lucide-react'
 import { SECTION_TITLE, StatTile } from '../../ui/kit'
 import { eur } from '../../core/costs/categories'
 import { expand } from '../../core/costs/hiddenCost'
@@ -241,31 +241,78 @@ const factorKeyOf = (k: string) =>
  * Setmana de dilluns a diumenge: barres amb bigoti i color d'estat. Els dies passats es veuen
  * apagats i ratllats i obren la fitxa del Diari; els que vénen obren el dia per hores.
  */
+const MONTH_SHORT = ['gen.', 'febr.', 'març', 'abr.', 'maig', 'juny', 'jul.', 'ag.', 'set.', 'oct.', 'nov.', 'des.']
+
 function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; onOpen: (date: string) => void; onScore: Score }) {
   const nav = useNavigate()
   const today = localDay()
-  const monday = addDays(today, -((dayOf(today).getDay() + 6) % 7))
+  const thisMonday = addDays(today, -((dayOf(today).getDay() + 6) % 7))
+  // Es pot lliscar fins a 8 setmanes enrere i fins on arriba la previsió (la setmana que ve).
+  const lastForecast = week[week.length - 1]?.date ?? today
+  const maxOffset = Math.floor((Date.parse(lastForecast) - Date.parse(thisMonday)) / (7 * 86_400_000))
+  const [offset, setOffset] = useState(0)
+  const [dir, setDir] = useState(0)
+  const go = (d: number) => {
+    const next = Math.max(-8, Math.min(maxOffset, offset + d))
+    if (next === offset) return
+    setDir(d)
+    setOffset(next)
+  }
+  const monday = addDays(thisMonday, offset * 7)
+  const sunday = addDays(monday, 6)
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const weather = useLiveQuery(() => db.weather.where('hour').between(monday, addDays(monday, 8)).toArray(), [monday]) ?? NO_HOURS
-  const checkins = useLiveQuery(() => db.checkins.where('date').between(monday, today, true, true).toArray(), [monday, today]) ?? []
-  const rows = days.map((date, i) => {
+  const checkins = useLiveQuery(() => db.checkins.where('date').between(monday, sunday, true, true).toArray(), [monday, sunday]) ?? []
+  const rows = days.map((date) => {
     const pred = week.find((w) => w.date === date)?.prediction
     const past = date < today
     const hours = weather.filter((h) => h.hour.startsWith(date))
     const score = pred ? wellbeing(energyCurve(pred.risk, hours, 6, 24)) : undefined
     const real = checkins.find((c) => c.date === date)
     const pastScore = real ? Math.round(100 - real.fatigue * 8) : undefined
-    const m = pred ? Math.round(marginAt(pred.confidence, Math.max(0, i - days.indexOf(today)) * 24) * 100) : 0
+    const ahead = Math.max(0, (Date.parse(date) - Date.parse(today)) / 86_400_000)
+    const m = pred ? Math.round(marginAt(pred.confidence, ahead * 24) * 100) : 0
     const top = pred ? [...pred.factors].sort((a, b) => b.impact - a.impact)[0] : undefined
     const f = top && top.impact > 0.1 ? explainFactor(top, hours, '') : undefined
     return { date, past, score: past ? pastScore : score, m, f }
   })
   const future = rows.filter((r) => !r.past && r.score !== undefined).map((r) => r.score!)
-  const avg = future.length ? Math.round(future.reduce((a, b) => a + b, 0) / future.length) : 0
-  useEffect(() => onScore(avg, 'de mitjana'), [avg, onScore])
+  const shown = future.length ? future : rows.filter((r) => r.score !== undefined).map((r) => r.score!)
+  const avg = shown.length ? Math.round(shown.reduce((a, b) => a + b, 0) / shown.length) : 0
+  const caption = offset === 0 ? 'aquesta setmana' : offset === 1 ? 'la setmana que ve' : offset === -1 ? 'la setmana passada' : `setmana del ${Number(monday.slice(8))}`
+  useEffect(() => onScore(avg, caption), [avg, caption, onScore])
+  const range = `${Number(monday.slice(8))} ${MONTH_SHORT[Number(monday.slice(5, 7)) - 1]} – ${Number(sunday.slice(8))} ${MONTH_SHORT[Number(sunday.slice(5, 7)) - 1]}`
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-      <div className="grid grid-cols-7 items-end gap-1 rounded-card bg-surface px-2 pb-3 pt-4">
+      <div className="mb-2 flex h-12 items-center gap-2">
+        <button onClick={() => go(-1)} disabled={offset <= -8} aria-label="Setmana anterior" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft disabled:opacity-30">
+          <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
+        </button>
+        <p className="num flex-1 truncate text-center text-body font-bold" aria-live="polite">
+          {range}
+        </p>
+        <button onClick={() => go(1)} disabled={offset >= maxOffset} aria-label="Setmana següent" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink shadow-soft disabled:opacity-30">
+          <ChevronRight size={22} strokeWidth={2.4} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="overflow-hidden rounded-card">
+      <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+      <motion.div
+        key={monday}
+        custom={dir}
+        initial={{ x: dir > 0 ? '100%' : '-100%', opacity: 0.4 }}
+        animate={{ x: 0, opacity: 1 }}
+        exit={{ x: dir > 0 ? '-100%' : '100%', opacity: 0.4 }}
+        transition={{ type: 'spring', stiffness: 380, damping: 38 }}
+        drag="x"
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.25}
+        onDragEnd={(_, info) => {
+          if (info.offset.x < -60 || info.velocity.x < -400) go(1)
+          else if (info.offset.x > 60 || info.velocity.x > 400) go(-1)
+        }}
+        className="grid touch-pan-y grid-cols-7 items-end gap-1 bg-surface px-2 pb-3 pt-4"
+      >
         {rows.map((r, i) => {
           const s = r.score ?? 0
           const band = bandOf(s)
@@ -310,14 +357,16 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
             </motion.button>
           )
         })}
+      </motion.div>
+      </AnimatePresence>
       </div>
-      <WeekRecap monday={monday} today={today} rows={rows} />
+      {monday <= today && <WeekRecap title={offset === 0 ? 'Aquesta setmana' : 'Resum de la setmana'} monday={monday} today={sunday < today ? sunday : today} rows={rows} />}
     </motion.div>
   )
 }
 
 /** Resum de la setmana: el que ha passat i el que has fet bé, comparat amb la setmana anterior. */
-function WeekRecap({ monday, today, rows }: { monday: string; today: string; rows: { date: string; past: boolean; score?: number }[] }) {
+function WeekRecap({ title, monday, today, rows }: { title: string; monday: string; today: string; rows: { date: string; past: boolean; score?: number }[] }) {
   const prevMonday = addDays(monday, -7)
   const data = useLiveQuery(async () => {
     const [checkins, episodes, expenses] = await Promise.all([
@@ -353,7 +402,7 @@ function WeekRecap({ monday, today, rows }: { monday: string; today: string; row
   return (
     <section aria-labelledby="recap" className="mt-6">
       <h2 id="recap" className={SECTION_TITLE}>
-        Aquesta setmana
+        {title}
       </h2>
       <div className="grid grid-cols-2 gap-2">
         <StatTile icon={CalendarCheck} value={`${thisW.length}/${rows.filter((r) => r.date <= today).length}`} label="dies registrats" />
