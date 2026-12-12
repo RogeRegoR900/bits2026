@@ -1,5 +1,5 @@
 import { FEATURE_LABELS } from './labels'
-import { zOf } from './scale'
+import { ONLY_HIGH, zOf } from './scale'
 import populationWeights from './population-weights.json'
 import {
   FEATURES,
@@ -70,6 +70,9 @@ export class LogisticPredictor implements Predictor {
       b -= (lr * gb) / nEff
       for (const k of FEATURES) {
         w[k] -= lr * (gw[k] / nEff + (lambda * (w[k] - this.prior.weights[k])) / nEff)
+        // Un esdeveniment (calor, fred, humitat, canvi brusc...) pot pesar o no, però mai ajudar:
+        // un pes negatiu només voldria dir que s'ha confós amb una altra variable de la mateixa estació.
+        if (ONLY_HIGH.has(k)) w[k] = Math.max(0, w[k])
       }
     }
     this.w = { ...this.w, bias: b, weights: w, trainedOn: { days: n, source: 'personal' } }

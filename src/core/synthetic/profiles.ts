@@ -4,18 +4,36 @@ import type { FeatureKey } from '../predictor/types'
 import type { SymptomKey } from '../catalog'
 
 /**
- * Perfils demo (persones inventades). Cada un té una «veritat» de pesos diferent
- * perquè la demo ensenyi que el model aprèn patrons individuals:
- * - Marta: la calor la tomba (el cas típic d'Uhthoff, 58 %).
- * - Jordi: el fred i els canvis bruscos (el 13 % només fred).
- * - Núria: EM avançada, molta dependència i molta despesa: el cost ocult en estat pur.
+ * Perfils demo (persones inventades), amb tres anys de registres i la meteo real de la seva ciutat.
+ * Cada un té una «veritat» de pesos diferent perquè la demo ensenyi que el model aprèn patrons
+ * individuals, i un guió per al dia d'avui que fa que el dia tingui un mal moment i un de bo:
+ * - Jordi (EM secundària progressiva, Vic): el fred. Matí glaçat i dolent, tarda molt millor.
+ * - Marta (EM remitent-recurrent, Barcelona): l'estrès i el cansament. Bon matí, tarda difícil.
+ * - Núria (EM primària progressiva, Girona): la humitat i el son. Només el migdia és bo.
  * - Laia: la demo completa. Li afecta tot el clima i té de tot: brots, els vuit símptomes,
  *   despeses de totes les categories i ajuts en tots els estats.
  */
+
+/** El dia de la demo: com ha dormit, com han anat els últims dies i què ha anotat avui (només el que ja ha passat). */
+export interface TodayScript {
+  /** Hores de son de la nit passada (rellotge). */
+  sleep: number
+  /** Pols en repòs respecte del seu habitual. */
+  hr?: number
+  /** Els tres últims dies, del més antic a ahir: fatiga (1-10) i estrès o ànim (0-10). */
+  recent: { fatigue: number; stress: number }[]
+  /** «Com estic» d'avui: hora i fatiga (1-10). */
+  checks: { h: number; fatigue: number }[]
+  /** Episodis d'avui: hora d'inici, durada (h), símptoma i intensitat. */
+  episodes?: { h: number; dur: number; type: SymptomKey; intensity: number }[]
+}
 export interface DemoProfile {
   id: string
   name: string
   age: number
+  /** Forma d'EM, com la diria l'equip clínic. */
+  type: string
+  today?: TodayScript
   sensitivity: Sensitivity[]
   city: { name: string; lat: number; lon: number }
   wearable: WearableKind | null
@@ -39,11 +57,19 @@ export const PROFILES: DemoProfile[] = [
     id: 'marta',
     name: 'Marta',
     age: 34,
+    type: 'EM remitent-recurrent',
     sensitivity: ['heat'],
     city: { name: 'Barcelona', lat: 41.39, lon: 2.17 },
     wearable: 'health-connect',
-    truth: { tempMax: 1.1, sleepHours: -0.7, stress: 0.35, coldMin: 0.05 },
+    truth: { tempMax: 1.1, sleepHours: -0.7, stress: 0.9, fatigue3d: 0.8, coldMin: 0.05 },
     bias: -1.9,
+    // Setmana de tancament a la feina: dorm bé, però l'estrès i el cansament pesen a la tarda.
+    today: {
+      sleep: 7.6,
+      recent: [{ fatigue: 6, stress: 8 }, { fatigue: 7, stress: 9 }, { fatigue: 7, stress: 9 }],
+      checks: [{ h: 8.6, fatigue: 3 }, { h: 11.3, fatigue: 3 }, { h: 15.2, fatigue: 7 }],
+      episodes: [{ h: 14.7, dur: 1.5, type: 'tingling', intensity: 3 }],
+    },
     symptoms: ['fatigue', 'vision', 'tingling', 'cognition'],
     recurring: [
       { amount: 40, category: 'terapia', every: 'week', note: 'Fisioteràpia', startDaysAgo: 330 },
@@ -69,11 +95,20 @@ export const PROFILES: DemoProfile[] = [
     id: 'jordi',
     name: 'Jordi',
     age: 52,
-    sensitivity: ['cold'],
+    type: 'EM secundària progressiva',
+    sensitivity: ['cold', 'swings'],
     city: { name: 'Vic', lat: 41.93, lon: 2.25 },
     wearable: 'garmin',
-    truth: { tempMax: 0.1, coldMin: 0.8, firstCold: 0.7, tempDelta24h: 0.6, activity: 0.3 },
+    truth: { tempMax: 0, coldMin: 1.3, firstCold: 0.2, tempDelta24h: 0.3, sleepHours: -0.5, activity: 0.2 },
     bias: -1.6,
+    // Glaçada a Vic: el fred li encarcara les cames i dorm malament. Quan surt el sol, remunta.
+    today: {
+      sleep: 6.1,
+      hr: 2,
+      recent: [{ fatigue: 3, stress: 3 }, { fatigue: 4, stress: 3 }, { fatigue: 4, stress: 3 }],
+      checks: [{ h: 8.2, fatigue: 7 }, { h: 12.6, fatigue: 4 }, { h: 16.1, fatigue: 2 }],
+      episodes: [{ h: 8.8, dur: 1.5, type: 'pain', intensity: 2 }, { h: 8.8, dur: 1.5, type: 'gait', intensity: 2 }],
+    },
     symptoms: ['pain', 'gait', 'weakness', 'fatigue'],
     recurring: [
       { amount: 35, category: 'terapia', every: 'week', note: 'Fisioteràpia', startDaysAgo: 360 },
@@ -96,11 +131,20 @@ export const PROFILES: DemoProfile[] = [
     id: 'nuria',
     name: 'Núria',
     age: 61,
-    sensitivity: ['none'],
+    type: 'EM primària progressiva',
+    sensitivity: ['humid'],
     city: { name: 'Girona', lat: 41.98, lon: 2.82 },
     wearable: 'apple',
-    truth: { tempMax: 0.5, fatigue3d: 0.9, sleepHours: -0.5, restingHrDelta: 0.4 },
-    bias: -1.5,
+    truth: { tempMax: 0.5, coldMin: 0, firstCold: 0, humidity: 0.9, fatigue3d: 0.9, sleepHours: -0.9, restingHrDelta: 0.3 },
+    bias: -2.1,
+    // Humitat i una nit dolenta: matí pesat, una bona estona al migdia (aire sec) i el cansament torna al vespre.
+    today: {
+      sleep: 5.4,
+      hr: 1,
+      recent: [{ fatigue: 5, stress: 2 }, { fatigue: 5, stress: 2 }, { fatigue: 6, stress: 2 }],
+      checks: [{ h: 9.1, fatigue: 7 }, { h: 12.4, fatigue: 3 }, { h: 18.3, fatigue: 8 }],
+      episodes: [{ h: 17.6, dur: 2, type: 'weakness', intensity: 3 }],
+    },
     symptoms: ['weakness', 'fatigue', 'gait', 'mood'],
     recurring: [
       { amount: 1450, category: 'cuidador', every: 'month', note: 'Cuidadora de dia', startDaysAgo: 240 },
@@ -126,6 +170,7 @@ export const PROFILES: DemoProfile[] = [
     id: 'laia',
     name: 'Laia',
     age: 45,
+    type: 'EM remitent-recurrent',
     sensitivity: ['heat', 'cold', 'swings', 'humid'],
     city: { name: 'Tarragona', lat: 41.12, lon: 1.25 },
     wearable: 'apple',

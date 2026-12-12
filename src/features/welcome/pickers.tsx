@@ -284,7 +284,7 @@ export function WatchPicker() {
 
 const AVATAR: Record<string, string> = { marta: 'bg-warn-soft text-warn', jordi: 'bg-night text-weather', nuria: 'bg-primary-soft text-primary', laia: 'bg-ink text-surface' }
 
-/** Els perfils demo com a targetes grans. En tocar-ne un, es genera un any de dades. */
+/** Els perfils demo com a targetes grans. En tocar-ne un, es generen tres anys de dades. */
 export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
   const { demo } = usePrefs()
   const [busy, setBusy] = useState<string | null>(null)
@@ -317,6 +317,7 @@ export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
                 <span className="text-title font-bold text-ink">{p.name}</span>
                 <span className="num text-caption text-muted">{p.age}</span>
               </span>
+              <span className="block truncate text-caption font-semibold text-ink">{p.type}</span>
               <span className="mt-1 flex flex-wrap items-center gap-1.5 text-caption font-bold text-muted">
                 {sens && <span className="grid size-7 place-items-center rounded-full bg-bg" title={sens.label}>{sens.icon(17)}</span>}
                 <span className="flex items-center gap-1">
@@ -329,7 +330,7 @@ export function DemoPicker({ onLoaded }: { onLoaded?: () => void }) {
               {loading && (
                 <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 flex items-center justify-center gap-3 bg-surface/95 font-bold text-primary">
                   <motion.img src="/sun.svg" alt="" className="size-10" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2.4, ease: 'linear' }} />
-                  Preparant un any de dades
+                  Preparant tres anys de dades
                 </motion.span>
               )}
             </AnimatePresence>

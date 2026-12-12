@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Coins, Dices, History, Lightbulb, Moon, Repeat, Sparkles, Trash2, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Coins, Dices, History, Lightbulb, Moon, Repeat, Trash2, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
 import { Tired } from '../../core/icons'
-import { SECTION_TITLE, StatTile } from '../../ui/kit'
+import { CARD, SECTION_TITLE, StatTile } from '../../ui/kit'
 import { eur } from '../../core/costs/categories'
 import { expand } from '../../core/costs/hiddenCost'
 import { AnimatePresence, motion } from 'motion/react'
@@ -13,7 +13,7 @@ import { db, type WeatherHour } from '../../core/db'
 import { lastStateAt, markSkipped, shouldAsk } from '../../core/diary/ask'
 import { localDay } from '../../core/diary/day'
 import { usePrefs } from '../../core/prefs/prefs'
-import { addDays, attackWindow, bandEdges, bandOf, contributionsAt, energyAt, energyCurve, episodeChance, fatigueScore, horizonMargin, nowcast, wellbeing, type AttackWindow, type EpisodePattern, type Horizon, type Nowcast, type Prediction } from '../../core/predictor'
+import { addDays, attackWindow, bandEdges, bandOf, contributionsAt, energyAt, energyCurve, episodeChance, hourShift, fatigueScore, horizonMargin, nowcast, wellbeing, type AttackWindow, type EpisodePattern, type Horizon, type Nowcast, type Prediction } from '../../core/predictor'
 import type { OpenWeights } from '../../core/predictor/types'
 import { BAND_COLOR, Gauge } from '../../ui/Gauge'
 import { Leaves } from '../../ui/Leaves'
@@ -125,52 +125,17 @@ const TONE_OF_STATUS = { ok: 'good', warn: 'warn', risk: 'bad' } as const
 /** Cada factor del model explicat amb els punts d'una hora (calor, fred i humitat, amb el temps d'aquella hora). */
 function factorPoints(p: Prediction, w: OpenWeights, hours: WeatherHour[], best: string, hour?: number) {
   const at = hour !== undefined ? hours.find((h) => Number(h.hour.slice(11, 13)) === Math.round(hour) % 24) : undefined
-  const slope = p.risk * (1 - p.risk) * 100 || 1
   // L'etiqueta i el text segueixen el signe d'aquesta hora (punts positius = t'ajuda).
-  return contributionsAt(p, w, at).map((c) => ({ key: c.key, points: c.points, f: explainFactor(p.factors.find((x) => x.key === c.key)!, hours, best, -c.points / slope) }))
+  return contributionsAt(p, w, at).map((c) => ({ key: c.key, points: c.points, f: explainFactor(p.factors.find((x) => x.key === c.key)!, hours, best, c.impact) }))
 }
 
-/** Línia curta amb icona: el diagnòstic o la solució d'una targeta. */
-function NoteLine({ icon: Icon, children, muted }: { icon: LucideIcon; children: ReactNode; muted?: boolean }) {
+/** Una fila del resum: nom curt a l'esquerra, el valor a la dreta (pot fer dues línies, mai es talla). */
+function Fact({ label, children, tone }: { label: string; children: ReactNode; tone?: 'warn' | 'good' }) {
   return (
-    <span className={`flex min-w-0 items-center gap-1.5 text-caption leading-snug ${muted ? 'text-muted' : 'text-ink'}`}>
-      <Icon size={16} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
-      <span className="truncate">{children}</span>
-    </span>
-  )
-}
-
-/**
- * Targeta curta que cap al mòbil: títol, diagnòstic i què fer, una línia cada un. En tocar-la s'obre amb
- * l'explicació sencera i la resta de factors.
- */
-function Note({ tone, icon: Icon, title, short, lines = [], fix, children }: { tone: Tone; icon: LucideIcon; title: string; short: string; lines?: { icon: LucideIcon; text: string }[]; fix?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const t = TONE_VAR[tone]
-  return (
-    <section className="mt-3 rounded-card" style={{ background: t.card }}>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 p-3.5 text-left">
-        <span className="grid size-12 shrink-0 place-items-center rounded-full" style={{ background: t.bg, color: t.fg }}>
-          <Icon size={24} strokeWidth={2.2} aria-hidden="true" />
-        </span>
-        <span className="grid min-w-0 flex-1 gap-0.5">
-          <span className="truncate text-title font-bold text-ink">{title}</span>
-          <NoteLine icon={tone === 'good' ? CircleCheck : CircleAlert}>{short}</NoteLine>
-          {lines.map((l) => <NoteLine key={l.text} icon={l.icon}>{l.text}</NoteLine>)}
-          {fix && <NoteLine icon={Lightbulb}>{fix}</NoteLine>}
-        </span>
-        <motion.span animate={{ rotate: open ? 180 : 0 }} className="shrink-0 text-muted">
-          <ChevronDown size={22} strokeWidth={2.4} aria-hidden="true" />
-        </motion.span>
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="grid gap-3 px-4 pb-4 text-caption leading-snug text-ink">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </section>
+    <>
+      <dt className="text-caption text-muted">{label}</dt>
+      <dd className={`text-caption font-semibold leading-snug ${tone === 'warn' ? 'text-warn' : tone === 'good' ? 'text-good' : 'text-ink'}`}>{children}</dd>
+    </>
   )
 }
 
@@ -179,11 +144,9 @@ function MoreRow({ f, points }: { f: ShownFactor; points: number }) {
   const Icon = factorByKey[f.key].icon
   const helps = points > 0
   return (
-    <li className="flex items-center gap-2">
-      <span className={`grid size-8 shrink-0 place-items-center rounded-full ${TONE[TONE_OF_STATUS[f.status]]}`}>
-        <Icon size={16} strokeWidth={2.4} aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1 truncate">{f.short ?? f.label}</span>
+    <li className="flex items-center gap-2.5">
+      <Icon size={18} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
+      <span className="min-w-0 flex-1">{f.short ?? f.label}</span>
       <span className={`num shrink-0 font-bold ${helps ? 'text-good' : 'text-danger'}`}>
         {helps ? '+' : '−'}
         {Math.abs(Math.round(points))}
@@ -192,40 +155,61 @@ function MoreRow({ f, points }: { f: ShownFactor; points: number }) {
   )
 }
 
+const BAND_INK = { good: 'text-good', warn: 'text-warn', bad: 'text-danger' } as const
+
 /**
- * L'única targeta de diagnòstic del dia: com estàs (o com serà), l'avís d'episodi, el millor moment i què fer,
- * una línia cada un. Oberta: el perquè de tot.
+ * L'única targeta de diagnòstic del dia, com un resum clínic: l'estat i, en files, per què, quan compte,
+ * el millor moment i què fer. En tocar-la s'obre el perquè de tot.
  */
 function DayNote({ text, alert, best, usual }: { text: ReturnType<typeof stateText>; alert?: AttackWindow; best?: { label: string }; usual: number }) {
-  const lines = [
-    alert && { icon: TriangleAlert, text: `Compte de ${alert.from} a ${alert.to} h: possible episodi, ${Math.round(alert.chance * 100)} %` },
-    best && { icon: Sparkles, text: `Millor moment: ${best.label}` },
-  ].filter((l) => !!l)
+  const [open, setOpen] = useState(false)
   const against = text.lead && text.lead.status !== 'ok' ? text.lead : undefined
-  // El millor moment ja té la seva línia: el consell és el del factor que pesa o, si hi ha avís, deixar marge.
+  // El millor moment ja té la seva fila: el consell és el del factor que pesa o, si hi ha avís, deixar marge.
   const own = text.fix?.startsWith('Millor moment') ? undefined : text.fix
   const fix = own ?? (alert ? (against?.fix ?? 'Deixa marge a l’agenda') : undefined)
   return (
-    <Note tone={text.band} icon={text.lead ? factorByKey[text.lead.key].icon : CircleCheck} title={text.title} short={text.short} lines={lines} fix={fix}>
-      <DayDetail text={text} alert={alert} best={best} usual={usual} />
-    </Note>
+    <section className={`mt-3 ${CARD}`}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="grid w-full gap-2.5 p-4 text-left">
+        <span className="flex items-center gap-2">
+          <span className={`flex-1 text-title font-bold ${BAND_INK[text.band]}`}>{text.title}</span>
+          <motion.span animate={{ rotate: open ? 180 : 0 }} className="shrink-0 text-muted">
+            <ChevronDown size={22} strokeWidth={2.4} aria-label={open ? 'Amaga el detall' : 'Mostra el detall'} />
+          </motion.span>
+        </span>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5">
+          <Fact label="Per què">{text.short}</Fact>
+          {alert && <Fact label="Compte" tone="warn">{alert.from}–{alert.to} h, possible episodi ({Math.round(alert.chance * 100)} %)</Fact>}
+          {best && <Fact label="Millor" tone="good">{best.label}</Fact>}
+          {fix && <Fact label="Què fer">{fix}</Fact>}
+        </dl>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            <div className="grid gap-3 border-t border-line px-4 py-4 text-caption leading-snug text-ink">
+              <DayDetail text={text} alert={alert} best={best} usual={usual} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
   )
 }
 
-/** El perquè de la targeta del dia: l'estat, l'avís i el millor moment. */
+/** El perquè de la targeta del dia: l'estat, l'avís i el millor moment, separats per una línia fina. */
 function DayDetail({ text, alert, best, usual }: { text: ReturnType<typeof stateText>; alert?: AttackWindow; best?: { label: string }; usual: number }) {
   return (
     <>
       <StateDetail text={text} />
       {alert && (
-        <div className="grid gap-2 rounded-card bg-warn-soft p-3">
-          <p className="flex items-center gap-2 font-bold"><TriangleAlert size={18} strokeWidth={2.4} className="text-warn" aria-hidden="true" />Compte de {alert.from} a {alert.to} h</p>
+        <div className="grid gap-2 border-t border-line pt-3">
+          <p className="font-bold text-warn">Compte de {alert.from} a {alert.to} h</p>
           <AttackDetail alert={alert} lead={text.lead} usual={usual} />
         </div>
       )}
       {best && (
-        <div className="grid gap-2 rounded-card bg-good-soft p-3">
-          <p className="flex items-center gap-2 font-bold"><Sparkles size={18} strokeWidth={2.4} className="text-good" aria-hidden="true" />Millor moment: {best.label}</p>
+        <div className="grid gap-2 border-t border-line pt-3">
+          <p className="font-bold text-good">Millor moment: {best.label}</p>
           <p>És quan es preveu més energia. Guarda-hi el que et costa més: encàrrecs, exercici o feina que demana atenció.</p>
         </div>
       )}
@@ -240,9 +224,9 @@ function StateDetail({ text }: { text: ReturnType<typeof stateText> }) {
       {text.lead && <p>{text.lead.why}</p>}
       {text.lead && text.lead.status !== 'ok' && <p className="font-semibold">{text.lead.todo}</p>}
       {text.more.length > 0 && (
-        <div>
-          <p className="mb-1.5 font-bold text-muted">També hi compta</p>
-          <ul className="grid gap-1.5">
+        <div className="border-t border-line pt-3">
+          <p className="mb-2 font-bold text-muted">També hi compta</p>
+          <ul className="grid gap-2">
             {text.more.map((m) => (
               <MoreRow key={m.f.key} f={m.f} points={m.points} />
             ))}
@@ -447,9 +431,9 @@ function liveRows({ checks, live, lookAt, prediction, pattern, openEpisode, open
 
 const NO_HOURS: WeatherHour[] = []
 
-function useDay(date: string, prediction: Prediction) {
+function useDay(date: string, prediction: Prediction, weights: OpenWeights) {
   const hours = useLiveQuery(() => db.weather.where('hour').startsWith(date).toArray(), [date]) ?? NO_HOURS
-  const curve = useMemo(() => energyCurve(prediction.risk, hours, 6, 24), [prediction.risk, hours])
+  const curve = useMemo(() => energyCurve(prediction.risk, hours, 6, 24, hourShift(prediction, weights, hours)), [prediction, weights, hours])
   const win = bestWindow(curve)
   return { hours, curve, win, factors: chartFactors(prediction, hours, win.label) }
 }
@@ -476,7 +460,7 @@ function usePast(date: string) {
 }
 
 function DayView({ date, prediction, weights, pattern, horizon, isToday, showDate, onScore, enter = 1 }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; horizon: Horizon; isToday: boolean; showDate: boolean; onScore: Score; /** D’on entra: 1 des de la dreta (endavant), -1 des de l’esquerra. */ enter?: number }) {
-  const { hours, curve: forecast, win, factors } = useDay(date, prediction)
+  const { hours, curve: forecast, win, factors } = useDay(date, prediction, weights)
   const { wearable, consents } = usePrefs()
   const [saved, toggle] = useLayers()
   // Sense el permís de meteo, la capa Clima no es pot activar: en tocar-la es demana.
@@ -510,14 +494,8 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   const pts = contributionsAt(prediction, weights, lookAt !== undefined ? hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(lookAt) % 24) : undefined)
   const extra = liveRows({ checks, live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo, openState: (id, points) => setState({ id, points }) })
   const stateNote = stateText(score, isToday && scrub === null && nowHour !== undefined, factorPoints(prediction, weights, hours, win.label, lookAt))
-  // Avís d'episodi: els dies que vénen i, avui, les hores que queden.
-  // El temps de cada hora (fred del matí, calor del migdia) respecte del dia, en energia (0-1).
-  const weatherNow = (t: number) => {
-    const at = hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(t) % 24)
-    const sum = (cs: { key: string; points: number }[]) => cs.filter((c) => WEATHER_HOURLY.has(c.key)).reduce((s, c) => s + c.points, 0)
-    return at ? (sum(contributionsAt(prediction, weights, at)) - sum(contributionsAt(prediction, weights))) / 100 : 0
-  }
-  const alert = daysAhead >= 0 ? attackWindow(curve, episodeChance(pattern, prediction.risk), { after: daysAhead === 0 ? h + 1 : 8, extra: weatherNow }) : undefined
+  // Avís d'episodi: els dies que vénen i, avui, les hores que queden. La corba ja porta el temps de cada hora.
+  const alert = daysAhead >= 0 ? attackWindow(curve, episodeChance(pattern, prediction.risk), { after: daysAhead === 0 ? h + 1 : 8 }) : undefined
   // El millor moment només es pinta si és bo de veritat (verd); en un mal dia, no cal.
   const bestRaw = bestOutside(win, alert)
   const best = bestRaw && bandOf(Math.round(((energyAt(curve, bestRaw.from) + energyAt(curve, (bestRaw.from + bestRaw.to) / 2) + energyAt(curve, bestRaw.to)) / 3) * 100)) === 'good' ? bestRaw : undefined
@@ -611,9 +589,6 @@ function bestOutside(win: { from: number; to: number }, alert?: { from: number; 
   return best.to - best.from >= 1 ? { ...best, label: `${best.from} – ${best.to} h` } : undefined
 }
 
-/** Variables del temps que canvien d'hora en hora (contributionsAt les recalcula). */
-const WEATHER_HOURLY = new Set(['tempMax', 'coldMin', 'humidity'])
-
 /** Mapa variable del model → factor del catàleg (per trobar els punts d'un factor tocat al gràfic). */
 const factorKeyOf = (k: string) =>
   ({ tempMax: 'heat', coldMin: 'cold', firstCold: 'firstCold', tempDelta24h: 'tempChange', humidity: 'humidity', pressureDrop24h: 'pressure', sleepHours: 'sleep', stress: 'stress', activity: 'activity', fatigue3d: 'accumulatedFatigue', daysSinceRelapse: 'recentRelapse', restingHrDelta: 'heartRate', fever: 'fever' })[k]
@@ -624,7 +599,7 @@ const factorKeyOf = (k: string) =>
  */
 const MONTH_SHORT = ['gen.', 'febr.', 'març', 'abr.', 'maig', 'juny', 'jul.', 'ag.', 'set.', 'oct.', 'nov.', 'des.']
 
-function WeekView({ week, pattern, horizon, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; pattern: EpisodePattern; horizon: Horizon; onOpen: (date: string) => void; onScore: Score }) {
+function WeekView({ week, weights, pattern, horizon, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; weights: OpenWeights; pattern: EpisodePattern; horizon: Horizon; onOpen: (date: string) => void; onScore: Score }) {
   const nav = useNavigate()
   const today = localDay()
   const thisMonday = addDays(today, -((dayOf(today).getDay() + 6) % 7))
@@ -652,7 +627,7 @@ function WeekView({ week, pattern, horizon, onOpen, onScore }: { week: { date: s
     const pred = week.find((w) => w.date === date)?.prediction
     const past = date < today
     const hours = weather.filter((h) => h.hour.startsWith(date))
-    const base = pred && energyCurve(pred.risk, hours, 6, 24)
+    const base = pred && energyCurve(pred.risk, hours, 6, 24, hourShift(pred, weights, hours))
     // Avui, la mateixa corba corregida que es veu a «Avui».
     const score = base && wellbeing(nowcast(base, date, date === today ? todayEps : [], date === today ? checks : [], pattern, date === today && nowHour >= 6 ? nowHour : undefined, pred.risk).curve)
     const real = checkins.find((c) => c.date === date)
@@ -833,6 +808,7 @@ function useAskOnOpen(active: boolean) {
 
 export function TodayPage() {
   const p = usePrediction()
+  const weights = useMemo(() => p?.model.getWeights(), [p])
   const [view, setView] = useState<View>('avui')
   const [day, setDay] = useState<string | null>(null)
   const [shown, setShown] = useState<{ n: number; caption: string; reset?: () => void } | null>(null)
@@ -870,12 +846,12 @@ export function TodayPage() {
     )
 
   const today = localDay()
-  const weights = p.model.getWeights()
+  if (!weights) return header
   const opened = day ? p.week.find((w) => w.date === day) : undefined
   const weekShown = view === 'setmana' && !opened
   const content =
     view === 'setmana' && !opened ? (
-      <WeekView key="week" week={p.week} pattern={p.pattern} horizon={p.horizon} onOpen={(d) => { setEnter(1); setDay(d) }} onScore={setScore} />
+      <WeekView key="week" week={p.week} weights={weights} pattern={p.pattern} horizon={p.horizon} onOpen={(d) => { setEnter(1); setDay(d) }} onScore={setScore} />
     ) : opened ? (
       <DayView key={opened.date} date={opened.date} prediction={opened.prediction} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} enter={enter} />
     ) : view === 'dema' ? (

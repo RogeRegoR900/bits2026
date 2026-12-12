@@ -20,15 +20,74 @@ export interface HourEnergy {
  */
 const circadian = (h: number) => 0.06 - 0.16 * Math.exp(-((h - 16) ** 2) / (2 * 2.5 ** 2)) - 0.05 * Math.max(0, h - 21)
 
-/** Corba d'energia horària: risc del dia + ritme circadiari + calor de cada hora (Uhthoff). */
-export function energyCurve(dayRisk: number, hours: WeatherHour[], from = 7, to = 22): HourEnergy[] {
+const sigmoid = (x: number) => 1 / (1 + Math.exp(-x))
+const logit = (p: number) => Math.log(Math.max(1e-4, p) / Math.max(1e-4, 1 - p))
+
+/**
+ * Hora del dia en què més es nota cada factor personal (el gràfic hi posa la icona): el son curt,
+ * en llevar-se i al matí; l'estrès o l'ànim i el cansament acumulat, a la tarda.
+ */
+export const PERSONAL_PEAK: Partial<Record<FeatureKey, number>> = {
+  sleepHours: 9,
+  restingHrDelta: 9,
+  daysSinceRelapse: 11,
+  activity: 12,
+  stress: 16,
+  fatigue3d: 17,
+}
+/** Quant es concentra un factor personal a la seva hora (0 = igual tot el dia). */
+const TIMING = 1.1
+const SPREAD = 2.8
+const DAY_HOURS = Array.from({ length: 13 }, (_, i) => 9 + i)
+const bump = (h: number, peak: number) => Math.exp(-((h - peak) ** 2) / (2 * SPREAD ** 2))
+/**
+ * Pes d'un factor personal a l'hora h respecte de la seva mitjana del dia: més a prop de la seva hora,
+ * més. La mitjana de 9 a 21 h és 1, de manera que el dia sencer no canvia.
+ */
+export function timingAt(k: FeatureKey, h: number) {
+  const peak = PERSONAL_PEAK[k]
+  if (peak === undefined) return 1
+  const mean = DAY_HOURS.reduce((a, x) => a + bump(x, peak), 0) / DAY_HOURS.length
+  return Math.max(0.2, 1 + TIMING * (bump(h, peak) - mean))
+}
+
+/** Valors del temps d'una hora, en les variables del model que canvien d'hora en hora. */
+const hourlyValues = (at: WeatherHour): Partial<Record<FeatureKey, number>> => ({ tempMax: at.temp, coldMin: Math.max(0, 12 - at.temp), humidity: at.humidity })
+
+/**
+ * Canvi de la log-odds a l'hora h respecte del dia: el temps d'aquella hora (el fred del matí, la
+ * calor del migdia, la humitat de la boira) i els factors personals a l'hora en què més es noten.
+ * Els mateixos pesos oberts; només es reparteixen al llarg del dia.
+ */
+export function hourShift(p: Prediction, w: OpenWeights, hours: WeatherHour[]) {
+  const byHour = new Map(hours.map((x) => [Number(x.hour.slice(11, 13)), x]))
+  return (h: number) => {
+    let d = 0
+    const at = byHour.get(Math.round(h) % 24)
+    const hv = at ? hourlyValues(at) : {}
+    for (const f of p.factors) {
+      const x = hv[f.key]
+      if (x !== undefined) d += w.weights[f.key] * zOf(w, f.key, x) - f.impact
+      else if (PERSONAL_PEAK[f.key] !== undefined) d += f.impact * (timingAt(f.key, h) - 1)
+    }
+    return d
+  }
+}
+
+/**
+ * Corba d'energia horària: risc del dia + ritme circadiari + calor forta (Uhthoff) i, si es dona,
+ * `shift`: el canvi de log-odds de cada hora (hourShift).
+ */
+export function energyCurve(dayRisk: number, hours: WeatherHour[], from = 7, to = 22, shift?: (h: number) => number): HourEnergy[] {
   const byHour = new Map(hours.map((h) => [Number(h.hour.slice(11, 13)), h]))
+  const base = logit(dayRisk)
   return Array.from({ length: to - from + 1 }, (_, i) => {
     const hour = i + from
     const temp = byHour.get(hour % 24)?.temp
     const heat = temp !== undefined && temp > 27 ? -(temp - 27) * 0.04 : 0
+    const risk = shift ? sigmoid(base + shift(hour)) : dayRisk
     // risc 0 → ~0,88; risc 0,5 → ~0,55; risc 1 → ~0,2 (abans del ritme del dia)
-    const energy = Math.max(0.03, Math.min(0.97, 0.2 + 0.68 * (1 - dayRisk) + circadian(hour) + heat))
+    const energy = Math.max(0.03, Math.min(0.97, 0.2 + 0.68 * (1 - risk) + circadian(hour) + heat))
     return { hour, energy, reason: heat < -0.08 ? `Calor (${Math.round(temp!)} °C)` : undefined }
   })
 }
@@ -65,28 +124,32 @@ export type Band = 'good' | 'warn' | 'bad'
 /** Llindars del número de benestar (docs/disseny.md): verd ≥ 65, groc 40–64, vermell < 40. */
 export const bandOf = (score: number): Band => (score >= 65 ? 'good' : score >= 40 ? 'warn' : 'bad')
 
+/** Energia que treu un risc (0-1), en punts sobre 100: la mateixa escala que energyCurve. */
+const SPAN = 68
+/** Punts que aporta un factor: l'energia que tindries sense ell menys la que tens. Positiu = t'ajuda. */
+const pointsOf = (L: number, impact: number) => SPAN * (sigmoid(L) - sigmoid(L - impact)) * -1
+
 /**
- * Punts de benestar (sobre 100) que aporta cada factor ara mateix.
- * Impacte en log-odds × pendent de la sigmoide (risc·(1−risc)) × 100. Positiu = t'ajuda.
+ * Punts de benestar (sobre 100) que aporta cada factor el dia: quanta energia hi hauria sense ell
+ * (impacte en log-odds, positiu = et pesa). No sumen exactament: la sigmoide no és una recta.
  */
 export function contributions(p: Prediction) {
-  const slope = p.risk * (1 - p.risk) * 100
-  return p.factors.map((f) => ({ key: f.key, value: f.value, points: -f.impact * slope }))
+  const L = logit(p.risk)
+  return p.factors.map((f) => ({ key: f.key, value: f.value, impact: f.impact, points: pointsOf(L, f.impact) }))
 }
 
 /**
- * Els mateixos punts, però amb el temps d'una hora concreta: la calor, el fred i la humitat
- * es tornen a calcular amb els valors d'aquella hora (mateixos pesos oberts); la resta és del dia.
+ * Els mateixos punts, però a una hora concreta: la calor, el fred i la humitat es tornen a calcular
+ * amb els valors d'aquella hora (mateixos pesos oberts) i els factors personals pesen més a prop de la seva hora.
  */
 export function contributionsAt(p: Prediction, w: OpenWeights, at?: WeatherHour) {
-  const base = contributions(p)
-  if (!at) return base
-  const slope = p.risk * (1 - p.risk) * 100
-  const hourly: Partial<Record<FeatureKey, number>> = { tempMax: at.temp, coldMin: Math.max(0, 12 - at.temp), humidity: at.humidity }
-  return base.map((c) => {
-    const x = hourly[c.key]
-    if (x === undefined) return c
-    const impact = w.weights[c.key] * zOf(w, c.key, x)
-    return { ...c, value: x, points: -impact * slope }
+  if (!at) return contributions(p)
+  const h = Number(at.hour.slice(11, 13))
+  const L = logit(p.risk) + hourShift(p, w, [at])(h)
+  const hourly = hourlyValues(at)
+  return p.factors.map((f) => {
+    const x = hourly[f.key]
+    const impact = x !== undefined ? w.weights[f.key] * zOf(w, f.key, x) : f.impact * timingAt(f.key, h)
+    return { key: f.key, value: x ?? f.value, impact, points: pointsOf(L, impact) }
   })
 }

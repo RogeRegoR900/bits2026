@@ -613,10 +613,10 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
             </clipPath>
           </defs>
           {props.best && layers.forecast && (
-            <rect x={hx(props.best.from)} y={TOP - 10} width={Math.max(0, hx(props.best.to) - hx(props.best.from))} height={BOT - TOP + 10} fill="var(--color-good-soft)" opacity={0.8} />
+            <rect x={hx(props.best.from)} y={0} width={Math.max(0, hx(props.best.to) - hx(props.best.from))} height={BOT} fill="var(--color-good-soft)" opacity={0.8} />
           )}
           {props.alert && layers.forecast && (
-            <rect x={hx(props.alert.from)} y={TOP - 10} width={Math.max(0, hx(props.alert.to) - hx(props.alert.from))} height={BOT - TOP + 10} fill="var(--color-warn-soft)" opacity={0.8} />
+            <rect x={hx(props.alert.from)} y={0} width={Math.max(0, hx(props.alert.to) - hx(props.alert.from))} height={BOT} fill="var(--color-warn-soft)" opacity={0.8} />
           )}
           {ticks.map((t) => (
             <path key={t} d={`M${hx(t).toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-tick)" strokeWidth="1.5" strokeDasharray="3 5" />

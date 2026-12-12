@@ -111,8 +111,8 @@ export interface DemoOptions {
   gaps?: number
 }
 
-/** Genera un any de dades d'un perfil demo i el desa a la base de dades (substitueix el que hi hagi). */
-export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 365, seed = 42, real = true, careRate = 15, gaps = 0 }: DemoOptions = {}) {
+/** Genera tres anys de dades d'un perfil demo i el desa a la base de dades (substitueix el que hi hagi). */
+export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 3 * 365, seed = 42, real = true, careRate = 15, gaps = 0 }: DemoOptions = {}) {
   const rnd = mulberry32(seed + profile.id.length * 101)
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd())
   const today = localDay()
@@ -133,9 +133,11 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
 
   // Brots: repartits per l'any
   const episodes: Episode[] = []
-  for (let i = 0; i < profile.relapses; i++) {
-    const s = addDays(start, Math.floor(days * (0.2 + i * 0.42)))
-    episodes.push({ start: s, end: addDays(s, 9 + i * 4), type: 'brot', intensity: 4, note: i === 0 ? 'Neuritis òptica, ull esquerre' : 'Debilitat a la cama dreta' })
+  // `relapses` és per any: repartits per tot l'historial, l'últim fa uns mesos.
+  const nRel = Math.round((profile.relapses * days) / 365)
+  for (let i = 0; i < nRel; i++) {
+    const s = addDays(start, Math.floor(days * (0.08 + (i * 0.78) / Math.max(1, nRel - 1 || 1))))
+    episodes.push({ start: s, end: addDays(s, 9 + (i % 2) * 4), type: 'brot', intensity: 4, note: i % 2 === 0 ? 'Neuritis òptica, ull esquerre' : 'Debilitat a la cama dreta' })
   }
   const inRelapse = (day: string) => episodes.some((e) => e.type === 'brot' && e.start <= day && (e.end ?? e.start) >= day)
 
@@ -158,6 +160,20 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
     })
   }
 
+  // Guió del dia de la demo: la nit passada i el pols d'avui.
+  const script = profile.today
+  if (script) {
+    const w = wearable.at(-1)!
+    w.sleepMin = Math.round(script.sleep * 60)
+    w.restingHr = 64 + (script.hr ?? 0)
+  }
+  const recentOf = (day: string) => {
+    if (!script) return undefined
+    const back = Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000)
+    return back >= 1 && back <= script.recent.length ? script.recent[script.recent.length - back] : undefined
+  }
+  const nowH = new Date().getHours() + new Date().getMinutes() / 60
+
   const truth: Record<FeatureKey, number> = { ...(populationWeights.weights as Record<FeatureKey, number>), ...profile.truth }
   const sources = buildSources([], weather, wearable, episodes, profile.city)
   const pw = populationWeights as { mean: Record<FeatureKey, number>; std: Record<FeatureKey, number> }
@@ -179,9 +195,12 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
       mood: 0,
       symptoms: [],
     }
+    const forced = recentOf(day)
+    if (forced) base.stress = forced.stress
     sources.checkins.set(day, base)
     if (day === today) {
-      checkins.push({ ...base, fatigue: 4, mood: 6 })
+      const said = script?.checks.filter((c) => c.h <= nowH).at(-1)
+      checkins.push({ ...base, stress: script?.recent.at(-1)?.stress ?? base.stress, fatigue: said?.fatigue ?? 4, mood: 6 })
       continue
     }
     const f = featuresFor(day, sources)
@@ -190,6 +209,7 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
     if (inRelapse(day)) logit += 2.5
     const bad = rnd() < 1 / (1 + Math.exp(-logit))
     base.fatigue = Math.round(bad ? clamp(8 + gauss() * 0.8, 7, 10) : clamp(3.5 + gauss() * 1.3, 0, 6))
+    if (forced) base.fatigue = forced.fatigue
     base.mood = Math.round(clamp(7 - base.fatigue * 0.5 + gauss(), 0, 10))
     base.symptoms = bad ? profile.symptoms.filter(() => rnd() < 0.35).slice(0, 2) : []
     if (bad && !base.symptoms.length) base.symptoms = [profile.symptoms[0]]
@@ -214,11 +234,19 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
   // La fatiga va de l'1 al 10. Es corregeix al final perquè la sèrie sintètica no canviï.
   for (const c of checkins) c.fatigue = Math.max(1, c.fatigue)
 
-  // Anotacions del diari d'avui (perquè el Diari no surti buit)
-  const nowH = new Date().getHours()
-  entries.push({ date: today, at: `${today}T08:05`, kind: 'sleep', value: halfHour(checkins.at(-1)!.sleepHours), extra: 'normal' })
-  if (nowH >= 11) entries.push({ date: today, at: `${today}T11:20`, kind: 'fatigue', value: 3, extra: 'moment' })
-  if (nowH >= 13) entries.push({ date: today, at: `${today}T13:00`, kind: 'activity', value: 2, minutes: 30, extra: 'Caminar' })
+  // Anotacions del diari d'avui (perquè el Diari no surti buit): el son del rellotge i, del guió, només el que ja ha passat.
+  const stamp = (h: number) => `${today}T${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`
+  const slept = halfHour(checkins.at(-1)!.sleepHours)
+  entries.push({ date: today, at: `${today}T07:40`, kind: 'sleep', value: slept, extra: slept < 6 ? 'cansat' : slept < 7.5 ? 'normal' : 'descansat' })
+  if (script) {
+    const stress = script.recent.at(-1)?.stress ?? 4
+    for (const c of script.checks.filter((c) => c.h <= nowH))
+      entries.push({ date: today, at: stamp(c.h), kind: 'fatigue', value: c.fatigue, extra: 'moment' }, { date: today, at: stamp(c.h), kind: 'stress', value: stress, extra: 'moment' })
+    for (const e of (script.episodes ?? []).filter((e) => e.h <= nowH)) episodes.push({ start: stamp(e.h), end: stamp(Math.min(23.9, e.h + e.dur)), type: e.type, intensity: e.intensity })
+  } else {
+    if (nowH >= 11) entries.push({ date: today, at: `${today}T11:20`, kind: 'fatigue', value: 3, extra: 'moment' })
+    if (nowH >= 13) entries.push({ date: today, at: `${today}T13:00`, kind: 'activity', value: 2, minutes: 30, extra: 'Caminar' })
+  }
 
   // Cost ocult
   const expenses: Expense[] = []

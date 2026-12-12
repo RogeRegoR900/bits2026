@@ -5,7 +5,7 @@ import type { FeatureKey, OpenWeights } from './types'
  * Que no faci calor, ni fred, ni hi hagi canvi brusc no «ajuda»: simplement no hi ha res a dir.
  * La calor és un llindar (fenomen d'Uhthoff): no compta per sota de 20 °C de màxima.
  */
-const ONLY_HIGH = new Set<FeatureKey>(['tempMax', 'coldMin', 'firstCold', 'tempDelta24h', 'humidity', 'pressureDrop24h', 'restingHrDelta'])
+export const ONLY_HIGH = new Set<FeatureKey>(['tempMax', 'coldMin', 'firstCold', 'tempDelta24h', 'humidity', 'pressureDrop24h', 'restingHrDelta'])
 /** El brot recent compta si fa pocs dies; si fa temps, tampoc no és cap esdeveniment. */
 const ONLY_LOW = new Set<FeatureKey>(['daysSinceRelapse'])
 
