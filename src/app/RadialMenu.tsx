@@ -6,11 +6,11 @@ import { useQuick } from './QuickContext'
 
 type Key = 'estic' | 'episodi' | 'despesa'
 
-/** Accessos del + (colors i ordre del prototip). */
+/** Accessos del +, d'esquerra a dreta: Com estic queda a la dreta, a prop del polze. */
 const ITEMS: { key: Key; label: string; icon: LucideIcon; bg: string; fg: string }[] = [
-  { key: 'estic', label: 'Com estic', icon: CircleCheck, bg: 'var(--color-primary)', fg: '#fff' },
-  { key: 'episodi', label: 'Episodi', icon: Zap, bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)' },
   { key: 'despesa', label: 'Despesa', icon: Coins, bg: 'var(--color-surface)', fg: 'var(--color-ink)' },
+  { key: 'episodi', label: 'Episodi', icon: Zap, bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)' },
+  { key: 'estic', label: 'Com estic', icon: CircleCheck, bg: 'var(--color-primary)', fg: '#fff' },
 ]
 
 /** Tres accessos en arc: 150°, 90° i 30°. Els ajuts es demanen des de Costos. Amb «Botons grans» tot creix (k). */

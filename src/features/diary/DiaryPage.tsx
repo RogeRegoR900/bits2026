@@ -1,10 +1,9 @@
 import { StatTile } from '../../ui/kit'
-import { BadgeCheck, ChevronLeft, ChevronRight, CircleCheck, Wallet } from 'lucide-react'
+import { BadgeCheck, ChevronLeft, ChevronRight, Wallet } from 'lucide-react'
 import { AnimatePresence, motion, type PanInfo } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
-import { useQuick } from '../../app/QuickContext'
 import { eur } from '../../core/costs/categories'
 import { localDay } from '../../core/diary/day'
 import { useStreak } from '../../core/diary/useDiary'
@@ -134,8 +133,7 @@ export function DiaryPage() {
   const streak = useStreak()
   const check = useForecastCheck()
   const data = useMonth(month)
-  const quick = useQuick()
-
+  
   const open = (d: string) => {
     setMonth(monthKey(d))
     setParams({ dia: d }, { replace: !!openDay })
@@ -169,23 +167,6 @@ export function DiaryPage() {
         <h1 className="text-title">Diari</h1>
       </HeaderCenter>
       <LongSymptomAlert />
-
-      <AnimatePresence>
-        {streak && !streak.loggedToday && (
-          <motion.button
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, height: 0 }}
-            whileTap={{ scale: 0.97 }}
-            onClick={() => quick.open({ kind: 'hub' })}
-            className="flex min-h-16 w-full items-center gap-3 rounded-card bg-primary px-4 text-left text-title font-bold text-surface"
-          >
-            <CircleCheck size={28} strokeWidth={2.4} aria-hidden="true" />
-            <span className="flex-1">Com estàs avui?</span>
-            <ChevronRight size={22} strokeWidth={2.6} aria-hidden="true" />
-          </motion.button>
-        )}
-      </AnimatePresence>
 
       <Calendar month={month} onMonth={setMonth} onOpen={open} />
 
