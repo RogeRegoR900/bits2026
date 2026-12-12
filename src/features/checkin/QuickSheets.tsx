@@ -19,9 +19,9 @@ import {
 } from '../../core/diary/options'
 import { LevelBars } from '../../ui/LevelBars'
 import { Sheet } from '../../ui/Sheet'
-import { HUB, type SheetKind, type SheetState } from './hub'
+import { type SheetKind, type SheetState } from './hub'
+import { CheckinForm } from './CheckinForm'
 import { AidEdit, AidForm, ExpenseForm } from '../costs/CostSheets'
-
 
 const TITLES: Record<SheetKind, string> = {
   hub: 'Com estàs?',
@@ -86,7 +86,7 @@ function LevelScale({ levels, onPick }: { levels: Level[]; onPick: (v: number) =
 export function QuickSheet({ state, date, onClose, onOpen }: { state: SheetState | null; date: string; onClose: () => void; onOpen: (s: SheetState) => void }) {
   return (
     <Sheet open={!!state} title={state ? TITLES[state.kind] : ''} onClose={onClose}>
-      {state?.kind === 'hub' && <Hub onPick={onOpen} />}
+      {state?.kind === 'hub' && <CheckinForm date={date} onDone={onClose} />}
       {state?.kind === 'sleep' && <SleepForm date={date} onDone={onClose} />}
       {state?.kind === 'activity' && <ActivityForm date={date} onDone={onClose} />}
       {(state?.kind === 'stress' || state?.kind === 'fatigue') && <ScaleForm kind={state.kind} initialScope={state.scope} date={date} onDone={onClose} />}
@@ -95,37 +95,6 @@ export function QuickSheet({ state, date, onClose, onOpen }: { state: SheetState
       {state?.kind === 'aid' && <AidForm initialKind={state.aidKind} onDone={onClose} />}
       {state?.kind === 'aidEdit' && state.id !== undefined && <AidEdit id={state.id} onDone={onClose} />}
     </Sheet>
-  )
-}
-
-
-/** "Com estic": punt d'entrada a les quatre anotacions del dia. */
-function Hub({ onPick }: { onPick: (s: SheetState) => void }) {
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      {HUB.map((t, i) => {
-        const Icon = t.icon
-        return (
-          <motion.button
-            key={t.title}
-            onClick={() => onPick(t.state)}
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: i * 0.05, type: 'spring', stiffness: 380, damping: 24 }}
-            whileTap={{ scale: 0.96 }}
-            className="flex min-h-32 flex-col items-start justify-between rounded-[24px] bg-primary-soft p-4 text-left text-ink"
-          >
-            <span className="grid size-12 place-items-center rounded-full bg-surface text-primary">
-              <Icon size={26} strokeWidth={2.2} aria-hidden="true" />
-            </span>
-            <span>
-              <span className="block text-xl font-bold">{t.title}</span>
-              <span className="block text-sm text-muted">{t.hint}</span>
-            </span>
-          </motion.button>
-        )
-      })}
-    </div>
   )
 }
 

@@ -1,0 +1,291 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Award, BatteryFull, BatteryLow, Check, Cloud, CloudLightning, Feather, History, Minus, Moon, PersonStanding, Plus, Watch, type LucideIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useState, type ReactNode } from 'react'
+import { db } from '../../core/db'
+import { addEntry } from '../../core/diary/actions'
+import { dayName, localDay } from '../../core/diary/day'
+import { loggedDays } from '../../core/diary/useDiary'
+import { MILESTONES, nextMilestone, reachedMilestone, streak } from '../../core/gamification'
+import { addDays } from '../../core/predictor'
+import { Flame } from '../../ui/Flame'
+
+/**
+ * «Com estic»: el registre del dia en una sola pantalla i amb valors ja posats.
+ * Son (del rellotge si n'hi ha), fatiga 0-10, estrès en 3 opcions i minuts d'activitat.
+ * Si tot és com proposa l'app, n'hi ha prou amb un toc a «Desa».
+ */
+
+const STRESS: { value: number; label: string; icon: LucideIcon }[] = [
+  { value: 2, label: 'Calma', icon: Feather },
+  { value: 5, label: 'Normal', icon: Cloud },
+  { value: 8, label: 'Molt', icon: CloudLightning },
+]
+const MINUTES = [0, 15, 30, 60, 90]
+
+const nearest = (xs: readonly number[], v: number) => xs.reduce((b, x) => (Math.abs(x - v) < Math.abs(b - v) ? x : b))
+const half = (h: number) => Math.round(h * 2) / 2
+const fmtHours = (h: number) => String(h).replace('.', ',')
+
+/** Color de cada número de fatiga: baix t'ajuda, mitjà compte, alt atenció. */
+const fatigueTone = (v: number) => (v >= 7 ? 'danger' : v >= 5 ? 'warn' : 'good')
+const TONE_SOFT = { good: 'bg-good-soft text-ink', warn: 'bg-warn-soft text-ink', danger: 'bg-danger-soft text-ink' } as const
+const TONE_ON = { good: 'bg-good text-surface', warn: 'bg-warn text-surface', danger: 'bg-danger text-surface' } as const
+
+interface Defaults {
+  sleep: number
+  fromWatch: boolean
+  fatigue: number
+  stress: number
+  minutes: number
+  logged: { sleep?: number; minutes: number }
+}
+
+/** Valors proposats: el que ja s'ha anotat avui, si no el rellotge, si no l'últim dia registrat. */
+async function loadDefaults(date: string): Promise<Defaults> {
+  const [entries, wear, last] = await Promise.all([
+    db.entries.where('date').equals(date).toArray(),
+    db.wearable.get(date),
+    db.checkins.where('date').between(addDays(date, -14), date, true, true).last(),
+  ])
+  const byTime = entries.sort((a, b) => a.at.localeCompare(b.at))
+  const latest = (k: string) => byTime.filter((e) => e.kind === k).at(-1)?.value
+  const loggedSleep = latest('sleep')
+  const watchSleep = wear?.sleepMin ? half(wear.sleepMin / 60) : undefined
+  const minutes = byTime.filter((e) => e.kind === 'activity').reduce((s, e) => s + (e.minutes ?? 0), 0)
+  const stress = latest('stress') ?? last?.stress
+  return {
+    sleep: loggedSleep ?? watchSleep ?? half(last?.sleepHours ?? 7),
+    fromWatch: loggedSleep === undefined && watchSleep !== undefined,
+    fatigue: Math.round(latest('fatigue') ?? last?.fatigue ?? 3),
+    stress: stress === undefined ? 5 : nearest(STRESS.map((s) => s.value), stress),
+    minutes: nearest(MINUTES, minutes),
+    logged: { sleep: loggedSleep, minutes },
+  }
+}
+
+const Q = ({ icon: Icon, children, aside }: { icon: LucideIcon; children: ReactNode; aside?: ReactNode }) => (
+  <div className="mb-2 mt-5 flex items-center gap-2 first:mt-0">
+    <Icon size={20} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
+    <p className="flex-1 text-[15px] font-bold text-ink">{children}</p>
+    {aside}
+  </div>
+)
+
+export function CheckinForm({ date, onDone }: { date: string; onDone: () => void }) {
+  const defaults = useLiveQuery(() => loadDefaults(date), [date])
+  const [done, setDone] = useState<{ before: number; after: number } | null>(null)
+  if (done) return <Celebrate {...done} onDone={onDone} />
+  if (!defaults) return <div className="h-[460px]" />
+  return <Form date={date} d={defaults} onSaved={setDone} />
+}
+
+function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { before: number; after: number }) => void }) {
+  const [sleep, setSleep] = useState(d.sleep)
+  const [fatigue, setFatigue] = useState(d.fatigue)
+  const [stress, setStress] = useState(d.stress)
+  const [minutes, setMinutes] = useState(d.minutes)
+  const [busy, setBusy] = useState(false)
+  const today = localDay()
+
+  const save = async () => {
+    if (busy) return
+    setBusy(true)
+    const before = streak(await loggedDays())
+    if (sleep !== d.logged.sleep) await addEntry({ date, kind: 'sleep', value: sleep, extra: d.fromWatch && sleep === d.sleep ? 'rellotge' : undefined })
+    await addEntry({ date, kind: 'fatigue', value: fatigue, extra: 'moment' })
+    await addEntry({ date, kind: 'stress', value: stress, extra: 'moment' })
+    // Els minuts són el total del dia: només s'afegeix el que falta respecte al que ja hi ha anotat.
+    if (minutes > d.logged.minutes) await addEntry({ date, kind: 'activity', value: 2, minutes: minutes - d.logged.minutes, extra: 'Activitat' })
+    const after = streak(await loggedDays())
+    navigator.vibrate?.(30)
+    onSaved({ before, after })
+  }
+
+  return (
+    <div>
+      {date !== today && (
+        <p className="-mt-2 mb-4 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1.5 text-[14px] font-bold text-ink">
+          <History size={16} strokeWidth={2.4} aria-hidden="true" />
+          {dayName(date, today)}
+        </p>
+      )}
+
+      <Q
+        icon={Moon}
+        aside={
+          d.fromWatch &&
+          sleep === d.sleep && (
+            <span className="flex items-center gap-1 text-[13px] font-bold text-muted">
+              <Watch size={16} strokeWidth={2.4} aria-hidden="true" />
+              Rellotge
+            </span>
+          )
+        }
+      >
+        Quantes hores has dormit?
+      </Q>
+      <div className="flex items-center justify-between gap-3 rounded-[24px] bg-bg p-2">
+        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora menys" onClick={() => setSleep((h) => Math.max(0, h - 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
+          <Minus size={26} strokeWidth={2.6} aria-hidden="true" />
+        </motion.button>
+        <motion.output key={sleep} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} className="num text-5xl text-ink" aria-live="polite">
+          {fmtHours(sleep)}
+          <span className="ml-1 text-2xl text-muted">h</span>
+        </motion.output>
+        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora més" onClick={() => setSleep((h) => Math.min(14, h + 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
+          <Plus size={26} strokeWidth={2.6} aria-hidden="true" />
+        </motion.button>
+      </div>
+
+      <Q icon={BatteryLow}>Quanta fatiga tens ara?</Q>
+      <div role="radiogroup" aria-label="Fatiga de 0 a 10" className="flex gap-[3px]">
+        {Array.from({ length: 11 }, (_, v) => {
+          const on = fatigue === v
+          const tone = fatigueTone(v)
+          return (
+            <motion.button
+              key={v}
+              role="radio"
+              aria-checked={on}
+              aria-label={`${v} de 10`}
+              onClick={() => setFatigue(v)}
+              whileTap={{ scale: 0.9 }}
+              animate={{ scale: on ? 1.12 : 1 }}
+              className={`num relative h-14 min-w-0 flex-1 rounded-[12px] text-lg transition-colors ${on ? `${TONE_ON[tone]} z-10 shadow-soft` : TONE_SOFT[tone]}`}
+            >
+              {v}
+            </motion.button>
+          )
+        })}
+      </div>
+      <div className="mt-1.5 flex justify-between px-1 text-muted" aria-hidden="true">
+        <BatteryFull size={18} strokeWidth={2.2} />
+        <BatteryLow size={18} strokeWidth={2.2} />
+      </div>
+
+      <Q icon={CloudLightning}>Quin estrès tens?</Q>
+      <div role="radiogroup" aria-label="Estrès" className="grid grid-cols-3 gap-2">
+        {STRESS.map((s) => {
+          const on = stress === s.value
+          const Icon = s.icon
+          return (
+            <motion.button
+              key={s.value}
+              role="radio"
+              aria-checked={on}
+              onClick={() => setStress(s.value)}
+              whileTap={{ scale: 0.95 }}
+              className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-[20px] border-2 text-[15px] font-bold transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-muted'}`}
+            >
+              <Icon size={28} strokeWidth={2.1} className={on ? 'text-primary' : ''} aria-hidden="true" />
+              {s.label}
+            </motion.button>
+          )
+        })}
+      </div>
+
+      <Q icon={PersonStanding}>Quants minuts t’has mogut?</Q>
+      <div role="radiogroup" aria-label="Minuts d'activitat avui" className="grid grid-cols-5 gap-1.5">
+        {MINUTES.map((m) => {
+          const on = minutes === m
+          return (
+            <motion.button
+              key={m}
+              role="radio"
+              aria-checked={on}
+              aria-label={`${m} minuts`}
+              onClick={() => setMinutes(m)}
+              whileTap={{ scale: 0.94 }}
+              className={`num min-h-12 rounded-full border-2 text-[17px] transition-colors ${on ? 'border-primary bg-primary text-surface' : 'border-line bg-surface text-ink'}`}
+            >
+              {m === 90 ? '90+' : m}
+            </motion.button>
+          )
+        })}
+      </div>
+
+      <motion.button whileTap={{ scale: 0.97 }} disabled={busy} onClick={save} className="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-lg font-bold text-surface disabled:opacity-60">
+        <Check size={24} strokeWidth={2.8} aria-hidden="true" />
+        Desa
+      </motion.button>
+    </div>
+  )
+}
+
+/** Celebració en desar: el foc, la ratxa i les fites (3, 7 i 30 dies). */
+function Celebrate({ before, after, onDone }: { before: number; after: number; onDone: () => void }) {
+  const milestone = reachedMilestone(before, after)
+  const next = nextMilestone(after)
+  return (
+    <div className="flex flex-col items-center pb-1 pt-2 text-center" role="status">
+      <div className="relative grid size-36 place-items-center">
+        {Array.from({ length: 12 }, (_, i) => {
+          const a = (i / 12) * Math.PI * 2
+          return (
+            <motion.span
+              key={i}
+              aria-hidden="true"
+              className={`absolute size-2.5 rounded-full ${i % 3 === 0 ? 'bg-warn-ring' : i % 3 === 1 ? 'bg-primary' : 'bg-good'}`}
+              initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
+              animate={{ x: Math.cos(a) * 66, y: Math.sin(a) * 66, opacity: [0, 1, 0], scale: 1 }}
+              transition={{ duration: 0.9, delay: 0.15, ease: 'easeOut' }}
+            />
+          )
+        })}
+        <motion.span
+          className="grid size-24 place-items-center rounded-full bg-warn-soft"
+          initial={{ scale: 0.3, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 16 }}
+        >
+          <Flame lit size={52} />
+        </motion.span>
+      </div>
+      <motion.p initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="num text-6xl leading-none text-ink">
+        {after}
+      </motion.p>
+      <p className="mt-1 text-lg font-bold text-muted">{after === 1 ? 'dia seguit' : 'dies seguits'}</p>
+
+      <AnimatePresence>
+        {milestone && (
+          <motion.p
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.5, type: 'spring', stiffness: 300, damping: 18 }}
+            className="mt-4 flex items-center gap-2 rounded-full bg-warn-soft px-4 py-2 font-bold text-ink"
+          >
+            <Award size={22} strokeWidth={2.4} className="text-warn" aria-hidden="true" />
+            Fita: {milestone} dies
+          </motion.p>
+        )}
+      </AnimatePresence>
+
+      <div className="mt-5 flex items-center gap-3" role="img" aria-label={`Fites: ${MILESTONES.map((m) => `${m} dies${after >= m ? ' aconseguida' : ''}`).join(', ')}`}>
+        {MILESTONES.map((m, i) => {
+          const got = after >= m
+          return (
+            <motion.span
+              key={m}
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: m === milestone ? [1, 1.25, 1] : 1, opacity: 1 }}
+              transition={{ delay: 0.3 + i * 0.08 }}
+              className={`num relative grid size-14 place-items-center rounded-full border-2 text-lg ${got ? 'border-warn-ring bg-warn-soft text-ink' : 'border-dashed border-line text-muted'} ${m === next ? 'border-solid border-primary' : ''}`}
+            >
+              {m}
+              {got && (
+                <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-warn text-surface">
+                  <Check size={13} strokeWidth={3.4} aria-hidden="true" />
+                </span>
+              )}
+            </motion.span>
+          )
+        })}
+      </div>
+
+      <motion.button whileTap={{ scale: 0.97 }} onClick={onDone} className="mt-6 min-h-14 w-full rounded-full bg-primary text-lg font-bold text-surface">
+        Fet
+      </motion.button>
+    </div>
+  )
+}

@@ -29,3 +29,12 @@ export function badges(checkins: Checkin[]): Badge[] {
     { id: 'model', label: 'El model ja et coneix (60 dies)', earned: checkins.length >= 60 },
   ]
 }
+
+/** Fites de la ratxa: es celebren el dia que s'hi arriba. */
+export const MILESTONES = [3, 7, 30] as const
+
+/** Fita que s'acaba d'assolir en passar de `before` a `after` dies seguits (si n'hi ha). */
+export const reachedMilestone = (before: number, after: number) => MILESTONES.find((m) => before < m && after >= m)
+
+/** Propera fita per sobre de la ratxa actual (o res si ja les té totes). */
+export const nextMilestone = (count: number) => MILESTONES.find((m) => m > count)
