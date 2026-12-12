@@ -70,10 +70,11 @@ import { GLIDE } from '../../ui/motion'
  */
 
 type Tab = 'accessibilitat' | 'perfil' | 'dades' | 'app'
-const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
+/** `short`: el nom mentre no està triada; triada, creix i surt sencer. */
+const TABS: { key: Tab; label: string; short?: string; icon: LucideIcon }[] = [
   { key: 'perfil', label: 'Perfil', icon: UserRound },
   { key: 'dades', label: 'Dades', icon: ShieldCheck },
-  { key: 'accessibilitat', label: 'Accessibilitat', icon: Eye },
+  { key: 'accessibilitat', label: 'Accessibilitat', short: 'Accés', icon: Eye },
   { key: 'app', label: 'App', icon: Smartphone },
 ]
 
@@ -473,14 +474,14 @@ export function SettingsPage() {
   const [params, setParams] = useSearchParams()
   const asked = params.get('tab') === 'avisos' ? 'perfil' : params.get('tab')
   const tab = (TABS.find((t) => t.key === asked)?.key ?? 'perfil') as Tab
-  // Cada pestanya, l'amplada del seu nom («Accessibilitat» és llarga); si no hi caben, 2 × 2 i la mateixa lletra.
+  // Totes amb la mateixa lletra; si el nom triat no hi cap, s'encongeixen igual.
   const tabsRef = useFitGroup<HTMLDivElement>()
   return (
     <div className="space-y-5 pt-1">
       <HeaderCenter>
         <h1 className="text-title">Ajustos</h1>
       </HeaderCenter>
-      {/* Quatre en línia, cadascuna amb l'amplada del seu nom; amb text gran o mòbil estret, dues files. */}
+      {/* Quatre iguals en línia; la d'Accessibilitat, triada, s'eixampla per dir el nom sencer. Amb text gran o mòbil estret, dues files. */}
       <div className="@container">
         <div ref={tabsRef} role="tablist" aria-label="Seccions" className="grid grid-cols-2 gap-1 rounded-card bg-track p-1 @min-[19rem]:flex">
           {TABS.map((t) => {
@@ -490,12 +491,14 @@ export function SettingsPage() {
                 key={t.key}
                 role="tab"
                 aria-selected={on}
+                aria-label={t.label}
                 onClick={() => setParams({ tab: t.key }, { replace: true })}
-                className={`relative flex min-h-16 flex-auto flex-col items-center justify-center gap-1 rounded-seg text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
+                style={{ flexGrow: on && t.short ? 1.7 : 1 }}
+                className={`relative flex min-h-16 min-w-0 basis-0 flex-col transition-[flex-grow] duration-300 ease-out items-center justify-center gap-1 rounded-seg text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
               >
                 {on && <motion.span layoutId="settings-tab" className="absolute inset-0 rounded-seg bg-surface shadow-soft" transition={GLIDE} />}
                 <t.icon size={22} strokeWidth={2.2} className="relative" aria-hidden="true" />
-                <span data-fit className="relative block w-full truncate px-1 text-center">{t.label}</span>
+                <span data-fit className="relative block w-full truncate px-1 text-center">{on || !t.short ? t.label : t.short}</span>
               </button>
             )
           })}
