@@ -4,7 +4,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import './index.css'
 import { Layout } from './app/Layout'
 import { TodayPage } from './features/today/TodayPage'
-import { CheckinPage } from './features/checkin/CheckinPage'
+import { DiaryPage } from './features/diary/DiaryPage'
 import { PredictionPage } from './features/prediction/PredictionPage'
 import { CostsPage } from './features/costs/CostsPage'
 import { ReportPage } from './features/report/ReportPage'
@@ -22,7 +22,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <TodayPage /> },
       { path: '/planifica', element: <PlannerPage /> },
-      { path: '/diari', element: <CheckinPage /> },
+      { path: '/diari', element: <DiaryPage /> },
       { path: '/registre', element: <Navigate to="/diari" replace /> },
       { path: '/prediccio', element: <PredictionPage /> },
       { path: '/costos', element: <CostsPage /> },
