@@ -113,42 +113,68 @@ export function listensLocally(): Promise<boolean> {
 export type ListenError = 'no-mic' | 'no-speech' | 'other'
 
 let current: Recognition | null = null
+/** L'últim error del reconeixedor, per poder-lo ensenyar si res funciona. */
+export let lastListenError = ''
+/** Si el català dins del mòbil ha fallat un cop, ja no s'hi torna (va al servei del navegador). */
+let localBroken = false
 
-/**
- * Escolta una resposta curta. Resol amb les possibles transcripcions (la més probable primer) o
- * amb [] si no ha sentit res. Es pot tallar amb stopListening().
- */
-export async function listen(): Promise<string[]> {
-  if (!Ctor) throw 'other' as ListenError
-  stopListening()
-  const r = new Ctor()
-  r.lang = LANG
+function once(lang: string, local: boolean): Promise<string[]> {
+  const r = new Ctor!()
+  r.lang = lang
   r.continuous = false
-  r.interimResults = false
+  // També els resultats provisionals: hi ha mòbils que tanquen sense donar-ne cap de final.
+  r.interimResults = true
   r.maxAlternatives = 5
-  if ('processLocally' in r && (await listensLocally())) r.processLocally = true
+  if (local && 'processLocally' in r) r.processLocally = true
   current = r
   return new Promise((resolve, reject) => {
     let heard: string[] = []
+    let failed = false
     r.onresult = (e) => {
       const res = e.results[e.results.length - 1]
-      heard = Array.from({ length: res.length }, (_, i) => res[i].transcript)
+      const alts = Array.from({ length: res.length }, (_, i) => res[i].transcript).filter((t) => t.trim())
+      if (alts.length) heard = alts
     }
     r.onerror = (e) => {
+      lastListenError = e.error
       if (e.error === 'no-speech' || e.error === 'aborted') return
-      current = null
-      reject((e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture' ? 'no-mic' : 'other') as ListenError)
+      failed = true
+      if (current === r) current = null
+      reject(e.error)
     }
     r.onend = () => {
       if (current === r) current = null
-      resolve(heard)
+      if (!failed) resolve(heard)
     }
     try {
       r.start()
     } catch {
-      reject('other' as ListenError)
+      reject('start')
     }
   })
+}
+
+/**
+ * Escolta una resposta curta. Resol amb les possibles transcripcions (la més probable primer) o
+ * amb [] si no ha sentit res. Si el reconeixement dins del mòbil falla, ho torna a provar amb el
+ * servei del navegador, i si el català no hi és, en castellà (els números surten igual en xifres).
+ */
+export async function listen(): Promise<string[]> {
+  if (!Ctor) throw 'other' as ListenError
+  stopListening()
+  lastListenError = ''
+  const tries: [string, boolean][] = []
+  if (!localBroken && (await listensLocally())) tries.push([LANG, true])
+  tries.push([LANG, false], ['es-ES', false])
+  for (const [lang, local] of tries) {
+    try {
+      return await once(lang, local)
+    } catch (e) {
+      if (e === 'not-allowed' || e === 'service-not-allowed' || e === 'audio-capture') throw 'no-mic' as ListenError
+      if (local) localBroken = true
+    }
+  }
+  throw 'other' as ListenError
 }
 
 export function stopListening() {

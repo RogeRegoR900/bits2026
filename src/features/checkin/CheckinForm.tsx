@@ -15,7 +15,7 @@ import { Flame } from '../../ui/Flame'
 import { markSaved } from '../../ui/savedDay'
 import { useCalm } from '../../ui/useCalm'
 import { usePrefs } from '../../core/prefs/prefs'
-import { canListen, hasVoices, listen, speak, stopListening, stopSpeaking, type ListenError } from '../../core/speech/speech'
+import { canListen, hasVoices, lastListenError, listen, speak, stopListening, stopSpeaking, type ListenError } from '../../core/speech/speech'
 import { smartParse } from '../../core/speech/smart'
 import { firstParsed, isKeep, parseFatigue, parseMinutes, parseNumber, parseStress, parseYesNo } from '../../core/speech/parse'
 import { POP, TAP, TAP_ROUND } from '../../ui/motion'
@@ -249,6 +249,8 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
         for (let attempt = 0; attempt < 2; attempt++) {
           const heard = await say(attempt ? 'No t’he entès. Torna-ho a dir.' : s.q)
           if (!heard) return
+          // Es veu què ha sentit: si no entén, se sap si és el micro o les paraules.
+          setVoiceMsg(heard.length ? `He sentit «${heard[0]}»` : `No he sentit res${lastListenError && lastListenError !== 'no-speech' ? ` (${lastListenError})` : ''}`)
           let n = firstParsed(heard, s.parse)
           if (n === undefined && heard.some(isKeep)) break
           // Les regles no l'entenen: ho prova el model del dispositiu, i el número passa pel mateix filtre.
@@ -283,7 +285,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
     } catch (e) {
       if (!alive()) return
       setStep(null)
-      setVoiceMsg((e as ListenError) === 'no-mic' ? 'No puc fer servir el micro. Dona-hi permís al navegador.' : 'Ara no et puc escoltar. Prova-ho tocant.')
+      setVoiceMsg((e as ListenError) === 'no-mic' ? 'No puc fer servir el micro. Dona-hi permís al navegador.' : `Ara no et puc escoltar${lastListenError ? ` (${lastListenError})` : ''}. Prova-ho tocant.`)
     }
   }
 
