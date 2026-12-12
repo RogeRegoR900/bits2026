@@ -171,7 +171,7 @@ Referència: [prototip/vistes.html](prototip/vistes.html). Quan contradigui secc
    - **Dia/nit**: franges blavoses de nit, amb una **vora difuminada** a la sortida i la posta del sol, i una **icona de sol o lluna** de fons, suau, a cada zona.
    - **Temperatura** i **Canvis bruscos**: dades **normalitzades** a l'alçada del gràfic i dibuixades **per sobre** de la corba, semitransparents. La temperatura és una línia blava amb la màxima i la mínima. Els canvis bruscos són barres taronges amb una etiqueta ("−7° en 3 h").
    - **Icones dels factors** sobre la corba, a l'hora on actuen. En tocar-les s'obre el detall.
-   - El gràfic petit ensenya **12 h fixes**, sense zoom ni desplaçament. Una icona discreta a dalt a la dreta obre el **dia sencer a pantalla completa**, en horitzontal. Un mateix tipus d'episodi **no es repeteix en 10 minuts**: tornar-lo a registrar actualitza l'anterior (intensitat i nota). **El dit només mira l'hora** (toc o arrossegar).
+   - El gràfic petit ensenya d'entrada **12 h** i **s'amplia o es redueix amb dos dits** (de 4 h al dia sencer); fora d'aquesta vista, una icona discreta hi torna. Una altra icona discreta a dalt a la dreta obre el **dia sencer a pantalla completa**, en horitzontal. Un mateix tipus d'episodi **no es repeteix en 10 minuts**: tornar-lo a registrar actualitza l'anterior (intensitat i nota). **Un dit al gràfic mira l'hora** (toc o arrossegar); **a la fila d'hores de sota, mou el dia**.
 5. **"Et convé"**: tres escales amb una bola que indica on et convé estar: **Fred – Calor**, **Estrès – Calma**, **Activitat – Repòs**.
 6. **Factors**: tres cercles amb icona i color d'estat. **En tocar-ne un**, la seva targeta **"Per què?" / "Què pots fer:"** ocupa el lloc de "Et convé" (així no cal desplaçar-se).
 7. **Recomanació de prevenció**: una frase a la part de baix.
@@ -238,7 +238,7 @@ Decisió de Roger: res de peces fetes a mida per a cada pantalla. Tot surt de `s
 - **Tocs**: 48 px; acció principal, 56 px.
 - **Cada cosa al seu lloc**: les files fan 64 px amb el control a la dreta; les targetes de xifra (`StatTile`) tenen alçada fixa, la xifra i una línia de nom, i el que sobra (una diferència, una fletxa) va a la cantonada. El text massa llarg es retalla, no fa créixer la peça.
 - **Títol de secció**: `SECTION_TITLE`, el mateix a tot arreu.
-- **Gràfic del Pronòstic**: un dit tria una hora i es pot arrossegar; el número de dalt passa a ser el d'aquella hora, amb «a les 17:30 ×» a sota per tornar a ara. El dia sencer es veu a pantalla completa.
+- **Gràfic del Pronòstic**: un dit tria una hora i es pot arrossegar; el número de dalt passa a ser el d'aquella hora, amb «a les 17:30 ×» a sota per tornar a ara. Dos dits amplien; la fila d'hores mou el dia. El dia sencer també es veu a pantalla completa.
 
 ## Informe com a carrusel (12/12)
 

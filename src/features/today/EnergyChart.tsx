@@ -1,4 +1,4 @@
-import { CircleCheck, Frown, Maximize2, Meh, Smile, X, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, Frown, Maximize2, Meh, Smile, X, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -24,6 +24,8 @@ const TOP = 66
 type Range = [number, number]
 const FULL: Range = [6, 24]
 const FULL_SPAN = FULL[1] - FULL[0]
+/** El màxim que es pot ampliar: 4 h. */
+const MIN_SPAN = 4
 const SAMPLES = 72
 /** Color de cada «Com estic» segons com estaves (com el número de dalt). */
 /** Color de cada «Com estic» segons com estaves (com el número de dalt). */
@@ -72,12 +74,22 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`
 const smooth = (t: number) => t * t * (3 - 2 * t)
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
 
-/** El gràfic petit: 12 h fixes. Avui, 5 h enrere i 7 h endavant (interessa sobretot el que ve); un altre dia, de 7 a 19 h (des del son). */
-const HOME_SPAN = 12
-const homeRange = (now?: number): Range => {
-  const s = clamp(now === undefined ? 7 : now - 5, FULL[0], FULL[1] - HOME_SPAN)
-  return [s, s + HOME_SPAN]
+const spanOf = (len: number) => clamp(len, MIN_SPAN, FULL_SPAN)
+const rangeAt = (start: number, len: number): Range => {
+  const s = clamp(start, FULL[0], FULL[1] - len)
+  return [s, s + len]
 }
+
+/** El gràfic petit, d'entrada: 12 h. Avui, 5 h enrere i 7 h endavant (interessa sobretot el que ve); un altre dia, de 7 a 19 h (des del son). */
+const HOME_SPAN = 12
+const homeRange = (now?: number): Range => rangeAt(now === undefined ? 7 : now - 5, HOME_SPAN)
+
+/** Amplada d'entrada: dues vores i una fletxa que les uneix. */
+const FitWidth = () => (
+  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 5v14M21 5v14M8 9l-3 3 3 3M16 9l3 3-3 3M5 12h14" />
+  </svg>
+)
 
 function interp(points: { hour: number; v: number }[], h: number) {
   if (!points.length) return 0
@@ -218,7 +230,8 @@ interface ChartProps {
 
 /**
  * Gràfic d'energia per hores: corba neutra; fins ara, punts del rellotge; des d'ara, previsió amb el marge.
- * El petit ensenya 12 h fixes; a pantalla completa, el dia sencer en horitzontal. El dit només fa una cosa: mirar l'hora (toc o arrossegar).
+ * El petit ensenya 12 h d'entrada i s'amplia amb dos dits; a pantalla completa, el dia sencer en horitzontal.
+ * Un dit mira l'hora (toc o arrossegar); a la fila d'hores de sota, mou el dia.
  */
 export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mida del gràfic. */ full?: Landscape }) {
   const { curve, hours, factors, now, confidence, margin, label, layers, measured, reports = [], onReport, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub, full } = props
@@ -240,46 +253,114 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
   const [big, setBig] = useState(false)
   const isFull = !!full
   const nowHour = now && Math.floor(now.hour)
-  const range = useMemo(() => (isFull ? FULL : homeRange(nowHour)), [isFull, nowHour])
-  const [H0, H1] = useTween(range, instant)
+  const home = useMemo(() => homeRange(nowHour), [nowHour])
+  /** El que s'ha triat amb els dits (null = les 12 h d'entrada). */
+  const [view, setView] = useState<Range | null>(null)
+  const [gesture, setGesture] = useState(false)
+  const range = isFull ? FULL : (view ?? home)
+  const away = !isFull && (Math.abs(range[0] - home[0]) > 0.25 || Math.abs(range[1] - home[1]) > 0.25)
+  const [H0, H1] = useTween(range, gesture || instant)
   const span = H1 - H0
   const hx = (h: number) => ((h - H0) / span) * W
   const inRange = (h: number) => h >= H0 && h <= H1
 
   // --- gestos ---
+  // Un dit al gràfic mira l'hora; a la fila d'hores de sota, mou el dia. Dos dits amplien, redueixen i mouen.
   const [box, width] = useWidth<HTMLDivElement>(0)
-  const drag = useRef<{ id: number; x0: number; y0: number; moved: boolean } | null>(null)
+  const pts = useRef(new Map<number, number>())
+  const drag = useRef<{ x0: number; y0: number; r0: Range; axis: boolean; scrub0: number | null; moved: boolean } | null>(null)
+  const pinch = useRef<{ d0: number; r0: Range; mid: number } | null>(null)
   const swallowClick = useRef(false)
+  const fracAt = (clientX: number) => {
+    const b = box.current!.getBoundingClientRect()
+    return clamp((clientX - b.left) / b.width, 0, 1)
+  }
   const scrubAt = (e: PointerEvent) => {
     const b = box.current!.getBoundingClientRect()
     // Girat 90°, l'eix de les hores va de dalt a baix de la pantalla.
-    const f = full?.rotated ? (e.clientY - b.top) / b.height : (e.clientX - b.left) / b.width
-    setScrub(Math.round((H0 + clamp(f, 0, 1) * span) * 4) / 4)
+    const f = full?.rotated ? clamp((e.clientY - b.top) / b.height, 0, 1) : fracAt(e.clientX)
+    setScrub(Math.round((H0 + f * span) * 4) / 4)
   }
   const down = (e: PointerEvent) => {
-    if (drag.current) return
+    if (e.isPrimary) {
+      pts.current.clear()
+      pinch.current = drag.current = null
+    }
+    if (pts.current.size >= (full ? 1 : 2)) return
     swallowClick.current = false
-    drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false }
-    if (!(e.target as Element).closest('button')) scrubAt(e)
+    pts.current.set(e.pointerId, e.clientX)
+    if (pts.current.size === 2) {
+      const [a, b] = [...pts.current.values()]
+      pinch.current = { d0: Math.max(20, Math.abs(a - b)), r0: [H0, H1], mid: (fracAt(a) + fracAt(b)) / 2 }
+      if (drag.current) setScrub(drag.current.scrub0) // el primer dit del pessic no tria cap hora
+      drag.current = null
+      setGesture(true)
+      return
+    }
+    const b = box.current!.getBoundingClientRect()
+    const axis = !full && span < FULL_SPAN - 0.01 && ((e.clientY - b.top) / b.height) * H > BOT - 14
+    drag.current = { x0: e.clientX, y0: e.clientY, r0: [H0, H1], axis, scrub0: scrub, moved: false }
+    if (!axis && !(e.target as Element).closest('button')) scrubAt(e)
   }
   const move = (e: PointerEvent) => {
+    if (!pts.current.has(e.pointerId)) return
+    pts.current.set(e.pointerId, e.clientX)
+    const p = pinch.current
+    if (p) {
+      const [a, b] = [...pts.current.values()]
+      const len0 = p.r0[1] - p.r0[0]
+      const len = spanOf((len0 * p.d0) / Math.max(20, Math.abs(a - b)))
+      // L'hora que hi havia entre els dos dits hi continua.
+      setView(rangeAt(p.r0[0] + p.mid * len0 - ((fracAt(a) + fracAt(b)) / 2) * len, len))
+      return
+    }
     const d = drag.current
-    if (d?.id !== e.pointerId) return
+    if (!d) return
     if (!d.moved) {
       if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 8) return
       d.moved = true
+      if (d.axis) setGesture(true)
       box.current!.setPointerCapture(e.pointerId)
     }
-    scrubAt(e)
+    if (d.axis) {
+      const len = d.r0[1] - d.r0[0]
+      setView(rangeAt(d.r0[0] - ((e.clientX - d.x0) / box.current!.clientWidth) * len, len))
+    } else scrubAt(e)
   }
   const end = (e: PointerEvent) => {
-    if (drag.current?.id !== e.pointerId) return
-    if (drag.current.moved) {
+    if (!pts.current.delete(e.pointerId)) return
+    if (pinch.current || drag.current?.moved) {
       swallowClick.current = true // només el clic d'aquest mateix gest
       setTimeout(() => (swallowClick.current = false), 60)
     }
-    drag.current = null
+    if (pinch.current) setView((v) => (v && v[1] - v[0] > FULL_SPAN - 1 ? FULL : v))
+    // Després d'un pessic, el dit que queda no fa res fins que s'aixeca.
+    pinch.current = drag.current = null
+    setGesture(false)
   }
+  // Ordinador: pessigar al trackpad (o Ctrl + roda) amplia; el desplaçament horitzontal mou el dia.
+  const rangeRef = useRef(range)
+  useEffect(() => {
+    rangeRef.current = range
+  }, [range])
+  useEffect(() => {
+    const el = box.current
+    if (!el || isFull) return
+    const onWheel = (e: WheelEvent) => {
+      const r = rangeRef.current
+      const len0 = r[1] - r[0]
+      if (!e.ctrlKey && (len0 > FULL_SPAN - 0.01 || Math.abs(e.deltaX) <= Math.abs(e.deltaY))) return
+      e.preventDefault()
+      const b = el.getBoundingClientRect()
+      const len = e.ctrlKey ? spanOf(len0 * Math.exp(e.deltaY * 0.01)) : len0
+      const f = clamp((e.clientX - b.left) / b.width, 0, 1)
+      const v = e.ctrlKey ? rangeAt(r[0] + f * (len0 - len), len) : rangeAt(r[0] + (e.deltaX / b.width) * len0, len0)
+      rangeRef.current = v
+      setView(v)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [box, isFull])
 
   // --- geometria ---
   const ey = (h: number) => BOT - energyAt(curve, h) * (BOT - TOP)
@@ -349,8 +430,10 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
   const scrubX = showScrub ? hx(scrub!) : -40
   const hhmm = time
 
-  // Marques horàries: cada 2 h al petit; a pantalla completa, cada hora si hi caben.
-  const step = full && W > 600 ? 1 : 2
+  // Marques horàries: cada 2 h; més sovint si s'amplia (o a pantalla completa, si hi caben) i menys si es veu tot el dia.
+  const step = full ? (W > 600 ? 1 : 2) : span > 13 ? 3 : span > 7 ? 2 : 1
+  const moreBefore = H0 > FULL[0] + 0.1
+  const moreAfter = H1 < FULL[1] - 0.1
   const ticks: number[] = []
   for (let t = Math.ceil(H0 / step) * step; t <= H1; t += step) if (t > H0 + 0.2 && t < H1 - 0.2) ticks.push(t)
 
@@ -398,7 +481,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         bubbles.push({ key: `r${rep.id}`, lane: 'state', rank: 20, hour: rep.hour, energy: rep.energy, icon: CircleCheck, round: false, label: `Com estic · ${Math.round(rep.energy * 100)}`, say: 'Com estic', bg: t.bg, fg: t.fg, edge: 'var(--color-surface)', open: () => onReport?.(rep.id) })
       }
   }
-  const cornerX = W - 32 * unit // la icona de pantalla completa, a la cantonada
+  const cornerX = W - (away ? 80 : 32) * unit // la icona de pantalla completa i, si cal, la de tornar a les 12 h
   const slots: Slot[] = []
   // Clima: grups de les que es trepitjarien (la que més pesa, amb «+N»).
   const rMini = 16 * targetScale * unit
@@ -555,6 +638,13 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
           </button>
         )}
 
+        {/* Torna a la vista d'entrada, només quan no hi és. */}
+        {away && (
+          <button onClick={() => setView(null)} aria-label="Torna a la vista de 12 hores" className="absolute right-[54px] top-1.5 z-10 grid size-6 place-items-center text-muted opacity-70 after:absolute after:-inset-3 after:content-['']">
+            <FitWidth />
+          </button>
+        )}
+
         {slots.map((sl) => {
           const b = sl.items[0]
           const Icon = b.icon
@@ -580,11 +670,14 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
 
         {minis.map((m) => <MiniClimate key={m.items[0].key} m={m} at={{ left: pct(m.x, W), top: pct(m.y, H) }} hhmm={hhmm} onList={setListed} />)}
 
-        {ticks.map((t) => (
+        {ticks.filter((t) => !(moreBefore && hx(t) < 28) && !(moreAfter && hx(t) > W - 28)).map((t) => (
           <span key={t} className="num pointer-events-none absolute -translate-x-1/2 text-caption text-ink" style={{ left: pct(clamp(hx(t), 12, W - 12), W), top: pct(BOT + 3, H) }}>
             {t % 24}
           </span>
         ))}
+        {/* Hi ha més dia cap aquí: la fila d'hores s'arrossega. */}
+        {moreBefore && <ChevronLeft size={18} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute left-1 text-muted" style={{ top: pct(BOT + 5, H) }} />}
+        {moreAfter && <ChevronRight size={18} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute right-1 text-muted" style={{ top: pct(BOT + 5, H) }} />}
 
       </div>
         {/* Les etiquetes d'hora, centrades a la seva línia: fora del retall de la targeta, passen per sobre de tot, vora inclosa. */}

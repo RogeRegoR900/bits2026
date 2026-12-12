@@ -25,7 +25,7 @@ import {
   Type,
   Volume2,
   Zap,
-  ZoomOut,
+  ZoomIn,
   type LucideIcon,
 } from 'lucide-react'
 import { motion, type Transition } from 'motion/react'
@@ -104,7 +104,7 @@ export function ChartScene() {
         <span className="absolute -left-4 top-14 size-8 rounded-full border-4 border-ink/70 bg-surface/60" />
       </motion.div>
       <motion.span {...pop(8)} className="absolute -left-3 -top-8 grid size-10 place-items-center rounded-full bg-surface text-ink shadow-ball">
-        <ZoomOut size={20} strokeWidth={2.6} />
+        <ZoomIn size={20} strokeWidth={2.6} />
       </motion.span>
     </Curve>
   )
