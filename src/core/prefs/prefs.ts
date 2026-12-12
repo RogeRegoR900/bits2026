@@ -48,6 +48,8 @@ export interface Prefs {
   /** Respondre el «Com estàs?» amb la veu. */
   voiceInput: boolean
   name: string
+  /** Opcional: només surt a l'informe per al metge, mai als enllaços compartits. */
+  surname: string
   condition: Condition
   sensitivity: Sensitivity
   location: { lat: number; lon: number; name: string }
@@ -79,6 +81,7 @@ export const DEFAULT_PREFS: Prefs = {
   readAloud: false,
   voiceInput: false,
   name: '',
+  surname: '',
   condition: 'EM',
   sensitivity: 'none',
   location: { lat: 41.39, lon: 2.17, name: 'Barcelona' },

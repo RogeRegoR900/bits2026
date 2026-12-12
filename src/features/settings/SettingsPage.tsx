@@ -144,9 +144,9 @@ function VoiceGroup({ prefs }: { prefs: Prefs }) {
 function ProfileTab({ prefs }: { prefs: Prefs }) {
   return (
     <>
-      <Group title="El teu nom" footer="El veu qui rep un enllaç teu.">
+      <Group title="El teu nom" footer="Qui rep un enllaç teu només veu el nom. Els cognoms surten a l’informe per al metge.">
         <div className="py-4">
-          <NameField flat value={prefs.name} />
+          <NameField flat value={prefs.name} surname={prefs.surname} />
         </div>
       </Group>
       <Group title="Malaltia">

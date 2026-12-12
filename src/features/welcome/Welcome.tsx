@@ -98,7 +98,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
             ) : step === 1 ? (
               <>
                 <div className="flex flex-1 flex-col justify-center pb-10">
-                  <NameField value={prefs.name} />
+                  <NameField value={prefs.name} surname={prefs.surname} />
                   <div className="mt-8">
                     <SensitivityPicker value={prefs.sensitivity} onChange={(s) => setPrefs({ sensitivity: s })} />
                   </div>

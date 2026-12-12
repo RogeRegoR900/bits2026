@@ -267,6 +267,7 @@ async function shareNode(node: HTMLElement, name: string) {
 export function ReportPage() {
   const nav = useNavigate()
   const prefs = usePrefs()
+  const fullName = [prefs.name, prefs.surname].map((p) => p.trim()).filter(Boolean).join(' ')
   const r = useLiveQuery(() => loadReport(prefs), [prefs.sensitivity, prefs.location.lat, prefs.location.lon])
   const rail = useRef<HTMLDivElement>(null)
   const slides = useRef<(HTMLDivElement | null)[]>([])
@@ -284,14 +285,14 @@ export function ReportPage() {
     const node = sheet.current?.querySelector<HTMLElement>('.doc')
     if (!doc || doc.job !== job || !node) return
     let live = true
-    const filename = ['Informe detallat Clariana', prefs.name, job.from, job.to].filter(Boolean).join(' - ')
+    const filename = ['Informe detallat Clariana', fullName, job.from, job.to].filter(Boolean).join(' - ')
     makePdf(node, `${filename}.pdf`)
       .then((file) => live && setPdf({ job, file, url: URL.createObjectURL(file) }))
       .catch(() => live && setFailed(true))
     return () => {
       live = false
     }
-  }, [doc, job, prefs.name])
+  }, [doc, job, fullName])
   useEffect(() => {
     // Amb marge: qui l'ha obert en una altra pestanya encara l'està carregant.
     if (pdf) return () => void setTimeout(() => URL.revokeObjectURL(pdf.url), 60_000)
@@ -315,7 +316,7 @@ export function ReportPage() {
   const foot = `${prefs.name || 'Clariana'} · ${r ? fmtShort(r.today) : ''}`
   const cards = r
     ? [
-        { key: 'portada', el: <Cover r={r} name={prefs.name} condition={prefs.condition === 'ELA' ? 'ELA' : 'Esclerosi múltiple'} foot={foot} /> },
+        { key: 'portada', el: <Cover r={r} name={fullName} condition={prefs.condition === 'ELA' ? 'ELA' : 'Esclerosi múltiple'} foot={foot} /> },
         { key: 'mesos', el: <Months r={r} foot={foot} /> },
         { key: 'factors', el: <Triggers r={r} foot={foot} /> },
         { key: 'majoria', el: <Versus r={r} foot={foot} /> },
@@ -358,7 +359,7 @@ export function ReportPage() {
       {/* El document es pinta fora de la vista només per fotografiar-lo. */}
       {doc && doc.job === job && !ready && (
         <div ref={sheet} aria-hidden="true" className="pointer-events-none fixed top-0 left-[-10000px]">
-          <PrintReport r={doc.data} name={prefs.name} condition={prefs.condition} />
+          <PrintReport r={doc.data} name={fullName} condition={prefs.condition} />
         </div>
       )}
       <RangePicker open={picking} consented={!!prefs.consents.doctor} onClose={() => setPicking(false)} onConfirm={generate} />
