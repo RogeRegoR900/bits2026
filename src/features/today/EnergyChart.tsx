@@ -445,6 +445,9 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
   const step = full ? (W > 600 ? 1 : 2) : span > 13 ? 3 : span > 7 ? 2 : 1
   const moreBefore = H0 > FULL[0] + 0.1
   const moreAfter = H1 < FULL[1] - 0.1
+  // Les fletxes de la fila d'hores mouen la franja un quart del que es veu (12 h → 3 h), amb animació.
+  const step3 = Math.max(1, Math.round(span / 4))
+  const shift = (dir: number) => setView(rangeAt(Math.round(H0 + dir * step3), span))
   const ticks: number[] = []
   for (let t = Math.ceil(H0 / step) * step; t <= H1; t += step) if (t > H0 + 0.2 && t < H1 - 0.2) ticks.push(t)
 
@@ -717,9 +720,17 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
             {t % 24}
           </span>
         ))}
-        {/* Hi ha més dia cap aquí: la fila d'hores s'arrossega. */}
-        {moreBefore && <ChevronLeft size={18} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute left-1 text-muted" style={{ top: pct(BOT + 5, H) }} />}
-        {moreAfter && <ChevronRight size={18} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute right-1 text-muted" style={{ top: pct(BOT + 5, H) }} />}
+        {/* Hi ha més dia cap aquí: un toc a la fletxa mou la franja horària (sense arrossegar, WCAG 2.5.7); la fila d'hores també s'arrossega. */}
+        {!isFull && moreBefore && (
+          <button onClick={() => shift(-1)} aria-label={`Hores d’abans, ${hhmm(Math.max(FULL[0], H0 - step3))} a ${hhmm(Math.max(FULL[0], H0 - step3) + span)}`} className="absolute left-1 z-10 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-surface text-primary shadow-soft after:absolute after:-inset-2.5 after:content-['']" style={{ top: pct((BOT + H) / 2, H) }}>
+            <ChevronLeft size={20} strokeWidth={2.6} aria-hidden="true" />
+          </button>
+        )}
+        {!isFull && moreAfter && (
+          <button onClick={() => shift(1)} aria-label={`Hores de després, ${hhmm(Math.min(FULL[1], H1 + step3) - span)} a ${hhmm(Math.min(FULL[1], H1 + step3))}`} className="absolute right-1 z-10 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-surface text-primary shadow-soft after:absolute after:-inset-2.5 after:content-['']" style={{ top: pct((BOT + H) / 2, H) }}>
+            <ChevronRight size={20} strokeWidth={2.6} aria-hidden="true" />
+          </button>
+        )}
 
       </div>
         {/* Les etiquetes d'hora, centrades a la seva línia: fora del retall de la targeta, passen per sobre de tot, vora inclosa. */}
