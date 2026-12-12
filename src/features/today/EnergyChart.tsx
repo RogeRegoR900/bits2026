@@ -81,9 +81,10 @@ const rangeAt = (start: number, len: number): Range => {
   return [s, s + len]
 }
 
-/** El gràfic petit, d'entrada: 12 h. Avui, 5 h enrere i 7 h endavant (interessa sobretot el que ve); un altre dia, de 7 a 19 h (des del son). */
+/** El gràfic petit, d'entrada, avui: 12 h, 5 h enrere i 7 h endavant (interessa sobretot el que ve). */
 const HOME_SPAN = 12
-const homeRange = (now?: number): Range => rangeAt(now === undefined ? 7 : now - 5, HOME_SPAN)
+/** Avui, 12 h al voltant d'ara; demà i els altres dies, el dia sencer. */
+const homeRange = (now?: number): Range => (now === undefined ? FULL : rangeAt(now - 5, HOME_SPAN))
 
 /** Amplada d'entrada: dues vores i una fletxa que les uneix. */
 const FitWidth = () => (
@@ -231,13 +232,13 @@ interface ChartProps {
   status?: StatusData
   /** Hores on és més fàcil que vingui un episodi: fons suau groc, darrere de la corba. */
   alert?: { from: number; to: number; open?: () => void }
-  /** Franja de més energia del dia: una icona verda a la fila de dalt. */
+  /** Franja de més energia del dia, si és bona: fons suau verd i una icona verda a la fila de dalt. */
   best?: { from: number; to: number; label: string }
 }
 
 /**
  * Gràfic d'energia per hores: corba neutra; fins ara, punts del rellotge; des d'ara, previsió amb el marge.
- * El petit ensenya 12 h d'entrada i s'amplia amb dos dits; a pantalla completa, el dia sencer en horitzontal.
+ * El petit ensenya d'entrada 12 h (avui) o el dia sencer (els altres dies) i s'amplia amb dos dits; a pantalla completa, el dia sencer en horitzontal.
  * Un dit mira l'hora (toc o arrossegar); a la fila d'hores de sota, mou el dia.
  */
 export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mida del gràfic i quant creix el text. */ full?: Landscape & { k?: number } }) {
@@ -615,6 +616,9 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
               <motion.rect x="0" y="0" height={H} initial={instant ? false : { width: 0 }} animate={{ width: W }} transition={WIPE} />
             </clipPath>
           </defs>
+          {props.best && layers.forecast && (
+            <rect x={hx(props.best.from)} y={TOP - 10} width={Math.max(0, hx(props.best.to) - hx(props.best.from))} height={BOT - TOP + 10} fill="var(--color-good-soft)" opacity={0.8} />
+          )}
           {props.alert && layers.forecast && (
             <rect x={hx(props.alert.from)} y={TOP - 10} width={Math.max(0, hx(props.alert.to) - hx(props.alert.from))} height={BOT - TOP + 10} fill="var(--color-warn-soft)" opacity={0.8} />
           )}
@@ -676,7 +680,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
 
         {/* Torna a la vista d'entrada, només quan no hi és. */}
         {away && (
-          <button onClick={() => setView(null)} aria-label="Torna a la vista de 12 hores" className="absolute right-[54px] top-1.5 z-10 grid size-6 place-items-center text-muted opacity-70 after:absolute after:-inset-3 after:content-['']">
+          <button onClick={() => setView(null)} aria-label={now ? "Torna a la vista de 12 hores" : "Torna al dia sencer"} className="absolute right-[54px] top-1.5 z-10 grid size-6 place-items-center text-muted opacity-70 after:absolute after:-inset-3 after:content-['']">
             <FitWidth />
           </button>
         )}

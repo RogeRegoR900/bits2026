@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Coins, Dices, History, Lightbulb, Moon, Repeat, Trash2, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Coins, Dices, History, Lightbulb, Moon, Repeat, Sparkles, Trash2, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
 import { Tired } from '../../core/icons'
 import { SECTION_TITLE, StatTile } from '../../ui/kit'
 import { eur } from '../../core/costs/categories'
@@ -144,7 +144,7 @@ function NoteLine({ icon: Icon, children, muted }: { icon: LucideIcon; children:
  * Targeta curta que cap al mòbil: títol, diagnòstic i què fer, una línia cada un. En tocar-la s'obre amb
  * l'explicació sencera i la resta de factors.
  */
-function Note({ tone, icon: Icon, title, short, fix, children }: { tone: Tone; icon: LucideIcon; title: string; short: string; fix?: string; children: ReactNode }) {
+function Note({ tone, icon: Icon, title, short, lines = [], fix, children }: { tone: Tone; icon: LucideIcon; title: string; short: string; lines?: { icon: LucideIcon; text: string }[]; fix?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const t = TONE_VAR[tone]
   return (
@@ -156,6 +156,7 @@ function Note({ tone, icon: Icon, title, short, fix, children }: { tone: Tone; i
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="truncate text-title font-bold text-ink">{title}</span>
           <NoteLine icon={tone === 'good' ? CircleCheck : CircleAlert}>{short}</NoteLine>
+          {lines.map((l) => <NoteLine key={l.text} icon={l.icon}>{l.text}</NoteLine>)}
           {fix && <NoteLine icon={Lightbulb}>{fix}</NoteLine>}
         </span>
         <motion.span animate={{ rotate: open ? 180 : 0 }} className="shrink-0 text-muted">
@@ -191,12 +192,44 @@ function MoreRow({ f, points }: { f: ShownFactor; points: number }) {
   )
 }
 
-/** L'estat amb el perquè. Obert: l'explicació del factor, què fer i la resta de factors que compten. */
-function StateNote({ text }: { text: ReturnType<typeof stateText> }) {
+/**
+ * L'única targeta de diagnòstic del dia: com estàs (o com serà), l'avís d'episodi, el millor moment i què fer,
+ * una línia cada un. Oberta: el perquè de tot.
+ */
+function DayNote({ text, alert, best, usual }: { text: ReturnType<typeof stateText>; alert?: AttackWindow; best?: { label: string }; usual: number }) {
+  const lines = [
+    alert && { icon: TriangleAlert, text: `Compte de ${alert.from} a ${alert.to} h: possible episodi, ${Math.round(alert.chance * 100)} %` },
+    best && { icon: Sparkles, text: `Millor moment: ${best.label}` },
+  ].filter((l) => !!l)
+  const against = text.lead && text.lead.status !== 'ok' ? text.lead : undefined
+  // El millor moment ja té la seva línia: el consell és el del factor que pesa o, si hi ha avís, deixar marge.
+  const own = text.fix?.startsWith('Millor moment') ? undefined : text.fix
+  const fix = own ?? (alert ? (against?.fix ?? 'Deixa marge a l’agenda') : undefined)
   return (
-    <Note tone={text.band} icon={text.lead ? factorByKey[text.lead.key].icon : CircleCheck} title={text.title} short={text.short} fix={text.fix}>
-      <StateDetail text={text} />
+    <Note tone={text.band} icon={text.lead ? factorByKey[text.lead.key].icon : CircleCheck} title={text.title} short={text.short} lines={lines} fix={fix}>
+      <DayDetail text={text} alert={alert} best={best} usual={usual} />
     </Note>
+  )
+}
+
+/** El perquè de la targeta del dia: l'estat, l'avís i el millor moment. */
+function DayDetail({ text, alert, best, usual }: { text: ReturnType<typeof stateText>; alert?: AttackWindow; best?: { label: string }; usual: number }) {
+  return (
+    <>
+      <StateDetail text={text} />
+      {alert && (
+        <div className="grid gap-2 rounded-card bg-warn-soft p-3">
+          <p className="flex items-center gap-2 font-bold"><TriangleAlert size={18} strokeWidth={2.4} className="text-warn" aria-hidden="true" />Compte de {alert.from} a {alert.to} h</p>
+          <AttackDetail alert={alert} lead={text.lead} usual={usual} />
+        </div>
+      )}
+      {best && (
+        <div className="grid gap-2 rounded-card bg-good-soft p-3">
+          <p className="flex items-center gap-2 font-bold"><Sparkles size={18} strokeWidth={2.4} className="text-good" aria-hidden="true" />Millor moment: {best.label}</p>
+          <p>És quan es preveu més energia. Guarda-hi el que et costa més: encàrrecs, exercici o feina que demana atenció.</p>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -217,17 +250,6 @@ function StateDetail({ text }: { text: ReturnType<typeof stateText> }) {
         </div>
       )}
     </>
-  )
-}
-
-/** Avís d'un dia que encara ha de venir: les hores on és més fàcil que vingui un episodi, i per què. */
-function AttackNote({ alert, lead, usual }: { alert: AttackWindow; lead?: ShownFactor; usual: number }) {
-  const pct = Math.round(alert.chance * 100)
-  const against = lead && lead.status !== 'ok' ? lead : undefined
-  return (
-    <Note tone="warn" icon={TriangleAlert} title={`Compte de ${alert.from} a ${alert.to} h`} short={`Possible episodi: ${pct} %`} fix={against?.fix ?? 'Deixa marge a l’agenda'}>
-      <AttackDetail alert={alert} lead={lead} usual={usual} />
-    </Note>
   )
 }
 
@@ -496,6 +518,9 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
     return at ? (sum(contributionsAt(prediction, weights, at)) - sum(contributionsAt(prediction, weights))) / 100 : 0
   }
   const alert = daysAhead >= 0 ? attackWindow(curve, episodeChance(pattern, prediction.risk), { after: daysAhead === 0 ? h + 1 : 8, extra: weatherNow }) : undefined
+  // El millor moment només es pinta si és bo de veritat (verd); en un mal dia, no cal.
+  const bestRaw = bestOutside(win, alert)
+  const best = bestRaw && bandOf(Math.round(((energyAt(curve, bestRaw.from) + energyAt(curve, (bestRaw.from + bestRaw.to) / 2) + energyAt(curve, bestRaw.to)) / 3) * 100)) === 'good' ? bestRaw : undefined
   const epGroup = epId === null ? undefined : groupEpisodes(eps).find((g) => g.some((e) => e.id === epId))
   return (
     <motion.div initial={{ opacity: 0, x: 16 * enter }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
@@ -522,13 +547,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
           alert: alert && `Compte de ${alert.from} a ${alert.to} h`,
           detail: (
             <div className="grid gap-4 text-body leading-snug text-ink">
-              <StateDetail text={stateNote} />
-              {alert && (
-                <div className="grid gap-3 rounded-card bg-warn-soft p-4">
-                  <p className="flex items-center gap-2 font-bold"><TriangleAlert size={20} strokeWidth={2.4} className="text-warn" aria-hidden="true" />Compte de {alert.from} a {alert.to} h</p>
-                  <AttackDetail alert={alert} lead={stateNote.lead} usual={pattern.pDay} />
-                </div>
-              )}
+              <DayDetail text={stateNote} alert={alert} best={best} usual={pattern.pDay} />
             </div>
           ),
         }}
@@ -548,10 +567,9 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
         scrub={scrub}
         onScrub={setScrub}
         alert={alert && { ...alert, open: () => setAlertOpen(true) }}
-        best={bestOutside(win, alert)}
+        best={best}
       />
-      <StateNote text={stateNote} />
-      {alert && <AttackNote alert={alert} lead={stateNote.lead} usual={pattern.pDay} />}
+      <DayNote text={stateNote} alert={alert} best={best} usual={pattern.pDay} />
       <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} extra={extra} showWeather={layers.temp} onPick={(f, points) => setPicked({ f, points })} />
       <Sheet open={alertOpen && !!alert} title={alert ? `Compte de ${alert.from} a ${alert.to} h` : ''} onClose={() => setAlertOpen(false)}>
         {alert && (
