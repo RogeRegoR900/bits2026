@@ -312,8 +312,8 @@ function PinSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     <Sheet open={open} title={first ? 'Repeteix el PIN' : 'Tria un PIN'} onClose={close}>
       <div className="mx-auto max-w-xs pb-2">
         <PinPad
-          key={first ?? 'new'}
           error={error}
+          errorText="Els dos PIN no coincideixen. Torna a triar-lo."
           onTyping={() => setError(false)}
           onComplete={async (pin) => {
             if (!first) return setFirst(pin)
@@ -499,23 +499,26 @@ export function SettingsPage() {
       <HeaderCenter>
         <h1 className="text-title">Ajustos</h1>
       </HeaderCenter>
-      <div role="tablist" aria-label="Seccions" className="grid grid-cols-4 gap-1 rounded-card bg-track p-1">
-        {TABS.map((t) => {
-          const on = t.key === tab
-          return (
-            <button
-              key={t.key}
-              role="tab"
-              aria-selected={on}
-              onClick={() => setParams({ tab: t.key }, { replace: true })}
-              className={`relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-[20px] text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
-            >
-              {on && <motion.span layoutId="settings-tab" className="absolute inset-0 rounded-[20px] bg-surface shadow-soft" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
-              <t.icon size={22} strokeWidth={2.2} className="relative" aria-hidden="true" />
-              <span className="relative">{t.label}</span>
-            </button>
-          )
-        })}
+      {/* Quatre en línia si hi caben; amb text gran en un mòbil estret, dues files. */}
+      <div className="@container">
+        <div role="tablist" aria-label="Seccions" className="grid grid-cols-2 gap-1 rounded-card bg-track p-1 @min-[17rem]:grid-cols-4">
+          {TABS.map((t) => {
+            const on = t.key === tab
+            return (
+              <button
+                key={t.key}
+                role="tab"
+                aria-selected={on}
+                onClick={() => setParams({ tab: t.key }, { replace: true })}
+                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-[20px] text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
+              >
+                {on && <motion.span layoutId="settings-tab" className="absolute inset-0 rounded-[20px] bg-surface shadow-soft" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+                <t.icon size={22} strokeWidth={2.2} className="relative" aria-hidden="true" />
+                <span className="relative">{t.label}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={tab} role="tabpanel" aria-label={TABS.find((t) => t.key === tab)!.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }} className="space-y-6">

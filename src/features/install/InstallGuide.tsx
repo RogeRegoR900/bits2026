@@ -20,9 +20,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '../../ui/kit'
+import { useModal } from '../../ui/useModal'
 import { detectBrowser, type Browser } from '../../core/pwa/platform'
 import { promptInstall, useInstall } from '../../core/pwa/useInstall'
 
@@ -139,12 +140,9 @@ export function InstallGuide({ open, onClose }: { open: boolean; onClose: () => 
   const g = GUIDES[browser]
   const [copied, setCopied] = useState(false)
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    addEventListener('keydown', onKey)
-    return () => removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useModal(open, wrapRef, closeRef, onClose)
 
   // La targeta va a l'altra punta de la fletxa perquè no la tapi.
   const place = !g.arrow ? 'items-center' : g.arrow.startsWith('top') ? 'items-end' : 'items-start'
@@ -152,7 +150,7 @@ export function InstallGuide({ open, onClose }: { open: boolean; onClose: () => 
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className={`fixed inset-0 z-[60] flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[calc(env(safe-area-inset-top)+16px)] ${place}`}>
+        <div ref={wrapRef} className={`fixed inset-0 z-[60] flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[calc(env(safe-area-inset-top)+16px)] ${place}`}>
           <motion.button aria-label="Tanca" tabIndex={-1} className="absolute inset-0 bg-scrim/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           {g.arrow && <PointingArrow at={g.arrow} />}
           <motion.div
@@ -168,7 +166,7 @@ export function InstallGuide({ open, onClose }: { open: boolean; onClose: () => 
             <div className="flex items-center gap-3">
               <img src="/favicon.svg" alt="" className="size-12 rounded-inner" />
               <h2 className="min-w-0 flex-1 text-title font-bold">Instal·la Clariana</h2>
-              <button onClick={onClose} className="grid size-12 shrink-0 place-items-center rounded-full bg-bg text-ink" aria-label="Tanca">
+              <button ref={closeRef} onClick={onClose} className="grid size-12 shrink-0 place-items-center rounded-full bg-bg text-ink" aria-label="Tanca">
                 <X size={22} strokeWidth={2.4} aria-hidden="true" />
               </button>
             </div>
