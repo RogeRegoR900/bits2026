@@ -1,6 +1,6 @@
 import { CircleCheck, type LucideIcon } from 'lucide-react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Fragment, useEffect, useId, useRef, useState, type PointerEvent } from 'react'
+import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { factorByKey } from '../../core/catalog'
 import type { WeatherHour } from '../../core/db'
 import { usePrefs } from '../../core/prefs/prefs'
@@ -79,6 +79,28 @@ function useTween(target: Range, instant: boolean): Range {
   return shown
 }
 
+const WIPE = { duration: 0.5, ease: 'easeOut' } as const
+
+function RevealLayer({ id, instant, children }: { id: string; instant: boolean; children: ReactNode }) {
+  const present = useIsPresent()
+  const width = useMotionValue(0)
+  useLayoutEffect(() => {
+    if (!present || instant) return
+    width.set(0)
+    const wipe = animate(width, W, WIPE)
+    return () => wipe.stop()
+  }, [present, instant, width])
+
+  return (
+    <motion.g initial={false} animate={{ opacity: 1, transition: { duration: 0 } }} exit={{ opacity: 0, transition: instant ? { duration: 0 } : undefined }}>
+      <defs>
+        <clipPath id={id}><motion.rect height={H} width={instant ? W : width} /></clipPath>
+      </defs>
+      <g clipPath={`url(#${id})`}>{children}</g>
+    </motion.g>
+  )
+}
+
 export interface Point {
   hour: number
   energy: number
@@ -138,10 +160,11 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const { reduceMotion } = usePrefs()
   const osReduce = useReducedMotion()
+  const instant = reduceMotion || !!osReduce
   const [range, setRange] = useState<Range>(FULL)
   const [listed, setListed] = useState<Mark[] | null>(null)
   const [gesture, setGesture] = useState(false)
-  const [H0, H1] = useTween(range, gesture || reduceMotion || !!osReduce)
+  const [H0, H1] = useTween(range, gesture || instant)
   const span = H1 - H0
   const zoomed = range[1] - range[0] < FULL_SPAN - 0.01
   const hx = (h: number) => ((h - H0) / span) * W
@@ -373,7 +396,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden="true">
           <defs>
             <clipPath id={`${uid}reveal`}>
-              <motion.rect x="0" y="0" height={H} initial={{ width: 0 }} animate={{ width: W }} transition={{ duration: 0.5, ease: 'easeOut' }} />
+              <motion.rect x="0" y="0" height={H} initial={instant ? false : { width: 0 }} animate={{ width: W }} transition={WIPE} />
             </clipPath>
           </defs>
           {ticks.map((t) => (
@@ -381,23 +404,23 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           ))}
           <path d={`M0 ${BOT}H${W}`} stroke="var(--color-line)" strokeWidth="2" />
 
+          <AnimatePresence>
+            {layers.forecast && (
+              <RevealLayer key="fc" id={`${uid}forecast`} instant={instant}>
+                <path d={area} fill="var(--color-primary-soft)" opacity={0.75} />
+                {forecast && <path d={band} fill="var(--color-curve)" opacity={0.28} />}
+              </RevealLayer>
+            )}
+          </AnimatePresence>
           <g clipPath={`url(#${uid}reveal)`}>
-            <AnimatePresence>
-              {layers.forecast && (
-                <motion.g key="fc" {...fade}>
-                  <path d={area} fill="var(--color-primary-soft)" opacity={0.75} />
-                  {forecast && <path d={band} fill="var(--color-curve)" opacity={0.28} />}
-                </motion.g>
-              )}
-            </AnimatePresence>
             {layers.records && pastLine && <path d={pastLine} fill="none" stroke="var(--color-curve)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 8" />}
           </g>
 
           <AnimatePresence>
             {layers.temp && tempLine && (
-              <motion.g key="temp" {...fade}>
+              <RevealLayer key="temp" id={`${uid}temp`} instant={instant}>
                 <path d={tempLine} fill="none" stroke="var(--color-weather)" strokeWidth="3" strokeLinecap="round" />
-              </motion.g>
+              </RevealLayer>
             )}
           </AnimatePresence>
 
@@ -419,7 +442,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, margin, la
           {layers.temp &&
             temps.length > 0 &&
             [...new Set([hMax, hMin])].map((h) => (
-              <motion.span key={`t${h}`} {...fade} className="num pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-inner bg-surface/85 px-[3px] text-micro text-weather" style={{ left: pct(clamp(hx(h), 20, W - 20), W), top: pct(ty(h) - 4, H) }}>
+              <motion.span key={`t${h}`} {...(instant ? {} : fade)} className="num pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-inner bg-surface/85 px-[3px] text-micro text-weather" style={{ left: pct(clamp(hx(h), 20, W - 20), W), top: pct(ty(h) - 4, H) }}>
                 {Math.round(interp(temps, h))}°
               </motion.span>
             ))}
