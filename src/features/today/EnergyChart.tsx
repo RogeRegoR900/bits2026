@@ -86,13 +86,6 @@ const HOME_SPAN = 12
 /** Avui, 12 h al voltant d'ara; demà i els altres dies, el dia sencer. */
 const homeRange = (now?: number): Range => (now === undefined ? FULL : rangeAt(now - 5, HOME_SPAN))
 
-/** Amplada d'entrada: dues vores i una fletxa que les uneix. */
-const FitWidth = () => (
-  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 5v14M21 5v14M8 9l-3 3 3 3M16 9l3 3-3 3M5 12h14" />
-  </svg>
-)
-
 function interp(points: { hour: number; v: number }[], h: number) {
   if (!points.length) return 0
   if (h <= points[0].hour) return points[0].v
@@ -269,7 +262,6 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
   const [view, setView] = useState<Range | null>(null)
   const [gesture, setGesture] = useState(false)
   const range = isFull ? FULL : (view ?? home)
-  const away = !isFull && (Math.abs(range[0] - home[0]) > 0.25 || Math.abs(range[1] - home[1]) > 0.25)
   const [H0, H1] = useTween(range, gesture || instant)
   const span = H1 - H0
   const hx = (h: number) => ((h - H0) / span) * W
@@ -472,8 +464,6 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
     return { hi: ey(h) - 3, lo: ey(h) + 3 }
   }
   const bubbles: Bubble[] = []
-  /** Factors personals (son, estrès...): no són d'una hora, van tots junts a dalt a la dreta. */
-  const personal: Bubble[] = []
   const climate: Bubble[] = []
   factors.forEach((f, i) => {
     const weather = WEATHER_FACTORS.has(f.key)
@@ -485,10 +475,11 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
       open: () => onPick(i),
     }
     // Els del clima, petits i damunt de la línia de temperatura, a la seva hora (amb la capa Clima); sense dades de temps,
-    // a la fila de dalt. Els personals, junts a dalt a la dreta.
+    // a la fila de dalt. Els personals, a l'hora en què més es noten, tocant la corba (per sobre o per sota): s'entén per què puja o baixa.
     if (weather ? !(temps.length ? showTemp : layers.icons) : !layers.icons) return
-    if (!weather) personal.push(b)
-    else if (inRange(f.hour)) (temps.length ? climate : bubbles).push(b)
+    if (!inRange(f.hour)) return
+    if (!weather) bubbles.push({ ...b, energy: energyAt(curve, f.hour) })
+    else (temps.length ? climate : bubbles).push(b)
   })
   // L'avís (groc) i el millor moment (verd), a la fila de dalt, al mig de la seva franja.
   if (layers.forecast && props.alert) {
@@ -513,7 +504,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         bubbles.push({ key: `r${rep.id}`, lane: 'state', rank: 20, hour: rep.hour, energy: rep.energy, icon: CircleCheck, round: false, label: `Com estic · ${Math.round(rep.energy * 100)}`, say: 'Com estic', bg: t.bg, fg: t.fg, edge: 'var(--color-surface)', open: () => onReport?.(rep.id) })
       }
   }
-  const cornerX = W - (away ? 80 : 32) * unit // la icona de pantalla completa i, si cal, la de tornar a les 12 h
+  const cornerX = W - 32 * unit // la icona de pantalla completa
   const slots: Slot[] = []
   // Clima: grups de les que es trepitjarien (la que més pesa, amb «+N»).
   const rMini = 16 * targetScale * unit
@@ -543,7 +534,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
     // Les icones del clima són fixes a la seva hora (amb el «+N», que sobresurt) i la resta les esquiva.
     for (const m of minis) occupied.push({ left: m.x - rMini - 2, right: m.x + rMini + 6 * unit, top: m.y - rMini - 6 * unit, bottom: m.y + rMini + 2 })
     // Agrupa per tipus les que es tocarien de costat; la primera del grup és la que més pesa.
-    for (const lane of ['weather', 'state', 'episode', 'alert', 'best'] as const) {
+    for (const lane of ['weather', 'state', 'personal', 'episode', 'alert', 'best'] as const) {
       const sorted = bubbles.filter((b) => b.lane === lane).sort((a, b) => a.hour - b.hour)
       const groups: Bubble[][] = []
       for (const b of sorted) {
@@ -556,24 +547,20 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         const h = g.reduce((s, b) => s + b.hour, 0) / g.length
         const band = bandAt(h)
         const above = band.hi - r - 4
-        // «Com estic», sobre la corba al seu valor; la resta, a la fila de dalt.
-        const target = lane === 'state' ? yOf(g[0].energy ?? 0.5) : laneMid
+        // «Com estic» i els factors personals, sobre la corba al seu valor; la resta, a la fila de dalt.
+        const target = lane === 'state' || lane === 'personal' ? yOf(g[0].energy ?? 0.5) : laneMid
         void above
         slots.push({ items: g, hour: h, target, x: 0, y: 0 })
       }
     }
     slots.sort((a, b) => a.items[0].rank - b.items[0].rank)
-    const isRecord = (sl: Slot) => sl.items[0].lane !== 'state'
-    // Els personals, en una sola bola amb «+N» a dalt a la dreta (al costat de la icona de pantalla completa).
-    const cornerLeft = full ? W : cornerX
-    if (personal.length) {
-      personal.sort((a, b) => a.rank - b.rank)
-      slots.push({ items: personal, hour: 0, target: laneMid, x: cornerLeft - r - 4 * unit, y: laneMid })
-    }
-    const reserved = personal.length ? cornerLeft - 2 * r - 10 * unit : cornerLeft
+    const onCurve = (sl: Slot) => sl.items[0].lane === 'state' || sl.items[0].lane === 'personal'
+    const isRecord = (sl: Slot) => !onCurve(sl)
+    // A dalt a la dreta hi ha la icona de pantalla completa: la fila de dalt no hi arriba.
+    const reserved = full ? W : cornerX - 10 * unit
     // Primer la fila de dalt (clima, episodis, avís, millor moment): només es poden moure de costat (és d'una fila).
     const placeRecord = chartPlacement(W, topLimit, laneBottom, [], reserved < W ? [{ left: reserved, right: W, top: 0, bottom: laneBottom }] : [])
-    for (const sl of slots.filter((x) => isRecord(x) && x.items[0].lane !== 'personal')) Object.assign(sl, placeRecord(hx(sl.hour), sl.target, r + 1, 5 * r))
+    for (const sl of slots.filter(isRecord)) Object.assign(sl, placeRecord(hx(sl.hour), sl.target, r + 1, 5 * r))
     // Els graus de la màxima i la mínima del que es veu, sempre: tocant la línia si hi ha lloc; si no, al punt lliure més proper,
     // encara que sigui fora de la zona de la corba (a la franja de dalt o a la de les hores).
     if (showTemp) {
@@ -592,7 +579,12 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
     }
     // «Com estic», sobre la corba: es pot apartar poc, perquè el punt segueixi sent el seu valor.
     const place = chartPlacement(W, laneBottom, BOT, line, occupied.slice(bandBoxes))
-    for (const sl of slots.filter((x) => !isRecord(x))) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1, r))
+    const states = slots.filter((x) => x.items[0].lane === 'state')
+    for (const sl of states) Object.assign(sl, place(hx(sl.hour), sl.target, r + 1, r))
+    // Els factors personals, tocant la corba (just per sobre o per sota de la franja, on hi hagi lloc), sense tapar-la ni tapar res.
+    const boxOf = (sl: Slot) => ({ left: sl.x - r, right: sl.x + r, top: sl.y - r, bottom: sl.y + r })
+    const near = chartPlacement(W, laneBottom, BOT, line, [...occupied, ...slots.filter((x) => !(x.items[0].lane === 'personal')).map(boxOf)])
+    for (const sl of slots.filter((x) => x.items[0].lane === 'personal')) Object.assign(sl, near(hx(sl.hour), sl.target, r + 1, 2 * r))
   }
   const ball = { whileTap: TAP_ROUND, initial: { scale: 0 }, animate: { scale: 1 }, transition: { ...POP, delay: 0.25 } } as const
 
@@ -682,12 +674,6 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
           </button>
         )}
 
-        {/* Torna a la vista d'entrada, només quan no hi és. */}
-        {away && (
-          <button onClick={() => setView(null)} aria-label={now ? "Torna a la vista de 12 hores" : "Torna al dia sencer"} className="absolute right-[54px] top-1.5 z-10 grid size-6 place-items-center text-muted opacity-70 after:absolute after:-inset-3 after:content-['']">
-            <FitWidth />
-          </button>
-        )}
 
         {slots.map((sl) => {
           const b = sl.items[0]
