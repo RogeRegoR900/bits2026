@@ -372,9 +372,9 @@ export function ReportPage() {
 
           <div className="mt-4 flex items-center gap-3 px-5 print:hidden">
             <RoundButton icon={ChevronLeft} label="Anterior" disabled={at === 0} onClick={() => goTo(at - 1)} />
-            <button onClick={() => askOrRun('share')} disabled={busy} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-body font-bold text-white disabled:opacity-60">
+            <button onClick={() => askOrRun('share')} disabled={busy} aria-label="Comparteix aquesta targeta" className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-body font-bold text-white disabled:opacity-60">
               <Share2 size={22} strokeWidth={2.4} aria-hidden="true" />
-              {busy ? 'Preparant…' : 'Comparteix aquesta'}
+              {busy ? 'Preparant…' : 'Comparteix'}
             </button>
             <RoundButton icon={ChevronRight} label="Següent" disabled={at === cards.length - 1} onClick={() => goTo(at + 1)} />
           </div>

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
 import { addEntry } from '../../core/diary/actions'
-import { DEFAULT_SLEEP_HOURS } from '../../core/diary/options'
+import { DEFAULT_SLEEP_HOURS, halfHour } from '../../core/diary/options'
 import { dayName, localDay } from '../../core/diary/day'
 import { loggedDays } from '../../core/diary/useDiary'
 import { MILESTONES, nextMilestone, reachedMilestone, streak } from '../../core/gamification'
@@ -76,12 +76,12 @@ const Q = ({ icon: Icon, children, aside }: { icon?: LucideIcon; children: React
   </div>
 )
 
-export function CheckinForm({ date, onDone }: { date: string; onDone: () => void }) {
+export function CheckinForm({ date, onDone, onSaved }: { date: string; onDone: () => void; onSaved?: () => void }) {
   const defaults = useLiveQuery(() => loadDefaults(date), [date])
   const [done, setDone] = useState<{ before: number; after: number } | null>(null)
   if (done) return <Celebrate {...done} onDone={onDone} />
   if (!defaults) return <div className="h-[460px]" />
-  return <Form date={date} d={defaults} onSaved={setDone} />
+  return <Form date={date} d={defaults} onSaved={(s) => (setDone(s), onSaved?.())} />
 }
 
 type Step = 'sleep' | 'fatigue' | 'stress' | 'minutes' | 'confirm'
@@ -238,14 +238,14 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         Quantes hores has dormit?
       </Q>
       <div className="flex items-center justify-between gap-3 rounded-card bg-bg p-2">
-        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora menys" onClick={() => setSleep((h) => Math.max(0, h - 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
+        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora menys" onClick={() => setSleep((h) => Math.max(0, halfHour(h - 0.5)))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
           <Minus size={28} strokeWidth={2.6} aria-hidden="true" />
         </motion.button>
         <motion.output key={sleep} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} className="num text-display text-ink" aria-live="polite">
           {fmtHours(sleep)}
           <span className="ml-1 text-headline text-muted">h</span>
         </motion.output>
-        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora més" onClick={() => setSleep((h) => Math.min(14, h + 0.5))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
+        <motion.button whileTap={{ scale: 0.9 }} aria-label="Mitja hora més" onClick={() => setSleep((h) => Math.min(14, halfHour(h + 0.5)))} className="grid size-14 place-items-center rounded-full bg-surface text-ink shadow-soft">
           <Plus size={28} strokeWidth={2.6} aria-hidden="true" />
         </motion.button>
       </div>
@@ -321,7 +321,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
               aria-label={`${m} minuts`}
               onClick={() => setMinutes(m)}
               whileTap={{ scale: 0.94 }}
-              className={`num min-h-12 rounded-full border-2 text-body transition-colors ${on ? 'border-primary bg-primary text-surface' : 'border-line bg-surface text-ink'}`}
+              className={`num min-h-12 rounded-full border-2 text-body transition-colors ${on ? 'border-primary bg-primary-soft text-ink' : 'border-line bg-surface text-ink'}`}
             >
               {m === 90 ? '90+' : m}
             </motion.button>

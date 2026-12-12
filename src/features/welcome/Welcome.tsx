@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ChevronRight, CirclePlay, CloudSun, Coins, Download, SlidersHorizontal, Thermometer, TrendingUp, Watch } from 'lucide-react'
+import { ArrowLeft, ChevronRight, CirclePlay, CloudSun, Coins, Download, SlidersHorizontal, Thermometer, TrendingUp, Watch } from 'lucide-react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
@@ -108,7 +108,6 @@ function Welcome({ onDone }: { onDone: () => void }) {
                 </div>
                 <button onClick={() => go(2)} className={`${primaryBtn} mt-8`}>
                   Següent
-                  <ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" />
                 </button>
               </>
             ) : (
@@ -140,7 +139,6 @@ function Welcome({ onDone }: { onDone: () => void }) {
                 <div className="sticky bottom-0 -mx-5 mt-4 bg-bg px-5 pb-[calc(env(safe-area-inset-bottom)+4px)] pt-3">
                   <button onClick={finish} className={primaryBtn}>
                     Som-hi
-                    <ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" />
                   </button>
                 </div>
               </>
@@ -211,7 +209,6 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
       <div className="mt-6 space-y-2">
         <button onClick={onStart} className={primaryBtn}>
           Comença
-          <ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" />
         </button>
         <button onClick={onDemo} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full text-body font-bold text-primary">
           <CirclePlay size={22} strokeWidth={2.4} aria-hidden="true" />

@@ -331,14 +331,15 @@ export function DayView({ date, prediction, onBack, onDay }: { date: string; pre
         </ol>
       )}
 
-      {spent > 0 && (
+      {/* El total ja surt a la fitxa de dalt: el peu només cal si una part espera un ajut. */}
+      {pending > 0 && (
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-card bg-surface p-4 shadow-soft">
             <p className="num text-headline text-ink">{eur(spent)}</p>
             <p className="text-caption font-semibold text-muted">{future ? 'previst' : 'ha costat'}</p>
           </div>
           <div className="rounded-card bg-surface p-4 shadow-soft">
-            <p className={`num text-headline ${pending ? 'text-warn' : 'text-muted'}`}>{eur(pending)}</p>
+            <p className="num text-headline text-warn">{eur(pending)}</p>
             <p className="text-caption font-semibold text-muted">pendent d’ajut</p>
           </div>
         </div>

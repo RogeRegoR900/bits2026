@@ -1,12 +1,13 @@
 import { X } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useDragControls } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { stopSpeaking } from '../core/speech/speech'
 import { ReadAloudButton } from './ReadAloud'
 
-/** Full inferior: es tanca amb un toc fora, Escape o el botó. Les animacions segueixen el MotionConfig de l'app. */
+/** Full inferior: es tanca amb un toc fora, Escape, el botó o arrossegant la capçalera cap avall. Les animacions segueixen el MotionConfig de l'app. */
 export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const drag = useDragControls()
 
   useEffect(() => {
     if (!open) return
@@ -30,10 +31,19 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+            drag="y"
+            dragControls={drag}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 1 }}
+            onDragEnd={(_, i) => (i.offset.y > 120 || i.velocity.y > 600) && onClose()}
           >
-            <div className="mx-auto -mt-2 mb-3 h-1.5 w-10 rounded-full bg-track" aria-hidden="true" />
+            {/* Zona d'arrossegar: la nansa i tota l'amplada de dalt. */}
+            <div onPointerDown={(e) => drag.start(e)} className="-mx-5 -mt-5 cursor-grab touch-none pb-3 pt-3 active:cursor-grabbing" aria-hidden="true">
+              <div className="mx-auto h-1.5 w-10 rounded-full bg-track" />
+            </div>
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 className="flex-1 text-headline">{title}</h2>
+              <h2 onPointerDown={(e) => drag.start(e)} className="flex-1 touch-none text-headline">{title}</h2>
               <ReadAloudButton flat />
               <button ref={closeRef} onClick={onClose} className="grid size-12 shrink-0 place-items-center rounded-full bg-bg text-ink" aria-label="Tanca">
                 <X size={22} strokeWidth={2.4} aria-hidden="true" />

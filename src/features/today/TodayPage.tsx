@@ -367,7 +367,7 @@ function usePast(date: string) {
   return { checks, episodes, eps }
 }
 
-function DayView({ date, prediction, weights, pattern, isToday, showDate, onScore }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; isToday: boolean; showDate: boolean; onScore: Score }) {
+function DayView({ date, prediction, weights, pattern, isToday, showDate, onScore, enter = 1 }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; isToday: boolean; showDate: boolean; onScore: Score; /** D'on entra: 1 des de la dreta (endavant), -1 des de l'esquerra. */ enter?: number }) {
   const { hours, curve: forecast, win, factors } = useDay(date, prediction)
   const { wearable } = usePrefs()
   const [layers, toggle] = useLayers()
@@ -393,7 +393,7 @@ function DayView({ date, prediction, weights, pattern, isToday, showDate, onScor
   const pts = contributionsAt(prediction, weights, lookAt !== undefined ? hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(lookAt) % 24) : undefined)
   const extra = liveRows({ live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo })
   return (
-    <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
+    <motion.div initial={{ opacity: 0, x: 16 * enter }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
       {showDate && <h1 className="mb-2 text-center text-title">{longDate(date)}</h1>}
       <EnergyChart
         curve={curve}
@@ -629,7 +629,11 @@ export function TodayPage() {
   const [shown, setShown] = useState<{ n: number; caption: string; reset?: () => void } | null>(null)
   const setScore = useCallback<Score>((n, caption, reset) => setShown({ n, caption, reset }), [])
   const score = shown?.n ?? null
+  // Avui → Demà → Setmana: el contingut entra pel costat cap on vas.
+  const [enter, setEnter] = useState(1)
   const pick = (v: View) => {
+    const i = (x: View) => TABS.findIndex((t) => t.key === x)
+    setEnter(i(v) < i(view) ? -1 : 1)
     setView(v)
     setDay(null)
   }
@@ -661,13 +665,13 @@ export function TodayPage() {
   const weekShown = view === 'setmana' && !opened
   const content =
     view === 'setmana' && !opened ? (
-      <WeekView key="week" week={p.week} onOpen={setDay} onScore={setScore} />
+      <WeekView key="week" week={p.week} onOpen={(d) => { setEnter(1); setDay(d) }} onScore={setScore} />
     ) : opened ? (
-      <DayView key={opened.date} date={opened.date} prediction={opened.prediction} weights={weights} pattern={p.pattern} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} />
+      <DayView key={opened.date} date={opened.date} prediction={opened.prediction} weights={weights} pattern={p.pattern} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} enter={enter} />
     ) : view === 'dema' ? (
-      <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} weights={weights} pattern={p.pattern} isToday={false} showDate={false} onScore={setScore} />
+      <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} weights={weights} pattern={p.pattern} isToday={false} showDate={false} onScore={setScore} enter={enter} />
     ) : (
-      <DayView key="avui" date={today} prediction={p.today} weights={weights} pattern={p.pattern} isToday showDate={false} onScore={setScore} />
+      <DayView key="avui" date={today} prediction={p.today} weights={weights} pattern={p.pattern} isToday showDate={false} onScore={setScore} enter={enter} />
     )
 
   // Compartir s'obre amb el que s'està mirant: avui, fins demà o la setmana.
