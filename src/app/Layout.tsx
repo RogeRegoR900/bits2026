@@ -85,7 +85,8 @@ export function Layout() {
     <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
       <HeaderSlotCtx.Provider value={slots}>
         <QuickProvider>
-          <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
+          {/* L'etiqueta de l'hora del gràfic pot sortir per la vora: es talla aquí i la pàgina no llisca de costat. */}
+          <div className="mx-auto flex min-h-dvh max-w-xl flex-col overflow-x-clip">
             <header ref={setHeader} className={`sticky top-0 z-30 flex shrink-0 items-center justify-between gap-x-2.5 gap-y-2 bg-bg px-5 pt-[calc(env(safe-area-inset-top)+20px)] ${stacked ? 'flex-wrap pb-2' : 'h-[calc(88px+env(safe-area-inset-top))]'}`}>
               {/* Ajustos: si ja hi ets, el mateix botó en surt (torna on eres). */}
               {inSettings ? (
