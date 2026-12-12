@@ -80,9 +80,3 @@ export function contributionsAt(p: Prediction, w: OpenWeights, at?: WeatherHour)
     return { ...c, value: x, points: -impact * slope }
   })
 }
-
-/** Marge d'incertesa (0-1 en energia) a `hoursAhead` hores vista: creix amb el temps i baixa amb la confiança. */
-export const marginAt = (confidence: number, hoursAhead: number) => (0.05 + (1 - confidence) * 0.08) * (0.5 + Math.min(1, Math.max(0, hoursAhead) / 12))
-
-/** Desviació típica de l'energia (0-1) per la incertesa del risc del dia (variables encara no sabudes). */
-export const riskSpread = (p: Prediction) => (p.uncertainty ? 0.68 * p.risk * (1 - p.risk) * p.uncertainty.sd : 0)

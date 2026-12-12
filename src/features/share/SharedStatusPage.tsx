@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { factorByKey } from '../../core/catalog'
 import { localDay } from '../../core/diary/day'
-import { addDays, bandOf, wellbeing } from '../../core/predictor'
+import { addDays, bandOf, marginAt, wellbeing } from '../../core/predictor'
 import { decodeLink, isExpired, type SharedLink } from '../../core/share/link'
 import { BAND_INK, Gauge } from '../../ui/Gauge'
 import { Sheet } from '../../ui/Sheet'
@@ -164,6 +164,11 @@ function Status({ s }: { s: SharedLink }) {
           factors={factors}
           now={nowHour !== undefined ? { hour: nowHour, text: hhmm(now) } : undefined}
           confidence={day.c / 100}
+          margin={(t) => {
+            // Compta des que es va crear l'enllaç: el que se sabia llavors.
+            const m = marginAt(day.c / 100, (Date.parse(`${day.d}T00:00`) - s.t) / 3_600_000 + t)
+            return { up: m, down: m }
+          }}
           layers={layers}
           measured={NONE}
           label={`Energia prevista per hores, ${longDate(day.d)}. Millor moment ${win.label}`}

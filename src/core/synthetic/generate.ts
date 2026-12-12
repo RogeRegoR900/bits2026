@@ -112,16 +112,22 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
 
   // Rellotge: son, passos i pols. A l'ELA, menys passos i més pols amb el temps.
   const wearable: WearableDay[] = []
+  // Un dia s'assembla a l'anterior: soroll amb memòria (mateixa variància que el soroll independent).
+  const sticky = (rho: number) => {
+    let x: number | undefined
+    return () => (x = x === undefined ? gauss() : rho * x + Math.sqrt(1 - rho * rho) * gauss())
+  }
+  const [hrDay, stepsDay, sleepDay, stressDay] = [sticky(0.5), sticky(0.5), sticky(0.35), sticky(0.65)]
   const ela = profile.condition === 'ELA'
   for (let d = 0; d <= days; d++) {
     const day = addDays(start, d)
     const progress = d / days
     wearable.push({
       date: day,
-      restingHr: Math.round(64 + gauss() * 3 + (inRelapse(day) ? 6 : 0) + (ela ? progress * 6 : 0)),
+      restingHr: Math.round(64 + hrDay() * 3 + (inRelapse(day) ? 6 : 0) + (ela ? progress * 6 : 0)),
       hrv: Math.round(clamp(45 + gauss() * 10 - (inRelapse(day) ? 12 : 0), 15, 90)),
-      steps: Math.round(clamp((ela ? 3500 - progress * 2200 : 6500) + gauss() * (ela ? 700 : 2500) - (inRelapse(day) ? 3500 : 0), 150, 18000)),
-      sleepMin: Math.round(clamp(420 + gauss() * 70, 240, 600)),
+      steps: Math.round(clamp((ela ? 3500 - progress * 2200 : 6500) + stepsDay() * (ela ? 700 : 2500) - (inRelapse(day) ? 3500 : 0), 150, 18000)),
+      sleepMin: Math.round(clamp(420 + sleepDay() * 70, 240, 600)),
     })
   }
 
@@ -137,7 +143,7 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
     const base: Checkin = {
       date: day,
       sleepHours: +(wear.sleepMin / 60).toFixed(1),
-      stress: Math.round(clamp(4 + gauss() * 2, 0, 10)),
+      stress: Math.round(clamp(4 + stressDay() * 2, 0, 10)),
       activity: Math.round(clamp(wear.steps / 1500, 0, 10)),
       fatigue: 0,
       mood: 0,

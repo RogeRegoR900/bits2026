@@ -1,5 +1,5 @@
 import { addDays, featuresFor, type Sources } from './features'
-import type { DayFeatures, FeatureKey } from './types'
+import type { DayFeatures, FeatureKey, LabeledDay, Prediction } from './types'
 
 /**
  * El futur no se sap: les variables d'un dia que encara no ha arribat són una estimació amb error.
@@ -7,8 +7,8 @@ import type { DayFeatures, FeatureKey } from './types'
  * - Personals (son, estrès, activitat, fatiga, pols): previsió AR(1) apresa de la persona. Demà
  *   s'assembla molt a avui; d'aquí a una setmana, a la teva mitjana. L'error creix amb els dies:
  *   σ(h) = σ · √(1 − ρ^2h).
- * - Meteo: la previsió s'equivoca més com més lluny (≈ 1,2 °C el primer dia i 0,6 °C més cada dia,
- *   ordre de magnitud dels models globals), fins a l'error del clima (5 °C), que és el sostre.
+ * - Meteo: la previsió s'equivoca més com més lluny. Suposem 1,2 °C avui i 0,35 °C més cada dia,
+ *   fins a 4,5 °C (a partir d'aquí, la previsió no diu més que el clima de l'època).
  *
  * El model fa la mitjana del risc sobre aquest error (vegeu `expectedRisk`).
  */
@@ -36,7 +36,7 @@ export interface Habits {
 /** Mitjana, desviació i autocorrelació d'un dia al següent dels últims 90 dies de registres. */
 export function learnHabits(s: Sources, before: string): Habits {
   const days = [...s.checkins.values()].filter((c) => c.date < before && c.date >= addDays(before, -90)).sort((a, b) => a.date.localeCompare(b.date))
-  const h = { mean: {}, sd: {}, rho: {}, last: days.at(-1)?.date } as Habits
+  const h = { mean: {}, sd: {}, rho: {}, last: [...s.checkins.keys()].filter((d) => d <= before).sort().at(-1) } as Habits
   for (const k of PERSONAL) {
     const xs = days.map((c) => c[k])
     const n = xs.length
@@ -78,7 +78,7 @@ export function forecastFeatures(day: string, today: string, s: Sources, habits:
   // Meteo
   const lead = Math.max(0, daysBetween(today, day))
   const hasForecast = s.weather.has(day)
-  const tErr = hasForecast ? Math.min(5, 1.2 + 0.6 * lead) : 5
+  const tErr = hasForecast ? Math.min(4.5, 1.2 + 0.35 * lead) : 4.5
   sd.tempMax = tErr
   sd.coldMin = tErr * 0.7 // només compta per sota de 12 °C
   sd.firstCold = tErr * 0.6
@@ -87,7 +87,7 @@ export function forecastFeatures(day: string, today: string, s: Sources, habits:
   sd.pressureDrop24h = hasForecast ? Math.min(4, 1 + 0.5 * lead) : 4
 
   // Personals: quants dies fa de l'últim registre.
-  const h = habits.last ? Math.max(0, daysBetween(habits.last, day) - (s.checkins.has(day) ? 1 : 0)) : 7
+  const h = habits.last ? Math.max(0, daysBetween(habits.last, day)) : 7
   if (h > 0) {
     const ar = (k: Personal, x: number) => {
       const m = Number.isNaN(habits.mean[k]) ? x : habits.mean[k]
@@ -97,13 +97,73 @@ export function forecastFeatures(day: string, today: string, s: Sources, habits:
     mean.sleepHours = ar('sleepHours', mean.sleepHours)
     mean.stress = ar('stress', mean.stress)
     mean.activity = ar('activity', mean.activity)
-    mean.fatigue3d = ar('fatigue', mean.fatigue3d)
+    // Fatiga dels 3 dies anteriors: només són previsió els que encara no s'han registrat.
+    const unknown = Math.min(3, h - 1)
+    mean.fatigue3d = ((3 - unknown) * mean.fatigue3d + unknown * ar('fatigue', mean.fatigue3d)) / 3
     sd.sleepHours = err('sleepHours')
     sd.stress = err('stress')
     sd.activity = err('activity')
-    // La mitjana de 3 dies varia menys que un dia sol, i els dies ja registrats no varien.
-    sd.fatigue3d = (err('fatigue') * Math.min(h, 3)) / 3 / Math.sqrt(Math.min(h, 3))
+    sd.fatigue3d = (err('fatigue') * Math.sqrt(unknown)) / 3
     sd.restingHrDelta = 3 * Math.sqrt(1 - 0.5 ** (2 * h))
   }
   return { mean, sd }
 }
+
+/** El que cal per saber quant es pot equivocar la previsió a qualsevol distància d'ara. */
+export interface Horizon {
+  /** Error típic de l'energia (0-1) en un dia de la persona, encara que se'n sàpiguen totes les variables. */
+  state: number
+  /** Desviació de la log-odds per les variables no sabudes, a 0, 24, 48... hores d'ara (mai no baixa). */
+  inputs: number[]
+}
+
+/** Hores que triga l'estat d'ara a deixar de dir com estaràs (suposició: un dia). */
+const STATE_MEMORY = 24
+/** Error d'ara mateix: el que hi ha entre el que dius (o mesura el rellotge) i com estàs. */
+const NOW_ERROR = 0.02
+/** Pendent energia / log-odds en un dia de risc mitjà. Constant, perquè la franja creixi sempre amb el temps. */
+const SLOPE = 0.68 * 0.21
+const STATE_PRIOR = { sd: 0.17, n: 10 }
+
+/**
+ * Aprèn el marge de la persona: quant s'ha separat la seva energia real (fatiga anotada) de la que
+ * deia el model, i quant creix la incertesa de les variables dels dies que vénen.
+ */
+export function learnHorizon(past: LabeledDay[], s: Sources, riskOf: (f: DayFeatures) => number, week: Prediction[]): Horizon {
+  let sq = STATE_PRIOR.sd ** 2 * STATE_PRIOR.n
+  let n = STATE_PRIOR.n
+  for (const d of past.slice(-90)) {
+    const c = d.date ? s.checkins.get(d.date) : undefined
+    if (!c) continue
+    sq += (1 - c.fatigue * 0.08 - (0.2 + 0.68 * (1 - riskOf(d.features)))) ** 2
+    n++
+  }
+  let top = 0
+  // Ara mateix les variables se saben; a partir d'aquí, el que digui cada dia.
+  const inputs = week.map((p, i) => (i === 0 ? 0 : (top = Math.max(top, p.uncertainty?.sd ?? 0))))
+  return { state: Math.sqrt(sq / n), inputs }
+}
+
+/**
+ * Marge (±, 0-1 en energia) a `hours` hores d'ara. Una sola corba contínua per a avui, demà i la
+ * setmana: gairebé zero ara, creix de pressa les primeres hores (l'estat) i després a poc a poc
+ * (temps, son, estrès).
+ */
+export function horizonMargin(hz: Horizon, hours: number) {
+  const h = Math.max(0, hours)
+  const i = Math.min(hz.inputs.length - 1, Math.floor(h / 24))
+  const j = Math.min(hz.inputs.length - 1, i + 1)
+  const inputs = hz.inputs.length ? hz.inputs[i] + (hz.inputs[j] - hz.inputs[i]) * Math.min(1, h / 24 - i) : 0
+  const state = hz.state * Math.sqrt(1 - Math.exp((-2 * h) / STATE_MEMORY))
+  return Math.hypot(NOW_ERROR, state, SLOPE * inputs)
+}
+
+/** Vores de la franja sense sortir mai de 0-1: a prop del límit, el marge s'arrodoneix en lloc de tallar-se. */
+export function bandEdges(energy: number, up: number, down: number) {
+  const soft = (m: number, room: number) => (room <= 0 ? 0 : room * (1 - Math.exp(-m / room)))
+  return { lo: energy - soft(down, energy), hi: energy + soft(up, 1 - energy) }
+}
+
+/** Marge genèric quan només se sap la confiança (enllaç compartit): mateixa forma, valors típics. */
+export const marginAt = (confidence: number, hours: number) =>
+  horizonMargin({ state: STATE_PRIOR.sd + (1 - confidence) * 0.05, inputs: [0, 0.8, 1, 1.1, 1.2, 1.3, 1.4] }, hours)

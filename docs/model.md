@@ -102,12 +102,30 @@ El model logístic dona la previsió del dia **abans** de saber com t'ha anat. A
 
 ## El futur no se sap (branca `model-incertesa`)
 
-Fins ara, per a un dia futur el model copiava el son, l'estrès i l'activitat de l'últim registre com si fossin segurs, i tractava igual la meteo de demà que la de d'aquí a 10 dies. Ara el que encara no se sap entra com a incertesa, i el risc és la **mitjana sobre aquesta incertesa**, no el risc dels valors esperats.
+Ni el temps ni com estaràs són segurs. El que se sap ara serveix per a les pròximes hores, i cada cop menys com més lluny. El risc d'un dia futur és la **mitjana sobre el que no se sap**, i la franja creix sense interrupció des d'ara fins al final de la setmana (`uncertainty.ts`).
 
-1. **Variables personals** (`uncertainty.ts`): previsió AR(1) apresa de la persona (mitjana, desviació i persistència d'un dia al següent dels últims 90 dies, amb prior). Demà s'assembla a avui; d'aquí a una setmana, al teu dia habitual. Error σ·√(1 − ρ^2h).
-2. **Meteo**: error de previsió ≈ 1,2 °C el primer dia i 0,6 °C més cada dia, fins al sostre del clima (5 °C).
-3. **Risc esperat** (`logistic.ts`, `expectedRisk`): E[σ(z)] ≈ σ(μ / √(1 + πv/8)), amb v = Σ (pes · σ / std)². Com més incert, més a prop del 50 %: els dies que semblaven bons baixen. Fila «Incertesa» a «Què m'afecta» (`Prediction.uncertainty`).
-4. **Imprevistos** (`nowcast.ts`, `pattern.ts`): si encara no hi ha hagut cap episodi, en pot venir un. Probabilitat amb riscos proporcionals, 1 − (1 − pDay)^(risc / risc habitual), amb el ritme d'episodis de la persona (els dies recents pesen més); hora d'inici segons quan solen començar els seus, condicionada a no haver-lo tingut fins ara. Les hores que vénen baixen pel valor esperat. Fila «Imprevistos».
-5. **Franja asimètrica**: per dalt arriba fins a «no passa res»; per baix s'eixampla amb la desviació dels episodis que poden venir i de la incertesa del risc.
+1. **Com estaràs** (son, estrès, activitat, fatiga): previsió AR(1) apresa dels últims 90 dies. Demà s'assembla a avui; després, cada cop més al teu dia habitual. Error σ·√(1 − ρ^2h). La fatiga dels 3 dies anteriors només és incerta en els dies que encara no s'han registrat.
+2. **El temps**: error de 1,2 °C avui i 0,35 °C més cada dia, fins a 4,5 °C. **És una suposició**, no surt de cap font citada.
+3. **Risc esperat** (`expectedRisk`): E[σ(z)] ≈ σ(μ / √(1 + πv/8)). Com més incert, més a prop del 50 %: baixen els dies bons i pugen una mica els dolents. Fila «Incertesa».
+4. **Imprevistos** (`nowcast.ts`, `pattern.ts`): un episodi que encara no ha arribat baixa les hores que vénen pel valor esperat. Probabilitat 1 − (1 − pDay)^(risc / risc habitual), condicionada a no haver-lo tingut fins ara. Fila «Imprevistos».
+5. **Franja** (`horizonMargin`): √(ara² + estat² · (1 − e^(−2h/24)) + variables²).
+   - *estat*: quant s'ha separat la teva fatiga anotada del que deia el model els últims dies (après de cada persona).
+   - *variables*: la incertesa dels punts 1 i 2, interpolada entre dies.
+   - La memòria de 24 h **és una suposició**: els registres són diaris i no permeten aprendre-la.
+   - El marge no s'estreny mai amb el temps. Prop del 0 i del 100 es dibuixa arrodonit (`bandEdges`), i per això es pot veure més estret en un dia molt bo.
 
-**Comprovar-ho** (`npm run check-model`): predint a 1, 3 i 7 dies vista amb soroll de previsió meteo, el Brier amb incertesa és igual o millor que sense en els tres perfils (Marta, a 7 dies: 0,297 → 0,281; Núria: 0,285 → 0,273; Jordi: 0,211 → 0,207). La probabilitat d'episodi encerta la freqüència real per a la Marta (13 % / 12 %) i el Jordi (17 % / 18 %); la Núria (ELA) empitjora al final de l'any i el model va per darrere (11 % / 28 %). Amb la Marta, el benestar de demà en endavant baixa uns 6-9 punts; el d'avui gairebé no canvia.
+| | ara | 1 h | 3 h | 6 h | 12 h | 1 dia | 3 dies | 7 dies |
+|---|---|---|---|---|---|---|---|---|
+| Marta (± punts) | 2 | 6 | 10 | 13 | 17 | 21 | 24 | 26 |
+
+**El pacient sintètic** ara té memòria d'un dia a l'altre (son 0,35; estrès 0,65; passos i pols 0,5); abans cada dia era independent i l'estat d'avui no deia res de demà.
+
+**Comprovar-ho** (`npm run check-model`, 60 dies sense entrenar, amb error de meteo simulat igual al que suposa el model, cosa que l'afavoreix):
+
+| | Brier a 7 dies copiant l'últim registre | amb incertesa | Dies reals dins la franja a 1 / 3 / 7 dies |
+|---|---|---|---|
+| Marta | 0,315 | 0,297 | 58 / 65 / 70 % |
+| Jordi | 0,247 | 0,192 | 73 / 80 / 83 % |
+| Núria | 0,361 | 0,345 | 43 / 42 / 52 % |
+
+L'objectiu de la franja és un 68 %. La Núria (ELA) en queda lluny: empitjora al final de l'any i el model va per darrere. A 3 dies, la Marta encerta menys que copiant l'últim registre (0,248 i 0,226).

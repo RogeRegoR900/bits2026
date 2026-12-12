@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../core/db'
-import { addDays, buildSources, createModel, episodePattern, forecastFeatures, isoDay, labeledHistory, learnHabits, withSimilarDays, type Prediction } from '../../core/predictor'
+import { addDays, buildSources, createModel, episodePattern, forecastFeatures, isoDay, labeledHistory, learnHabits, learnHorizon, withSimilarDays, type Prediction } from '../../core/predictor'
 import { usePrefs } from '../../core/prefs/prefs'
 
 /**
@@ -40,6 +40,7 @@ export function usePrediction() {
       today: week[0].prediction,
       tomorrow: week[1].prediction,
       week,
+      horizon: learnHorizon(past, sources, (f) => model.predict(f).risk, week.map((d) => d.prediction)),
       pattern: episodePattern(episodes, today, past),
     }
   }, [location.lat, location.lon, sensitivity])

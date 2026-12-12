@@ -12,7 +12,7 @@ import { factorByKey, symptomByKey, type SymptomKey } from '../../core/catalog'
 import { db, type WeatherHour } from '../../core/db'
 import { localDay } from '../../core/diary/day'
 import { usePrefs } from '../../core/prefs/prefs'
-import { addDays, bandOf, contributionsAt, energyAt, energyCurve, marginAt, nowcast, riskSpread, wellbeing, type EpisodePattern, type Nowcast, type Prediction } from '../../core/predictor'
+import { addDays, bandEdges, bandOf, contributionsAt, energyAt, energyCurve, horizonMargin, nowcast, wellbeing, type EpisodePattern, type Horizon, type Nowcast, type Prediction } from '../../core/predictor'
 import type { OpenWeights } from '../../core/predictor/types'
 import { BAND_COLOR, Gauge } from '../../ui/Gauge'
 import { Leaves } from '../../ui/Leaves'
@@ -393,7 +393,7 @@ function usePast(date: string) {
   return { checks, episodes, eps }
 }
 
-function DayView({ date, prediction, weights, pattern, isToday, showDate, onScore }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; isToday: boolean; showDate: boolean; onScore: Score }) {
+function DayView({ date, prediction, weights, pattern, horizon, isToday, showDate, onScore }: { date: string; prediction: Prediction; weights: OpenWeights; pattern: EpisodePattern; horizon: Horizon; isToday: boolean; showDate: boolean; onScore: Score }) {
   const { hours, curve: forecast, win, factors } = useDay(date, prediction)
   const { wearable } = usePrefs()
   const [layers, toggle] = useLayers()
@@ -402,6 +402,7 @@ function DayView({ date, prediction, weights, pattern, isToday, showDate, onScor
   const now = useNow()
   const h = now.getHours() + now.getMinutes() / 60
   const nowHour = isToday && h >= 6 ? h : undefined
+  const daysAhead = Math.round((Date.parse(date) - Date.parse(localDay(now))) / 86_400_000)
   const { checks, episodes, eps } = usePast(date)
   // Avui, la previsió es corregeix amb el que ja ha passat (episodis, «Com estic» i el teu patró).
   // Qualsevol dia, el que encara no ha passat (imprevistos) baixa les hores que vénen.
@@ -428,10 +429,11 @@ function DayView({ date, prediction, weights, pattern, isToday, showDate, onScor
         factors={factors}
         now={nowHour !== undefined ? { hour: nowHour, text: `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}` } : undefined}
         confidence={prediction.confidence}
-        spread={(t) => {
+        margin={(t) => {
+          // Hores des d'ara, també per a demà i els altres dies: la franja continua on l'havia deixat avui.
+          const m = horizonMargin(horizon, daysAhead * 24 + t - h)
           const s = live.spread(t)
-          const r = riskSpread(prediction)
-          return { up: s.up + r, down: Math.hypot(s.down, r) }
+          return { up: m + s.up, down: Math.hypot(m, s.down) }
         }}
         layers={layers}
         onToggle={toggle}
@@ -461,7 +463,7 @@ const factorKeyOf = (k: string) =>
  */
 const MONTH_SHORT = ['gen.', 'febr.', 'març', 'abr.', 'maig', 'juny', 'jul.', 'ag.', 'set.', 'oct.', 'nov.', 'des.']
 
-function WeekView({ week, pattern, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; pattern: EpisodePattern; onOpen: (date: string) => void; onScore: Score }) {
+function WeekView({ week, pattern, horizon, onOpen, onScore }: { week: { date: string; prediction: Prediction }[]; pattern: EpisodePattern; horizon: Horizon; onOpen: (date: string) => void; onScore: Score }) {
   const nav = useNavigate()
   const today = localDay()
   const thisMonday = addDays(today, -((dayOf(today).getDay() + 6) % 7))
@@ -489,10 +491,13 @@ function WeekView({ week, pattern, onOpen, onScore }: { week: { date: string; pr
     const real = checkins.find((c) => c.date === date)
     const pastScore = real ? Math.round(100 - real.fatigue * 8) : undefined
     const ahead = Math.max(0, (Date.parse(date) - Date.parse(today)) / 86_400_000)
-    const m = pred ? Math.round(Math.hypot(marginAt(pred.confidence, ahead * 24), riskSpread(pred)) * 100) : 0
+    // Distància d'ara a mitja tarda d'aquell dia; avui, al mig de les hores que queden.
+    const hourNow = new Date().getHours()
+    const m = pred ? Math.round(horizonMargin(horizon, ahead ? ahead * 24 + 15 - hourNow : Math.max(0, 22 - hourNow) / 2) * 100) : 0
     const top = pred ? [...pred.factors].sort((a, b) => b.impact - a.impact)[0] : undefined
     const f = top && top.impact > 0.1 ? explainFactor(top, hours, '') : undefined
-    return { date, past, score: past ? pastScore : score, m, f }
+    const edges = score !== undefined ? bandEdges(score / 100, m / 100, m / 100) : { lo: 0, hi: 0 }
+    return { date, past, score: past ? pastScore : score, edges, f }
   })
   const future = rows.filter((r) => !r.past && r.score !== undefined).map((r) => r.score!)
   const shown = future.length ? future : rows.filter((r) => r.score !== undefined).map((r) => r.score!)
@@ -568,7 +573,7 @@ function WeekView({ week, pattern, onOpen, onScore }: { week: { date: string; pr
                   />
                 )}
                 {!r.past && r.score !== undefined && (
-                  <span className="absolute w-[3px] rounded bg-ink" style={{ bottom: `${Math.max(0, s - r.m)}%`, height: `${Math.min(100, 2 * r.m)}%` }} />
+                  <span className="absolute w-[3px] rounded bg-ink" style={{ bottom: `${r.edges.lo * 100}%`, height: `${(r.edges.hi - r.edges.lo) * 100}%` }} />
                 )}
               </span>
               <span className={`text-caption ${isToday ? 'font-extrabold text-ink' : r.past ? 'font-semibold text-muted' : 'font-semibold text-ink'}`}>{WEEKDAY[dayOf(r.date).getDay()]}</span>
@@ -693,13 +698,13 @@ export function TodayPage() {
   const weekShown = view === 'setmana' && !opened
   const content =
     view === 'setmana' && !opened ? (
-      <WeekView key="week" week={p.week} pattern={p.pattern} onOpen={setDay} onScore={setScore} />
+      <WeekView key="week" week={p.week} pattern={p.pattern} horizon={p.horizon} onOpen={setDay} onScore={setScore} />
     ) : opened ? (
-      <DayView key={opened.date} date={opened.date} prediction={opened.prediction} weights={weights} pattern={p.pattern} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} />
+      <DayView key={opened.date} date={opened.date} prediction={opened.prediction} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday={opened.date === today} showDate={opened.date !== today && opened.date !== p.week[1].date} onScore={setScore} />
     ) : view === 'dema' ? (
-      <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} weights={weights} pattern={p.pattern} isToday={false} showDate={false} onScore={setScore} />
+      <DayView key="dema" date={p.week[1].date} prediction={p.tomorrow} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday={false} showDate={false} onScore={setScore} />
     ) : (
-      <DayView key="avui" date={today} prediction={p.today} weights={weights} pattern={p.pattern} isToday showDate={false} onScore={setScore} />
+      <DayView key="avui" date={today} prediction={p.today} weights={weights} pattern={p.pattern} horizon={p.horizon} isToday showDate={false} onScore={setScore} />
     )
 
   // Compartir s'obre amb el que s'està mirant: avui, fins demà o la setmana.
