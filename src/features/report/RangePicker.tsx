@@ -25,6 +25,21 @@ export function RangePicker({ open, consented, onClose, onConfirm }: { open: boo
   const valid = !!from && !!to && from <= to && to <= today
   const days = useLiveQuery(async () => (valid ? { from, to, n: (await db.checkins.toArray()).filter((c) => c.date >= from && c.date <= to).length } : null), [from, to, valid])
   const count = days && days.from === from && days.to === to ? days.n : null
+  // Un botó apagat sense explicació sembla espatllat: sempre es diu què falta.
+  const hint = !from && !to ? ''
+    : !from ? 'Falta la data «Des del».'
+    : !to ? 'Falta la data «Fins al».'
+    : from > today || to > today ? 'No pots triar dies que encara no han arribat.'
+    : from > to ? '«Des del» ha de ser abans de «Fins al».'
+    : count === null ? ''
+    : count === 0 ? 'No hi ha cap dia anotat en aquest període.'
+    : count === 1 ? '1 dia anotat.'
+    : `${count} dies anotats.`
+  // El cas més habitual és «des d'aquell dia fins avui»: així n'hi ha prou amb triar una data.
+  const pickFrom = (v: string) => {
+    setFrom(v)
+    if (v && !to) setTo(today)
+  }
 
   const field = (label: string, value: string, set: (v: string) => void, min?: string, max = today) => (
     <label className="grid gap-1 text-caption font-bold text-muted">
@@ -56,11 +71,11 @@ export function RangePicker({ open, consented, onClose, onConfirm }: { open: boo
         })}
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
-        {field('Des del', from, setFrom, undefined, to || today)}
+        {field('Des del', from, pickFrom, undefined, to || today)}
         {field('Fins al', to, setTo, from || undefined)}
       </div>
       <p className="mt-3 min-h-6 text-caption text-muted" aria-live="polite">
-        {count !== null && (count === 0 ? 'No hi ha cap dia anotat en aquest període.' : count === 1 ? '1 dia anotat.' : `${count} dies anotats.`)}
+        {hint}
       </p>
       {!consented && <p className="mt-2 text-caption leading-snug text-muted">L’informe no s’envia sol: tu decideixes si el comparteixes. Pots retirar aquest permís a Ajustos.</p>}
       <div className="mt-4">
