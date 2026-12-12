@@ -47,7 +47,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { HeaderCenter } from '../../app/HeaderSlot'
 import { forgetKeys, hasPin, removePin, setPin } from '../../core/crypto/keys'
-import { clearAll, type ConsentPurpose } from '../../core/db'
+import { clearAll } from '../../core/db'
 import { askPermission, forgetSent, permission, type NotifyKind } from '../../core/notify/notify'
 import { resetPrefs, setPrefs, usePrefs, type FontKind, type Prefs, type TextSize } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
@@ -89,10 +89,10 @@ const SIZES: { key: TextSize; label: string; px: number }[] = [
   { key: 'L', label: 'Gran', px: 25 },
 ]
 
-const FONTS: { key: FontKind; label: string; family: string; hint: string; size?: string }[] = [
-  { key: 'system', label: 'Sistema', family: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", hint: 'la del mòbil' },
-  { key: 'atkinson', label: 'Atkinson', family: "'Atkinson Hyperlegible Next'", hint: 'si hi veus poc' },
-  { key: 'lexend', label: 'Lexend', family: "'Lexend'", hint: 'es llegeix més fluid' },
+const FONTS: { key: FontKind; label: string; family: string; hint?: string; size?: string }[] = [
+  { key: 'system', label: 'Sistema', family: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", },
+  { key: 'atkinson', label: 'Atkinson', family: "'Atkinson Hyperlegible Next'", hint: 'poca visió' },
+  { key: 'lexend', label: 'Lexend', family: "'Lexend'", hint: 'antiestrés' },
   // És molt ampla: més petita perquè hi càpiga al costat de la pista.
   { key: 'dyslexic', label: 'OpenDyslexic', family: "'OpenDyslexic'", hint: 'dislèxia', size: '0.8em' },
 ]
@@ -252,11 +252,6 @@ function WatchGroup({ prefs }: { prefs: Prefs }) {
 
 /* ---------- Privadesa ---------- */
 
-const CONSENTS: { key: ConsentPurpose; label: string; sub: string; icon: LucideIcon }[] = [
-  { key: 'weather', label: 'Meteo', sub: 'Només el lloc, a Open-Meteo', icon: CloudSun },
-  { key: 'research', label: 'Recerca', sub: 'Dades anònimes per a estudis', icon: FlaskConical },
-]
-
 const NOTIFY: { key: NotifyKind; label: string; sub: string; icon: LucideIcon }[] = [
   { key: 'morning', label: 'Millor moment del dia', sub: 'Cada matí', icon: Sunrise },
   { key: 'ahead', label: 'Calor o canvi brusc', sub: '2 h abans', icon: CloudAlert },
@@ -376,12 +371,13 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
 
   return (
     <>
-      <Group title="D’on és la meteo">
+      <Group title="Ubicació per a la meteo">
         <div className="py-4">
           <Segmented
-            label="D’on és la meteo"
+            label="Ubicació per a la meteo"
             value={prefs.locationAuto || geo !== 'idle' ? 'auto' : 'city'}
             onChange={async (k) => {
+              if (!prefs.consents.weather) setConsent('weather', true)
               if (k === 'city') {
                 await setAutoLocation(false)
                 setGeo('idle')
@@ -397,22 +393,18 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
           />
         </div>
         {geo === 'denied' ? (
-          <div className="py-4" role="alert">
-            <div className="flex items-center gap-3">
-              <IconBubble icon={LocateOff} tone="danger" />
-              <span className="min-w-0">
-                <span className="block text-body font-bold text-danger">Permís denegat</span>
-                <span className="block text-caption text-muted">Torna-ho a provar o tria la ciutat</span>
-              </span>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Button kind="quiet" icon={RotateCw} onClick={locate}>
-                Reintenta
-              </Button>
-              <Button kind="quiet" icon={MapPin} onClick={() => setCity(true)}>
-                Ciutat
-              </Button>
-            </div>
+          <div role="alert">
+            <Row
+              icon={LocateOff}
+              tone="danger"
+              title="Permís denegat"
+              sub="Torna-ho a provar"
+              trailing={
+                <button type="button" onClick={locate} aria-label="Torna a demanar la ubicació" className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-surface">
+                  <RotateCw size={22} strokeWidth={2.4} aria-hidden="true" />
+                </button>
+              }
+            />
           </div>
         ) : prefs.locationAuto || geo === 'busy' ? (
           <Row icon={geo === 'busy' ? LoaderCircle : LocateFixed} title={geo === 'busy' ? 'Buscant on ets…' : 'On ets ara'} sub="Es torna a mirar cada cop que obres l’app" />
@@ -441,12 +433,6 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
           }
         />
       </Group>
-      <Group title="Permisos">
-        {CONSENTS.map((c) => (
-          <Row key={c.key} icon={c.icon} title={c.label} sub={c.sub} trailing={<Switch label={c.label} on={prefs.consents[c.key]} onChange={(v) => setConsent(c.key, v)} />} />
-        ))}
-      </Group>
-
       <YourDataGroup prefs={prefs} />
 
       <button type="button" onClick={() => setPolicy(true)} className="flex min-h-16 w-full items-center justify-center gap-3 rounded-card bg-primary-soft px-5 text-title font-bold text-primary">
@@ -460,6 +446,7 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
           value={prefs.location}
           onPick={(l) => {
             setPrefs({ location: l })
+            if (!prefs.consents.weather) setConsent('weather', true)
             setGeo('idle')
             setCity(false)
           }}
@@ -482,6 +469,7 @@ function YourDataGroup({ prefs }: { prefs: Prefs }) {
   return (
     <>
       <Group title="Les teves dades">
+        <Row icon={FlaskConical} title="Recerca" sub="Dades anònimes per a estudis" trailing={<Switch label="Recerca" on={prefs.consents.research} onChange={(v) => setConsent('research', v)} />} />
         {prefs.consents.research && (
         <Row
           icon={Download}
