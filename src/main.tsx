@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import './index.css'
+// Abans de res: captura el diàleg d'instal·lació de Chrome, que només arriba un cop.
+import './core/pwa/useInstall'
 import { Layout } from './app/Layout'
 import { TodayPage } from './features/today/TodayPage'
 import { DiaryPage } from './features/diary/DiaryPage'

@@ -1,9 +1,10 @@
-import { ArrowLeft, ArrowRight, CirclePlay, CloudSun, Coins, ShieldCheck, SlidersHorizontal, Thermometer, TrendingUp, Watch } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronRight, CirclePlay, CloudSun, Coins, Download, ShieldCheck, SlidersHorizontal, Thermometer, TrendingUp, Watch } from 'lucide-react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
 import { getPrefs, setPrefs, usePrefs } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
+import { useInstall } from '../../core/pwa/useInstall'
 import { Switch } from '../../ui/Switch'
 import { CityPicker, ConditionPicker, DemoPicker, SensitivityPicker, WatchPicker } from './pickers'
 
@@ -158,6 +159,7 @@ const PROMISES = [
 ]
 
 function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void }) {
+  const install = useInstall()
   return (
     <>
       <div className="flex flex-1 flex-col items-center justify-center pt-4 text-center">
@@ -189,6 +191,28 @@ function Intro({ onStart, onDemo }: { onStart: () => void; onDemo: () => void })
             <span className="block text-caption leading-snug text-muted">No surt res sense el teu permís.</span>
           </span>
         </motion.div>
+        <AnimatePresence>
+          {install.canPrompt && !install.installed && (
+            <motion.button
+              type="button"
+              onClick={install.install}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, height: 0, marginTop: 0 }}
+              transition={{ delay: 0.6 }}
+              className="mt-2 flex min-h-16 w-full items-center gap-3 rounded-card bg-surface px-4 py-3 text-left shadow-soft"
+            >
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-white">
+                <Download size={22} strokeWidth={2.4} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold">Instal·la l'app</span>
+                <span className="block text-caption leading-snug text-muted">A la pantalla d'inici, com una més.</span>
+              </span>
+              <ChevronRight size={22} strokeWidth={2.4} className="shrink-0 text-muted" aria-hidden="true" />
+            </motion.button>
+          )}
+        </AnimatePresence>
       </div>
       <div className="mt-6 space-y-2">
         <button onClick={onStart} className={primaryBtn}>
