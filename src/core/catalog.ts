@@ -4,7 +4,6 @@
  */
 import {
   ArrowDownUp,
-  BatteryLow,
   BicepsFlexed,
   Brain,
   CalendarClock,
@@ -27,6 +26,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
+import { Tired } from './icons'
 
 export type SymptomKey =
   | 'fatigue'
@@ -46,7 +46,7 @@ export interface Symptom {
 
 /** Ordenats per freqüència a la literatura (vegeu docs/model.md). */
 export const SYMPTOMS: Symptom[] = [
-  { key: 'fatigue', label: 'Fatiga', icon: BatteryLow },
+  { key: 'fatigue', label: 'Fatiga', icon: Tired },
   { key: 'weakness', label: 'Debilitat', icon: BicepsFlexed },
   { key: 'gait', label: 'Caminar i equilibri', icon: Footprints },
   { key: 'cognition', label: 'Boira mental', icon: Brain },

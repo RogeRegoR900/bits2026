@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { BatteryLow, CalendarCheck, ChevronLeft, ChevronRight, Coins, Lightbulb, Moon, Trophy, X, Zap } from 'lucide-react'
+import { CalendarCheck, ChevronLeft, ChevronRight, Coins, Lightbulb, Moon, Trophy, X, Zap } from 'lucide-react'
+import { Tired } from '../../core/icons'
 import { SECTION_TITLE, StatTile } from '../../ui/kit'
 import { eur } from '../../core/costs/categories'
 import { expand } from '../../core/costs/hiddenCost'
@@ -408,7 +409,7 @@ function WeekRecap({ title, monday, today, rows }: { title: string; monday: stri
         <StatTile icon={CalendarCheck} value={`${thisW.length}/${rows.filter((r) => r.date <= today).length}`} label="dies registrats" />
         <StatTile icon={Trophy} value={best ? WEEKDAY_LONG[dayOf(best.date).getDay()] : '–'} label="el teu millor dia" />
         <StatTile icon={Moon} value={`${fmt(sleep)} h`} label="son de mitjana" corner={prevW.length ? delta(sleep - sleepPrev, 'h', true) : null} />
-        <StatTile icon={BatteryLow} value={`${fmt(fatigue)}`} label="fatiga de mitjana" corner={prevW.length ? delta(fatigue - fatiguePrev, '', false) : null} />
+        <StatTile icon={Tired} value={`${fmt(fatigue)}`} label="fatiga de mitjana" corner={prevW.length ? delta(fatigue - fatiguePrev, '', false) : null} />
         <StatTile icon={Zap} value={`${eps}`} label={eps === 1 ? 'episodi' : 'episodis'} corner={delta(eps - epsPrev, '', false)} />
         <StatTile icon={Coins} value={eur(spent)} label="gastats" to="/costos" />
       </div>

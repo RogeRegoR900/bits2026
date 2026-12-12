@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Award, BatteryFull, BatteryLow, Check, Cloud, CloudLightning, Feather, History, Minus, Moon, PersonStanding, Plus, Watch, type LucideIcon } from 'lucide-react'
+import { Award, Check, Cloud, CloudLightning, Feather, History, Minus, Moon, PersonStanding, Plus, Smile, Watch, type LucideIcon } from 'lucide-react'
+import { Tired } from '../../core/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
@@ -138,7 +139,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         </motion.button>
       </div>
 
-      <Q icon={BatteryLow}>Quanta fatiga tens ara?</Q>
+      <Q icon={Tired}>Quanta fatiga tens ara?</Q>
       <div role="radiogroup" aria-label="Fatiga de 0 a 10" className="space-y-2">
         {[
           [0, 1, 2, 3, 4, 5],
@@ -167,8 +168,8 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         ))}
       </div>
       <div className="mt-1.5 flex justify-between px-1 text-muted" aria-hidden="true">
-        <BatteryFull size={22} strokeWidth={2.2} />
-        <BatteryLow size={22} strokeWidth={2.2} />
+        <Smile size={22} strokeWidth={2.2} />
+        <Tired size={22} strokeWidth={2.2} />
       </div>
 
       <Q icon={CloudLightning}>Quin estrès tens?</Q>

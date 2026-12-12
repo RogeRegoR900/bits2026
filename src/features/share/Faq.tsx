@@ -1,4 +1,5 @@
-import { BatteryLow, Brain, ChartSpline, ChevronDown, HeartHandshake, LockKeyhole, MessageCircleOff, ShieldQuestion, type LucideIcon } from 'lucide-react'
+import { Brain, ChartSpline, ChevronDown, HeartHandshake, LockKeyhole, MessageCircleOff, ShieldQuestion, type LucideIcon } from 'lucide-react'
+import { Tired } from '../../core/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useId, useState, type ReactNode } from 'react'
 import type { Condition } from '../../core/prefs/prefs'
@@ -59,7 +60,7 @@ function ChartHelp() {
       {row(<span className="h-7 w-[3px] rounded bg-ink" />, 'La ratlla fosca és ara mateix. Es mou sola.')}
       {row(
         <span className="grid size-7 place-items-center rounded-full bg-danger-soft text-danger">
-          <BatteryLow size={16} strokeWidth={2.4} />
+          <Tired size={16} strokeWidth={2.4} />
         </span>,
         'Si hi ha icones, és el que més li afecta. Toca-les per saber-ne més.',
       )}
@@ -87,7 +88,7 @@ const FAQ: Record<Condition, Item[]> = {
       a: 'És una malaltia dels nervis. Les defenses del cos, que ens haurien de protegir, ataquen per error la capa que cobreix els nervis. Llavors els missatges del cervell al cos van més lents o es perden pel camí. No es contagia i no és culpa de ningú. A Catalunya la tenen 11.736 persones, i 2 de cada 3 són dones.',
     },
     {
-      icon: BatteryLow,
+      icon: Tired,
       q: 'Per què uns dies està pitjor?',
       a: 'El símptoma més habitual és la fatiga: un cansament que no es veu i que no marxa dormint. A més, entre 6 i 8 de cada 10 persones amb EM es troben pitjor amb la calor (es diu fenomen d’Uhthoff). Els canvis bruscos de temperatura, dormir malament o l’estrès també hi compten. Per això un dia pot fer plans i l’endemà no.',
     },
@@ -135,7 +136,7 @@ const FAQ: Record<Condition, Item[]> = {
       a: 'L’esclerosi lateral amiotròfica és una malaltia dels nervis que mouen els músculs. A poc a poc, aquests nervis deixen de funcionar i costa més moure’s, parlar, empassar o respirar. La persona entén i sent com sempre. No es contagia. A Catalunya la tenen unes 800 persones, i cada any se’n diagnostiquen 140.',
     },
     {
-      icon: BatteryLow,
+      icon: Tired,
       q: 'Per què uns dies està pitjor?',
       a: 'Els músculs que encara funcionen fan la feina dels que no, i això cansa molt. Dormir malament, l’esforç del dia abans, l’estrès o els canvis de temperatura fan que l’energia s’acabi abans. Per això un dia pot fer plans i l’endemà no.',
     },

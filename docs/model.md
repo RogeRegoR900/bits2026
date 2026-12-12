@@ -14,7 +14,7 @@ Icones i textos de cada símptoma i factor: [`src/core/catalog.ts`](../src/core/
 
 | # | Símptoma | Icona | Xifra | Font |
 |---|---|---|---|---|
-| 1 | **Fatiga** | `BatteryLow` | 56,5 % té fatiga moderada o greu. És el símptoma que més empitjora amb la temperatura (70,2 %). | TONiC, N=6.356, PMID 41825388 · Registre suís, N=760, PMID 42501584 |
+| 1 | **Fatiga** | `Tired` (pròpia, `src/core/icons.ts`) | 56,5 % té fatiga moderada o greu. És el símptoma que més empitjora amb la temperatura (70,2 %). | TONiC, N=6.356, PMID 41825388 · Registre suís, N=760, PMID 42501584 |
 | 2 | **Debilitat muscular** | `BicepsFlexed` | 48,7 % dels sensibles a la temperatura l'empitjoren | Registre suís, PMID 42501584 |
 | 3 | **Caminar i equilibri** | `Footprints` | 38,6 % l'empitjoren amb la temperatura | Registre suís, PMID 42501584 |
 | 4 | **Boira mental** (concentració) | `Brain` | La fatiga per temperatura afecta la concentració; la funció cognitiva s'associa a més fatiga | Enquesta N=757, PMID 35963205 · TONiC |

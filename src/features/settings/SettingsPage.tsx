@@ -1,7 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
   Accessibility,
-  BatteryLow,
   Bell,
   BellRing,
   CircleCheck,
@@ -40,6 +39,7 @@ import {
   LoaderCircle,
   RotateCw,
 } from 'lucide-react'
+import { Tired } from '../../core/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
@@ -183,7 +183,7 @@ const when = (iso: string) => new Date(iso).toLocaleString('ca', { day: 'numeric
 const NOTIFY: { key: NotifyKind; label: string; icon: LucideIcon }[] = [
   { key: 'morning', label: 'Millor moment del dia', icon: Sunrise },
   { key: 'ahead', label: 'Calor o canvi brusc', icon: CloudAlert },
-  { key: 'hardTomorrow', label: 'Demà pot costar', icon: BatteryLow },
+  { key: 'hardTomorrow', label: 'Demà pot costar', icon: Tired },
   { key: 'evening', label: 'Com ha anat el dia?', icon: MoonStar },
   { key: 'streak', label: 'Ratxa', icon: Flame },
   { key: 'aids', label: 'Terminis dels ajuts', icon: FileClock },
