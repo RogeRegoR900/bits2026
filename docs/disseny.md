@@ -37,13 +37,14 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
 - **Diari, en tocar un dia**: la **línia del dia amb registres i despeses** al seu moment (D2 + costos), i al peu el que ha costat el dia i quant espera un ajut. Referència: pantalla 6 de [prototip/vistes.html](prototip/vistes.html).
 - **Capes del gràfic**: **qualsevol element del gràfic s'ha de poder activar i desactivar**: previsió (línia i marge), els teus registres (punts del rellotge), temperatura, dia/nit, millor moment i icones de factors. Totes en un sol full de capes (botó a la cantonada del gràfic), amb icona per a cada una. Per defecte actives: previsió, registres, icones i millor moment; temperatura desactivada.
 - **Compartir** (full del botó de dalt a la dreta), tot amb valors per defecte perquè n'hi hagi prou amb un toc:
-  - **Vista prèvia a dalt**, compacta i amb tot el que es tria: el **títol és el nom de l'enllaç** («Mare», «Feina»; opcional, s'escriu a sota, al costat de les causes), full de calendari amb dia i mes, número, corba amb les causes a sobre i, a baix, dues caselles: **Què veu** i **Fins**.
-  - **El dia a dia**: qui l'obre veu el dia que és en aquell moment (avui, avui i demà, o la setmana). Durada amb − i +, d'1 hora a 12 mesos o sense fi (per defecte 24 h).
-  - **Un dia concret**: sempre el mateix dia; **caduca quan s'acaba el dia**, no es pregunta fins quan.
-  - **Mostra les causes**: interruptor, desactivat per defecte.
+  - **Vista prèvia a dalt**, sempre de la mateixa alçada: nom de l'enllaç com a títol (buit si no n'hi ha), full de calendari amb el mes i els **dies que es veuen** («12», «12–13», «12–18»), número, corba amb les causes a sobre i dues dades, cadascuna en una línia: **Què veu** i **Fins**.
+  - **El dia a dia**: qui l'obre veu el dia que és en aquell moment (avui, avui i demà, o la setmana). La durada és **un sol selector − i +**, d'1 hora a 12 mesos o sense fi, que canvia d'unitat tot sol (per defecte 24 h).
+  - **Un dia concret**: **calendari del mes** (només es poden tocar els 14 dies amb previsió, amb el seu color), sempre el mateix dia; **caduca quan s'acaba el dia**, no es pregunta fins quan.
+  - En canviar entre les dues maneres **el full i el botó no es mouen**: les opcions ocupen el mateix lloc.
+  - **Només l'estat · Amb les causes** i el **nom**, cadascun a tota l'amplada.
   - **Nou · Actius** a dalt del full: els actius s'editen o es treuen. Canviar el nom no demana res més; canviar la vista genera un enllaç que cal tornar a enviar.
   - **Nom i gènere**: el nom de qui comparteix (opcional) es posa a la Benvinguda o a Ajustos → Perfil. No sabem el gènere de ningú: el nom va sol, sense frase ni article («Marta», no «Com està la Marta»), i els textos eviten adjectius i pronoms amb gènere.
-  - **Límit**: sense servidor, l'enllaç porta 14 dies de previsió, no s'actualitza i no es pot revocar a qui ja el té. El full ho diu.
+  - **Límit**: sense servidor, l'enllaç porta 14 dies de previsió, no s'actualitza i no es pot revocar a qui ja el té. La pestanya Actius avisa que treure'l no el revoca; el límit de 14 dies no surt al full (decisió de Roger).
   - L'**informe del metge ja no s'obre des d'aquí**; està pendent decidir-ne el lloc (la pàgina és `/informe`).
 
 ### Decisions delegades a Claude (12 de desembre)

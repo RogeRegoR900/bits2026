@@ -25,6 +25,3 @@ export const factorsOf = (d: SharedDay): ShownFactor[] =>
  * l'enllaç), tants com s'han compartit.
  */
 export const visibleDays = (s: SharedLink, today = localDay()) => (s.m === 'd' ? s.days.slice(0, 1) : s.days.filter((d) => d.d >= today).slice(0, s.s))
-
-/** L'últim dia que porta l'enllaç: després, el dia a dia ja no té previsió. */
-export const lastCarried = (s: SharedLink) => s.days[s.days.length - 1]?.d
