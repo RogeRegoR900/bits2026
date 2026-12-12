@@ -56,6 +56,8 @@ export interface Prefs {
   readAloud: boolean
   /** Respondre el «Com estàs?» amb la veu. */
   voiceInput: boolean
+  /** IA del mòbil (model del navegador) per entendre respostes lliures i explicar la pantalla. */
+  localAI: boolean
   name: string
   /** Opcional: només surt a l'informe per al metge, mai als enllaços compartits. */
   surname: string
@@ -92,6 +94,7 @@ export const DEFAULT_PREFS: Prefs = {
   largeTargets: false,
   readAloud: false,
   voiceInput: false,
+  localAI: false,
   name: '',
   surname: '',
   condition: 'EM',

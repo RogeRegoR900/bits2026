@@ -38,6 +38,7 @@ import {
   CloudOff,
   LoaderCircle,
   RotateCw,
+  Cpu,
 } from 'lucide-react'
 import { Tired } from '../../core/icons'
 import { AnimatePresence, motion } from 'motion/react'
@@ -51,6 +52,7 @@ import { askPermission, forgetSent, permission, type NotifyKind } from '../../co
 import { resetPrefs, setPrefs, usePrefs, type FontKind, type Prefs, type TextSize } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { canListen, hasVoices, listensLocally } from '../../core/speech/speech'
+import { enableLocalModel, localModelState, type ModelState } from '../../core/speech/smart'
 import { useInstallAction } from '../install/InstallGuide'
 import { APP_BUILD, checkForUpdate, forceReload, type UpdateResult } from '../../core/pwa/update'
 import { downloadJson, researchExport } from '../../core/research/export'
@@ -127,10 +129,22 @@ function VoiceRows({ prefs }: { prefs: Prefs }) {
   const [voice, setVoice] = useState(false)
   const [ask, setAsk] = useState(false)
   const [denied, setDenied] = useState(false)
+  const [model, setModel] = useState<ModelState>('none')
+  const [loading, setLoading] = useState<number | null>(null)
   useEffect(() => {
     if (canListen) listensLocally().then(setLocal)
     hasVoices().then(setVoice)
+    localModelState().then(setModel)
   }, [])
+  // Activar-la pot baixar el model (una vegada); si no surt bé, es queda apagada.
+  const toggleAI = async (v: boolean) => {
+    if (!v) return setPrefs({ localAI: false })
+    setLoading(0)
+    const ok = await enableLocalModel(setLoading)
+    setLoading(null)
+    if (ok) setModel('ready')
+    setPrefs({ localAI: ok })
+  }
   if (!voice && !canListen) return null
   // En activar-la, un full explica el micròfon i demana el permís en aquell moment.
   const allowMic = async () => {
@@ -162,6 +176,14 @@ function VoiceRows({ prefs }: { prefs: Prefs }) {
               }}
             />
           }
+        />
+      )}
+      {model !== 'none' && (prefs.readAloud || prefs.voiceInput || prefs.localAI) && (
+        <Row
+          icon={Cpu}
+          title="IA del mòbil"
+          sub={loading !== null ? `Baixant… ${Math.round(loading * 100)} %` : 'Entén frases com «molt cansat» i explica la pantalla en poques frases. Res surt del mòbil'}
+          trailing={<Switch label="IA del mòbil" on={prefs.localAI || loading !== null} onChange={toggleAI} />}
         />
       )}
       <Sheet open={ask} title="Respondre amb la veu" onClose={() => setAsk(false)}>

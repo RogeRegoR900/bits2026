@@ -196,7 +196,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
   const [minutes, setMinutes] = useState(d.minutes)
   const [busy, setBusy] = useState(false)
   const today = localDay()
-  const { voiceInput } = usePrefs()
+  const { voiceInput, localAI } = usePrefs()
   const [step, setStep] = useState<Step | null>(null)
   const [listening, setListening] = useState(false)
   const [voiceMsg, setVoiceMsg] = useState('')
@@ -252,7 +252,7 @@ function Form({ date, d, asked, onSkip, onSaving, onSaved }: { date: string; d: 
           let n = firstParsed(heard, s.parse)
           if (n === undefined && heard.some(isKeep)) break
           // Les regles no l'entenen: ho prova el model del dispositiu, i el número passa pel mateix filtre.
-          if (n === undefined) {
+          if (n === undefined && localAI) {
             const m = await smartParse(s.key, heard)
             if (!alive()) return
             if (m !== undefined) n = s.parse(String(m))
