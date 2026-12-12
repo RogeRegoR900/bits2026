@@ -6,7 +6,7 @@
 export { FEATURES, type DayFeatures, type Factor, type FeatureKey, type OpenWeights, type Prediction, type Predictor } from './types'
 export { FEATURE_LABELS } from './labels'
 export { addDays, buildSources, featuresFor, isoDay, labeledHistory, isBadDay, inRelapse } from './features'
-export { energyCurve, energyAt, wellbeing, bandOf, contributions, contributionsAt, type HourEnergy, type Band } from './energy'
+export { energyCurve, energyAt, wellbeing, fatigueScore, bandOf, contributions, contributionsAt, type HourEnergy, type Band } from './energy'
 export { priorFor } from './prior'
 export { withSimilarDays } from './similar'
 export { episodePattern, episodeChance, type EpisodePattern } from './pattern'

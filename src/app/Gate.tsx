@@ -24,6 +24,7 @@ export function Gate({ children }: { children: ReactNode }) {
       <h1 className="text-headline">Clariana</h1>
       <PinPad
         error={error}
+        errorText="PIN incorrecte. Torna-ho a provar."
         busy={busy}
         onComplete={async (pin) => {
           setBusy(true)

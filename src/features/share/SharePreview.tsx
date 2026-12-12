@@ -2,37 +2,28 @@ import { CalendarCheck, Hourglass, Radio } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { factorByKey } from '../../core/catalog'
 import { localDay } from '../../core/diary/day'
-import { bandOf, wellbeing } from '../../core/predictor'
+import { addDays, wellbeing } from '../../core/predictor'
 import type { SharedLink } from '../../core/share/link'
-import { BAND_INK, Gauge } from '../../ui/Gauge'
-import { STATUS, WEEKDAY, dayOf } from '../today/forecast'
-import { POP, dayShort, untilShort, viewText } from './labels'
+import { Gauge } from '../../ui/Gauge'
+import { STATUS, dayOf } from '../today/forecast'
+import { POP, untilShort, viewText } from './labels'
 import { curveOf, factorsOf, visibleDays } from './shared'
 
 const MONTH = ['gen', 'feb', 'març', 'abr', 'maig', 'juny', 'jul', 'ag', 'set', 'oct', 'nov', 'des']
 
-/** Full de calendari amb el mes i el dia. */
-function CalendarTile({ date }: { date: string }) {
-  const d = dayOf(date)
+/** Full de calendari amb el mes i els dies que es veuen: «12», «12–13», «12–18». Sempre fa el mateix. */
+function CalendarTile({ from, to }: { from: string; to: string }) {
+  const a = dayOf(from)
+  const b = dayOf(to)
+  const month = a.getMonth() === b.getMonth() ? MONTH[a.getMonth()] : `${MONTH[a.getMonth()]}–${MONTH[b.getMonth()]}`
+  const days = from === to ? a.getDate() : `${a.getDate()}–${b.getDate()}`
   return (
-    <AnimatePresence mode="popLayout" initial={false}>
-      <motion.span key={date} {...POP} className="grid w-12 shrink-0 overflow-hidden rounded-[12px] border-2 border-primary bg-surface text-center font-bold leading-none">
-        <span className="bg-primary pb-1 pt-0.5 text-micro leading-none text-surface">{MONTH[d.getMonth()]}</span>
-        <span className="num py-1 text-body leading-none text-ink">{d.getDate()}</span>
-      </motion.span>
-    </AnimatePresence>
-  )
-}
-
-function Fact({ icon: Icon, name, value }: { icon: typeof Radio; name: string; value: string }) {
-  return (
-    <span className="flex min-w-0 items-center gap-2 rounded-inner bg-surface px-2.5 py-2">
-      <Icon size={20} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
-      <span className="min-w-0 leading-tight">
-        <span className="block text-micro text-muted">{name}</span>
+    <span className="grid w-[4.5rem] shrink-0 overflow-hidden rounded-[14px] border-2 border-primary bg-surface text-center font-bold leading-none">
+      <span className="bg-primary pb-1 pt-0.5 text-micro leading-none text-surface">{month}</span>
+      <span className="grid h-8 place-items-center overflow-hidden">
         <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span key={value} {...POP} className="block text-micro font-bold text-ink">
-            {value}
+          <motion.span key={days} {...POP} className="num text-title leading-none text-ink">
+            {days}
           </motion.span>
         </AnimatePresence>
       </span>
@@ -40,9 +31,24 @@ function Fact({ icon: Icon, name, value }: { icon: typeof Radio; name: string; v
   )
 }
 
+/** Una dada de la targeta, sempre en una sola línia. */
+function Fact({ icon: Icon, name, value }: { icon: typeof Radio; name: string; value: string }) {
+  return (
+    <div className="flex min-h-9 items-center gap-2 text-caption">
+      <Icon size={20} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
+      <span className="shrink-0 text-muted">{name}</span>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span key={value} {...POP} className="min-w-0 flex-1 truncate text-right font-bold text-ink">
+          {value}
+        </motion.span>
+      </AnimatePresence>
+    </div>
+  )
+}
+
 /**
  * Vista prèvia del que veurà l'altra persona; cada opció de sota hi canvia alguna cosa.
- * El títol és el nom de l'enllaç («Mare»); sense nom, «El meu estat».
+ * El títol és el nom de l'enllaç («Mare»); sense nom queda buit.
  */
 export function SharePreview({ link, label }: { link: SharedLink; label: string }) {
   const today = localDay()
@@ -62,25 +68,9 @@ export function SharePreview({ link, label }: { link: SharedLink; label: string 
   return (
     <section aria-label="Vista prèvia del que veurà" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-card border-2 border-line bg-bg p-3">
       <div className="flex items-center gap-2">
-        <h3 className={`line-clamp-2 min-w-0 flex-1 text-title font-bold leading-tight ${label ? 'text-ink' : 'text-muted'}`}>{label || 'El meu estat'}</h3>
-        <CalendarTile date={d.d} />
+        <h3 className="line-clamp-2 min-w-0 flex-1 text-title font-bold leading-tight text-ink">{label}</h3>
+        <CalendarTile from={d.d} to={link.m === 'd' ? d.d : addDays(d.d, link.s - 1)} />
       </div>
-
-      {days.length > 1 && (
-        <div className="flex gap-1 rounded-inner bg-track p-1">
-          {days.map((dd, i) => {
-            const score = wellbeing(curveOf(dd), i === 0 ? nowHour : undefined)
-            return (
-              <motion.span key={dd.d} {...POP} className={`flex min-w-0 flex-1 items-center justify-center gap-x-1.5 rounded-[12px] py-0.5 text-micro font-bold leading-tight ${days.length > 2 ? 'flex-col' : ''} ${i === 0 ? 'bg-surface text-ink shadow-soft' : 'text-muted'}`}>
-                <span>{days.length > 2 ? WEEKDAY[dayOf(dd.d).getDay()] : dayShort(dd.d, today)}</span>
-                <span className="num" style={{ color: BAND_INK[bandOf(score)] }}>
-                  {score}
-                </span>
-              </motion.span>
-            )
-          })}
-        </div>
-      )}
 
       {/* Alçada fixa: amb causes o sense, la resta del full no es mou. */}
       <div className="flex h-20 items-center gap-3">
@@ -111,9 +101,9 @@ export function SharePreview({ link, label }: { link: SharedLink; label: string 
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="divide-y divide-line rounded-inner bg-surface px-3">
         <Fact icon={link.m === 'd' ? CalendarCheck : Radio} name="Què veu" value={viewText(link.s, link.m === 'd' ? d.d : undefined)} />
-        <Fact icon={Hourglass} name="Fins" value={link.x === null ? 'Sense data final' : untilShort(link.x).replace(/^Fins /, '')} />
+        <Fact icon={Hourglass} name="Fins" value={link.x === null ? 'sense data final' : untilShort(link.x).replace(/^Fins /, '')} />
       </div>
     </section>
   )

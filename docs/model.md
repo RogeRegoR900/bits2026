@@ -19,7 +19,7 @@ Icones i textos de cada símptoma i factor: [`src/core/catalog.ts`](../src/core/
 | 3 | **Caminar i equilibri** | `Footprints` | 38,6 % l'empitjoren amb la temperatura | Registre suís, PMID 42501584 |
 | 4 | **Boira mental** (concentració) | `Brain` | La fatiga per temperatura afecta la concentració; la funció cognitiva s'associa a més fatiga | Enquesta N=757, PMID 35963205 · TONiC |
 | 5 | **Visió** | `EyeOff` | Símptoma clàssic de l'Uhthoff: una pujada de 0,6 °C de temperatura interna ja l'empitjora | Experimental, n=13, PMID 40500533 |
-| 6 | **Dolor i rigidesa** (espasticitat) | `Zap` | Associat a més fatiga | TONiC |
+| 6 | **Dolor i rigidesa** (espasticitat) | `Bandage` | Associat a més fatiga | TONiC |
 | 7 | **Formigueig** | `Hand` | Freqüent, però **no tenim xifra** de les fonts consultades | Pendent |
 | 8 | **Ànim / ansietat** | `Frown` | 23,1 % amb ansietat, molt associada a la fatiga | N=260, PMID 39174771 |
 

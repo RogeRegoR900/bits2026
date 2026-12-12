@@ -20,10 +20,10 @@ export interface Duration {
  * Amb + i − es recorre la llista sencera.
  */
 export const DURATION_STEPS: Duration[] = [
-  ...[1, 2, 3, 6, 12, 24].map((n) => ({ n, u: 'h' as const })),
-  ...[2, 3, 4, 5, 6].map((n) => ({ n, u: 'd' as const })),
+  ...[1, 3, 6, 12, 24].map((n) => ({ n, u: 'h' as const })),
+  ...[2, 3, 5].map((n) => ({ n, u: 'd' as const })),
   ...[1, 2, 3].map((n) => ({ n, u: 'w' as const })),
-  ...[1, 2, 3, 4, 6, 9, 12].map((n) => ({ n, u: 'm' as const })),
+  ...[1, 2, 3, 6, 12].map((n) => ({ n, u: 'm' as const })),
 ]
 const UNIT_NAME: Record<DurationUnit, [string, string]> = { h: ['hora', 'hores'], d: ['dia', 'dies'], w: ['setmana', 'setmanes'], m: ['mes', 'mesos'] }
 export const durationText = ({ n, u }: Duration) => `${n} ${UNIT_NAME[u][n === 1 ? 0 : 1]}`

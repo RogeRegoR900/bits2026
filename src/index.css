@@ -66,8 +66,12 @@
   /* Radis: rounded-full per a botons, xips i icones; card per a targetes; inner per a peces dins d'una targeta. */
   --radius-card: 1.5rem;
   --radius-inner: 1rem;
+  /* Pastilla dins d'un control segmentat: el radi de la targeta menys el marge. */
+  --radius-seg: 1.25rem;
   --shadow-soft: 0 1px 3px rgb(20 48 31 / 0.08);
   --shadow-nav: 0 -4px 20px rgb(20 48 31 / 0.06);
+  --shadow-ball: 0 2px 6px rgb(20 48 31 / 0.15);
+  --shadow-lift: 0 6px 18px rgb(20 48 31 / 0.22);
 }
 
 :root {
@@ -199,6 +203,21 @@ h3 {
   :root[data-theme='system']:not([data-force-light]) :is(.bg-primary, .bg-danger).text-white {
     color: var(--color-bg);
   }
+}
+
+/* Contrast alt: el que està triat porta un contorn gruixut. Com que el text secundari passa a ser
+   del color del principal, sense això no es distingiria el triat del que no ho està. */
+:root[data-contrast='high'] :is([aria-checked='true']:not([role='switch']), [aria-selected='true']:not([role='option']), [aria-pressed='true'], [aria-current='page']) {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 0;
+}
+:root[data-contrast='high'] [role='option'][aria-selected='true'] > button {
+  outline: 3px solid var(--color-ink);
+  outline-offset: -3px;
+}
+/* El focus del teclat s'ha de continuar veient sobre una opció triada. */
+:root[data-contrast='high'] :is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true'], [aria-current='page']):focus-visible {
+  outline-offset: 3px;
 }
 
 /* El dia que s'acaba de desar al diari s'omple de baix a dalt. */

@@ -20,8 +20,9 @@ const within = (ms: number, now: Date) => now.getTime() - ms < ASK_AFTER_HOURS *
 
 export async function shouldAsk(now = new Date()) {
   if (now.getHours() < FIRST_HOUR) return false
-  if (within(Number(localStorage.getItem(KEY) ?? 0), now)) return false
+  // Primer els registres: així qui ho vigila (useLiveQuery) s'entera quan se n'esborra un.
   const last = await lastStateAt(now)
+  if (within(Number(localStorage.getItem(KEY) ?? 0), now)) return false
   return !last || !within(Date.parse(last), now)
 }
 

@@ -65,6 +65,7 @@ import { PinPad } from '../../ui/PinPad'
 import { Sheet } from '../../ui/Sheet'
 import { Switch } from '../../ui/Switch'
 import { CityPicker, connectWatch, DemoPicker, NameField, SENSITIVITY, WATCHES } from '../welcome/pickers'
+import { GLIDE } from '../../ui/motion'
 
 /*
  * Ajustos (12/12): 4 pestanyes (Perfil, Dades, Accés, App) i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
@@ -203,7 +204,7 @@ function ContextGroup({ prefs }: { prefs: Prefs }) {
   return (
     <>
       <Group title="Connexions">
-        <Row icon={MapPin} title={prefs.location.name} sub="La meteo és d'aquí" onClick={() => setCity(true)} />
+        <Row icon={MapPin} title={prefs.location.name} sub="La meteo és d’aquí" onClick={() => setCity(true)} />
         <Row icon={Watch} title={watchName ?? 'Sense rellotge'} sub={watchName ? 'Pols, son i passos (simulats)' : 'Connecta’n un'} onClick={() => setWatch(true)} />
       </Group>
 
@@ -234,7 +235,7 @@ const CONSENTS: { key: ConsentPurpose; label: string; sub: string; icon: LucideI
   { key: 'weather', label: 'Meteo', sub: 'Només la ciutat, a Open-Meteo', icon: CloudSun },
   { key: 'wearable', label: 'Rellotge', sub: 'Pols, son i passos', icon: Watch },
   { key: 'friends', label: 'Amics i família', sub: 'Enllaços del teu estat', icon: UsersRound },
-  { key: 'doctor', label: 'Metge', sub: "L'informe complet", icon: Stethoscope },
+  { key: 'doctor', label: 'Metge', sub: "L’informe complet", icon: Stethoscope },
   { key: 'research', label: 'Recerca', sub: 'Dades anònimes per a estudis', icon: FlaskConical },
 ]
 const consentLabel = (k: ConsentPurpose) => CONSENTS.find((c) => c.key === k)?.label ?? k
@@ -243,7 +244,7 @@ const when = (iso: string) => new Date(iso).toLocaleString('ca', { day: 'numeric
 const NOTIFY: { key: NotifyKind; label: string; icon: LucideIcon }[] = [
   { key: 'morning', label: 'Millor moment del dia', icon: Sunrise },
   { key: 'ahead', label: 'Calor o canvi brusc', icon: CloudAlert },
-  { key: 'hardTomorrow', label: 'Demà pot costar', icon: Tired },
+  { key: 'hardTomorrow', label: 'Dia difícil demà', icon: Tired },
   { key: 'evening', label: 'Com ha anat el dia?', icon: MoonStar },
   { key: 'streak', label: 'Ratxa', icon: Flame },
   { key: 'aids', label: 'Terminis dels ajuts', icon: FileClock },
@@ -312,8 +313,8 @@ function PinSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     <Sheet open={open} title={first ? 'Repeteix el PIN' : 'Tria un PIN'} onClose={close}>
       <div className="mx-auto max-w-xs pb-2">
         <PinPad
-          key={first ?? 'new'}
           error={error}
+          errorText="Els dos PIN no coincideixen. Torna a triar-lo."
           onTyping={() => setError(false)}
           onComplete={async (pin) => {
             if (!first) return setFirst(pin)
@@ -390,8 +391,8 @@ function DataTab({ prefs }: { prefs: Prefs }) {
             <button
               disabled={!prefs.consents.research}
               onClick={async () => downloadJson(await researchExport(), 'clariana-recerca.json')}
-              aria-label="Descarrega l'exportació anònima"
-              className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-white disabled:bg-track disabled:text-muted"
+              aria-label="Descarrega l’exportació anònima"
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-surface disabled:bg-track disabled:text-muted"
             >
               <Download size={22} strokeWidth={2.4} aria-hidden="true" />
             </button>
@@ -452,7 +453,7 @@ function AppTab({ prefs }: { prefs: Prefs }) {
         {install.installed ? (
           <Row icon={CircleCheck} title="App instal·lada" sub="La trobaràs a la pantalla d’inici" />
         ) : (
-          <Row icon={Download} title="Instal·la l'app" sub="Com una app més, i sense connexió" onClick={install.start} />
+          <Row icon={Download} title="Instal·la l’app" sub="Com una app més, i sense connexió" onClick={install.start} />
         )}
         <Row icon={RefreshCw} title="Actualitza" sub={`Versió ${APP_BUILD}`} onClick={() => setUpdate(true)} />
         <Row icon={QrCode} title="Obre-la en un altre mòbil" sub={location.host} onClick={() => setQr(true)} />
@@ -470,7 +471,7 @@ function AppTab({ prefs }: { prefs: Prefs }) {
       <ContextGroup prefs={prefs} />
       <NotifyPermissionGroup />
 
-      <Group title="Perfils de prova" footer="Persones inventades, amb un any de dades i la meteo real de la seva ciutat.">
+      <Group title="Perfils demo" footer="Persones inventades, amb un any de dades i la meteo real de la seva ciutat.">
         <div className="py-4">
           <DemoPicker onLoaded={() => navigate('/')} />
         </div>
@@ -499,23 +500,26 @@ export function SettingsPage() {
       <HeaderCenter>
         <h1 className="text-title">Ajustos</h1>
       </HeaderCenter>
-      <div role="tablist" aria-label="Seccions" className="grid grid-cols-4 gap-1 rounded-card bg-track p-1">
-        {TABS.map((t) => {
-          const on = t.key === tab
-          return (
-            <button
-              key={t.key}
-              role="tab"
-              aria-selected={on}
-              onClick={() => setParams({ tab: t.key }, { replace: true })}
-              className={`relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-[20px] text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
-            >
-              {on && <motion.span layoutId="settings-tab" className="absolute inset-0 rounded-[20px] bg-surface shadow-soft" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
-              <t.icon size={22} strokeWidth={2.2} className="relative" aria-hidden="true" />
-              <span className="relative">{t.label}</span>
-            </button>
-          )
-        })}
+      {/* Quatre en línia si hi caben; amb text gran en un mòbil estret, dues files. */}
+      <div className="@container">
+        <div role="tablist" aria-label="Seccions" className="grid grid-cols-2 gap-1 rounded-card bg-track p-1 @min-[17rem]:grid-cols-4">
+          {TABS.map((t) => {
+            const on = t.key === tab
+            return (
+              <button
+                key={t.key}
+                role="tab"
+                aria-selected={on}
+                onClick={() => setParams({ tab: t.key }, { replace: true })}
+                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-seg text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
+              >
+                {on && <motion.span layoutId="settings-tab" className="absolute inset-0 rounded-seg bg-surface shadow-soft" transition={GLIDE} />}
+                <t.icon size={22} strokeWidth={2.2} className="relative" aria-hidden="true" />
+                <span className="relative">{t.label}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={tab} role="tabpanel" aria-label={TABS.find((t) => t.key === tab)!.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }} className="space-y-6">
@@ -533,7 +537,7 @@ const UPDATE_LABEL: Record<UpdateResult | 'idle' | 'checking', string> = {
   idle: 'Busca actualitzacions',
   checking: 'Buscant…',
   updating: 'Actualitzant…',
-  latest: "Ja tens l'última",
+  latest: "Ja tens l’última",
   offline: 'Sense connexió',
 }
 
@@ -543,7 +547,7 @@ function UpdateSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   return (
     <Sheet open={open} title="Actualitza" onClose={onClose}>
       <p className="text-caption text-muted">
-        Versió <span className="font-bold text-ink">{APP_BUILD}</span>. S'actualitza sola cada cop que l'obres.
+        Versió <span className="font-bold text-ink">{APP_BUILD}</span>. S’actualitza sola cada cop que l’obres.
       </p>
       <div className="mt-4 space-y-2">
         <Button

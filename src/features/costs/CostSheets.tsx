@@ -10,6 +10,7 @@ import { localDay } from '../../core/diary/day'
 import { addDays } from '../../core/predictor/features'
 import { usePrefs } from '../../core/prefs/prefs'
 import { NumPad, parseAmount } from '../../ui/NumPad'
+import { TAP } from '../../ui/motion'
 
 /* ---------- peces comunes ---------- */
 
@@ -33,10 +34,10 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
 
 const Primary = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) => (
   <motion.button
-    whileTap={{ scale: 0.97 }}
+    whileTap={TAP}
     disabled={disabled}
     onClick={onClick}
-    className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-white disabled:opacity-40"
+    className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-title font-bold text-surface disabled:bg-track disabled:text-muted"
   >
     {children}
   </motion.button>
@@ -90,7 +91,7 @@ export function ExpenseForm({ onDone }: { onDone: () => void }) {
             <motion.button
               key={c.key}
               aria-pressed={on}
-              whileTap={{ scale: 0.95 }}
+              whileTap={TAP}
               onClick={() => {
                 setCat(c.key)
                 if (!!c.hours !== hours) setValue('')
@@ -167,9 +168,9 @@ function AidGrid({ onPick }: { onPick: (a: AidInfo | null) => void }) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.025 }}
-            whileTap={{ scale: 0.95 }}
+            whileTap={TAP}
             onClick={() => onPick(a)}
-            className="flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-card bg-bg px-1 text-center text-micro font-bold leading-tight text-ink"
+            className="flex min-h-28 flex-col items-center justify-center gap-1.5 rounded-card bg-bg px-1 text-center text-micro font-bold leading-tight text-ink"
           >
             <span className="grid size-12 place-items-center rounded-full bg-surface text-primary">
               <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
@@ -178,7 +179,7 @@ function AidGrid({ onPick }: { onPick: (a: AidInfo | null) => void }) {
           </motion.button>
         )
       })}
-      <motion.button whileTap={{ scale: 0.95 }} onClick={() => onPick(null)} className="flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-card border-2 border-dashed border-line text-micro font-bold text-muted">
+      <motion.button whileTap={TAP} onClick={() => onPick(null)} className="flex min-h-28 flex-col items-center justify-center gap-1.5 rounded-card border-2 border-dashed border-line text-micro font-bold text-muted">
         <Plus size={22} strokeWidth={2.4} aria-hidden="true" />
         Un altre
       </motion.button>
@@ -239,7 +240,7 @@ export function AidForm({ initialKind, onDone }: { initialKind?: string; onDone:
           </div>
         </div>
       ) : (
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom de l'ajut o la beca" className="min-h-14 rounded-inner border-2 border-line bg-surface px-4 text-title text-ink placeholder:text-muted" />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom de l’ajut o la beca" className="min-h-14 rounded-inner border-2 border-line bg-surface px-4 text-title text-ink placeholder:text-muted" />
       )}
 
       <Seg<Stage>
@@ -330,7 +331,7 @@ export function AidEdit({ id, onDone }: { id: number; onDone: () => void }) {
           </a>
           <Primary onClick={() => save({ status: 'pendent', appliedAt: localDay() })}>
             <Send size={22} strokeWidth={2.4} aria-hidden="true" />
-            L'he demanat avui
+            L’he demanat avui
           </Primary>
         </>
       )}

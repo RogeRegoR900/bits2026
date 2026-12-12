@@ -1,8 +1,10 @@
 import { CircleCheck, Coins, Plus, Zap, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTargetScale } from '../core/prefs/prefs'
+import { inertOutside } from '../ui/useModal'
 import { useQuick } from './QuickContext'
+import { TAP_ROUND } from '../ui/motion'
 
 type Key = 'estic' | 'episodi' | 'despesa'
 
@@ -25,16 +27,34 @@ export function RadialMenu() {
   const [open, setOpen] = useState(false)
   const quick = useQuick()
   const k = useTargetScale()
+  const circle = useRef<HTMLDivElement>(null)
+  const plus = useRef<HTMLButtonElement>(null)
 
+  /** Tanca i deixa el focus al +, d'on s'ha obert. */
+  const close = () => {
+    setOpen(false)
+    plus.current?.focus({ preventScroll: true })
+  }
+
+  // Obert, només es pot arribar al + i als tres accessos (i al vel, per tancar).
   useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    if (!open || !circle.current) return
+    const restore = inertOutside(circle.current)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      plus.current?.focus({ preventScroll: true })
+    }
     addEventListener('keydown', onKey)
-    return () => removeEventListener('keydown', onKey)
+    return () => {
+      removeEventListener('keydown', onKey)
+      restore()
+    }
   }, [open])
 
   const choose = (key: Key) => {
-    setOpen(false)
+    // El focus passa al + abans d'obrir el full: en tancar-lo, hi torna.
+    close()
     if (key === 'estic') quick.open({ kind: 'hub' })
     if (key === 'episodi') quick.open({ kind: 'symptom' })
     if (key === 'despesa') quick.open({ kind: 'expense' })
@@ -48,17 +68,32 @@ export function RadialMenu() {
             key="scrim"
             aria-label="Tanca el menú"
             tabIndex={-1}
+            data-scrim
             className="fixed inset-0 -z-10 bg-scrim/60 backdrop-blur-[3px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setOpen(false)}
+            onClick={close}
           />
         )}
       </AnimatePresence>
 
       {/* El cercle del color del fons fa el "semicercle retallat" de la barra. */}
-      <div style={{ bottom: `calc(${40 * k}px + env(safe-area-inset-bottom))`, width: 90 * k, height: 90 * k }} className="absolute left-1/2 grid -translate-x-1/2 place-items-center rounded-full bg-bg">
+      <div ref={circle} style={{ bottom: `calc(${40 * k}px + env(safe-area-inset-bottom))`, width: 90 * k, height: 90 * k }} className="absolute left-1/2 grid -translate-x-1/2 place-items-center rounded-full bg-bg">
+        {/* Primer al DOM: amb el teclat, del + es passa als accessos. */}
+        <motion.button
+          ref={plus}
+          aria-label={open ? 'Tanca' : 'Afegeix'}
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          whileTap={TAP_ROUND}
+          style={{ width: 70 * k, height: 70 * k }}
+          className="relative grid place-items-center rounded-full bg-primary text-surface shadow-lift"
+        >
+          <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ type: 'spring', stiffness: 320, damping: 20 }} className="grid">
+            <Plus size={Math.round(28 * k)} strokeWidth={2.6} aria-hidden="true" />
+          </motion.span>
+        </motion.button>
         <AnimatePresence>
           {open &&
             ITEMS.map((it, i) => {
@@ -83,7 +118,7 @@ export function RadialMenu() {
                     opacity: { duration: 0.18, delay },
                   }}
                 >
-                  <span className="grid place-items-center rounded-full shadow-[0_6px_16px_rgb(0_0_0/0.18)]" style={{ width: 60 * k, height: 60 * k, background: it.bg, color: it.fg }}>
+                  <span className="grid place-items-center rounded-full shadow-lift" style={{ width: 60 * k, height: 60 * k, background: it.bg, color: it.fg }}>
                     <Icon size={Math.round(28 * k)} strokeWidth={2.2} aria-hidden="true" />
                   </span>
                   {it.label}
@@ -91,18 +126,6 @@ export function RadialMenu() {
               )
             })}
         </AnimatePresence>
-        <motion.button
-          aria-label={open ? 'Tanca' : 'Afegeix'}
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          whileTap={{ scale: 0.92 }}
-          style={{ width: 70 * k, height: 70 * k }}
-          className="relative grid place-items-center rounded-full bg-primary text-white shadow-[0_8px_20px_rgb(47_122_79/0.35)]"
-        >
-          <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ type: 'spring', stiffness: 320, damping: 20 }} className="grid">
-            <Plus size={Math.round(28 * k)} strokeWidth={2.6} aria-hidden="true" />
-          </motion.span>
-        </motion.button>
       </div>
     </>
   )

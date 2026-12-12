@@ -18,11 +18,11 @@ export interface NotifyMessage {
 /** Exemple de cada avís: el que es veu a Ajustos i el que surt amb «Prova-la». */
 export const EXAMPLES: Record<NotifyKind, NotifyMessage> = {
   morning: { title: 'Bon dia', body: 'Avui el millor moment és de 9 a 13 h.', url: '/' },
-  ahead: { title: "D'aquí a 2 h, calor", body: 'Arribarà a 29 °C cap a les 16 h. Busca un lloc fresc.', url: '/' },
-  hardTomorrow: { title: 'Demà pot costar més', body: 'Benestar previst: 38. Deixa per a un altre dia el que pugui esperar.', url: '/' },
+  ahead: { title: "D’aquí a 2 h, calor", body: 'Arribarà a 29 °C cap a les 16 h. Busca un lloc fresc.', url: '/' },
+  hardTomorrow: { title: 'Demà pot ser un dia difícil', body: 'Benestar previst: 38. Deixa per a un altre dia el que pugui esperar.', url: '/' },
   evening: { title: 'Com ha anat el dia?', body: 'Tres tocs i ja està.', url: '/diari' },
   streak: { title: '6 dies seguits', body: 'Anota avui i no perdis la ratxa.', url: '/diari' },
-  aids: { title: 'Ajut: termini superat', body: "Fa més de 180 dies que vas demanar l'ajut. Ja pots reclamar.", url: '/diari' },
+  aids: { title: 'Ajut: termini superat', body: "Fa més de 180 dies que vas demanar l’ajut. Ja pots reclamar.", url: '/costos' },
 }
 
 export const permission = (): NotificationPermission | 'unsupported' => ('Notification' in window ? Notification.permission : 'unsupported')
