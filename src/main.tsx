@@ -15,6 +15,8 @@ import { SharedStatusPage } from './features/share/SharedStatusPage'
 import { registerSW } from 'virtual:pwa-register'
 import { Gate } from './app/Gate'
 import { PanelPage } from './features/panel/PanelPage'
+import { WelcomeGate } from './features/welcome/Welcome'
+import { NotifyScheduler } from './core/notify/scheduler'
 
 const router = createBrowserRouter([
   {
@@ -56,7 +58,10 @@ registerSW({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Gate>
-      <RouterProvider router={router} />
+      <WelcomeGate>
+        <NotifyScheduler />
+        <RouterProvider router={router} />
+      </WelcomeGate>
     </Gate>
   </StrictMode>,
 )
