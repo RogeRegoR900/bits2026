@@ -1,9 +1,10 @@
 import { CalendarCheck, Share, SlidersHorizontal, Target } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { usePrefs } from '../core/prefs/prefs'
 import { useWeatherSync } from '../core/sources/useWeatherSync'
+import { ShareSheet } from '../features/share/ShareSheet'
 import { HeaderSlotCtx } from './HeaderSlot'
 import { QuickProvider } from './QuickContext'
 import { RadialMenu } from './RadialMenu'
@@ -36,6 +37,8 @@ export function Layout() {
   useWeatherSync()
   const { reduceMotion } = usePrefs()
   const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
+  const closeShare = useCallback(() => setShareOpen(false), [])
   return (
     <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
       <HeaderSlotCtx.Provider value={slot}>
@@ -46,14 +49,15 @@ export function Layout() {
                 <SlidersHorizontal size={24} strokeWidth={2} aria-hidden="true" />
               </Link>
               <div ref={setSlot} className="flex min-w-0 flex-1 justify-center" />
-              <Link to="/compartit" aria-label="Compartir o exportar" className={roundBtn}>
+              <button onClick={() => setShareOpen(true)} aria-label="Compartir" aria-haspopup="dialog" className={roundBtn}>
                 <Share size={24} strokeWidth={2} aria-hidden="true" />
-              </Link>
+              </button>
             </header>
             <main className="flex-1 px-5 pb-[calc(84px+env(safe-area-inset-bottom)+48px)]">
               <Outlet />
             </main>
             <BottomBar />
+            <ShareSheet open={shareOpen} onClose={closeShare} />
           </div>
         </QuickProvider>
       </HeaderSlotCtx.Provider>
