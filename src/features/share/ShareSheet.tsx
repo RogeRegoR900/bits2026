@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, CalendarDays, CalendarRange, Check, Copy, Gauge as GaugeIcon, Hourglass, Link2, Minus, Pencil, Plus, Radio, Shapes, Share, Sun, Sunrise, Tag, X } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CalendarRange, Check, Copy, Eye, Gauge as GaugeIcon, Hourglass, Link2, Minus, Pencil, Plus, Radio, Shapes, Share, Sun, Sunrise, Tag, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -194,16 +194,18 @@ function ShareBody({ initial }: { initial?: Partial<ShareOptions> }) {
         <>
           {link && <SharePreview link={link} label={o.label.trim()} />}
 
-          <Segmented
-            compact
-            label="Com ho veu"
-            value={o.mode}
-            onChange={(mode) => set({ mode })}
-            options={[
-              { key: 'live', label: 'El dia a dia', icon: <Radio size={20} strokeWidth={2.4} aria-hidden="true" /> },
-              { key: 'day', label: 'Un dia concret', icon: <CalendarCheck size={20} strokeWidth={2.4} aria-hidden="true" /> },
-            ]}
-          />
+          <Card icon={Eye} label="Què vols compartir?">
+            <Segmented
+              compact
+              label="Què vols compartir?"
+              value={o.mode}
+              onChange={(mode) => set({ mode })}
+              options={[
+                { key: 'live', label: 'El dia a dia', icon: <Radio size={20} strokeWidth={2.4} aria-hidden="true" /> },
+                { key: 'day', label: 'Un dia concret', icon: <CalendarCheck size={20} strokeWidth={2.4} aria-hidden="true" /> },
+              ]}
+            />
+          </Card>
 
           {/* Les dues maneres ocupen el mateix lloc: en canviar, ni el full ni el botó es mouen. */}
           <div className="grid grid-cols-[minmax(0,1fr)]">
