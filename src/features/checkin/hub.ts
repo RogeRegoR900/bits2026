@@ -6,6 +6,8 @@ export interface SheetState {
   kind: SheetKind
   /** Per a estrès i fatiga: anotació d'un moment o resum de tot el dia (abans d'anar a dormir). */
   scope?: 'moment' | 'dia'
+  /** Per a 'hub': ho demana el Pronòstic perquè fa més de 2 h que no dius com estàs (es pot ometre). */
+  asked?: boolean
   /** Per a 'aid': ajut del catàleg ja triat. Per a 'aidEdit': id de l'ajut. */
   aidKind?: string
   id?: number

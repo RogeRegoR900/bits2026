@@ -106,8 +106,8 @@ export function QuickSheet({ state, date, onClose, onOpen }: { state: SheetState
   // Un cop desat, el títol ja no pregunta. Es guarda per a quin full, i el següent torna a començar.
   const [savedFor, setSavedFor] = useState<SheetState | null>(null)
   return (
-    <Sheet open={!!state} title={!state ? '' : savedFor === state ? 'Desat' : TITLES[state.kind]} onClose={onClose}>
-      {state?.kind === 'hub' && <CheckinForm date={date} onDone={onClose} onSaved={() => setSavedFor(state)} />}
+    <Sheet open={!!state} title={!state ? '' : savedFor === state ? 'Desat' : state.asked ? 'Com estàs ara?' : TITLES[state.kind]} onClose={onClose}>
+      {state?.kind === 'hub' && <CheckinForm date={date} asked={state.asked} onSkip={state.asked ? onClose : undefined} onDone={onClose} onSaved={() => setSavedFor(state)} />}
       {state?.kind === 'sleep' && <SleepForm date={date} onDone={onClose} />}
       {state?.kind === 'activity' && <ActivityForm date={date} onDone={onClose} />}
       {(state?.kind === 'stress' || state?.kind === 'fatigue') && <ScaleForm kind={state.kind} initialScope={state.scope} date={date} onDone={onClose} />}
