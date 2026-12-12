@@ -1,4 +1,4 @@
-import { Check, Clock, Link2Off, LockKeyhole } from 'lucide-react'
+import { Clock, Link2Off, LockKeyhole } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { factorByKey } from '../../core/catalog'
@@ -9,7 +9,7 @@ import { BAND_INK, Gauge } from '../../ui/Gauge'
 import { Sheet } from '../../ui/Sheet'
 import { EnergyChart } from '../today/EnergyChart'
 import { STATUS, WEEKDAY, bestWindow, dayOf, longDate, type ShownFactor } from '../today/forecast'
-import { DEFAULT_LAYERS, LAYERS, type LayerKey, type Layers } from '../today/layers'
+import { DEFAULT_LAYERS, type Layers } from '../today/layers'
 import { Faq } from './Faq'
 import { FRIEND_SAY } from './friendText'
 import { curveOf, factorsOf, visibleDays } from './shared'
@@ -67,33 +67,6 @@ function untilText(x: number | null, now: Date) {
   return `fins ${WEEKDAY_FULL[dayOf(last).getDay()]} a la nit`
 }
 const WEEKDAY_FULL = ['diumenge', 'dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte']
-
-function FriendLayers({ open, onClose, layers, causes, toggle }: { open: boolean; onClose: () => void; layers: Layers; causes: boolean; toggle: (k: LayerKey) => void }) {
-  const shown = LAYERS.filter((l) => l.key !== 'records' && l.key !== 'temp' && (causes || l.key !== 'icons'))
-  return (
-    <Sheet open={open} title="Capes" onClose={onClose}>
-      <div className="grid grid-cols-2 gap-2">
-        {shown.map((l) => {
-          const on = layers[l.key]
-          const Icon = l.icon
-          return (
-            <motion.button
-              key={l.key}
-              aria-pressed={on}
-              whileTap={{ scale: 0.96 }}
-              onClick={() => toggle(l.key)}
-              className={`flex min-h-16 items-center gap-3 rounded-3xl border-2 px-4 text-left font-bold transition-colors ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted'}`}
-            >
-              <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
-              <span className="flex-1">{l.label}</span>
-              {on && <Check size={18} strokeWidth={3} aria-hidden="true" />}
-            </motion.button>
-          )
-        })}
-      </div>
-    </Sheet>
-  )
-}
 
 function FactorInfo({ f, onClose }: { f?: ShownFactor; onClose: () => void }) {
   const c = f ? STATUS[f.status] : undefined
@@ -158,7 +131,6 @@ function Status({ s }: { s: SharedLink }) {
     temp: false,
     icons: s.k,
   })
-  const [layersOpen, setLayersOpen] = useState(false)
   const [factor, setFactor] = useState<ShownFactor | undefined>()
   const who = s.n || 'la teva persona'
 
@@ -194,12 +166,12 @@ function Status({ s }: { s: SharedLink }) {
           confidence={day.c / 100}
           date={day.d}
           layers={layers}
-          best={win}
           measured={NONE}
           checks={NONE}
           label={`Energia prevista per hores, ${longDate(day.d)}. Millor moment ${win.label}`}
           onPick={(k) => setFactor(factors[k])}
-          onLayers={() => setLayersOpen(true)}
+          onToggle={(k) => setLayers((l) => ({ ...l, [k]: !l[k] }))}
+          chips={s.k ? ['forecast', 'icons', 'daynight'] : ['forecast', 'daynight']}
         />
       </div>
 
@@ -236,8 +208,6 @@ function Status({ s }: { s: SharedLink }) {
         <LockKeyhole size={16} strokeWidth={2.4} aria-hidden="true" />
         Les dades viuen dins de l’enllaç
       </p>
-
-      <FriendLayers open={layersOpen} onClose={() => setLayersOpen(false)} layers={layers} causes={s.k} toggle={(k) => setLayers((l) => ({ ...l, [k]: !l[k] }))} />
       <FactorInfo f={factor} onClose={() => setFactor(undefined)} />
     </>
   )

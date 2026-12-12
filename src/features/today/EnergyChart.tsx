@@ -95,6 +95,8 @@ interface ChartProps {
   checks: Point[]
   onPick: (i: number) => void
   onToggle: (k: LayerKey) => void
+  /** Capes que es poden tocar (per defecte, totes). L'enllaç per a amics n'amaga algunes. */
+  chips?: LayerKey[]
 }
 
 /**
@@ -102,7 +104,7 @@ interface ChartProps {
  * i anelles amb els registres; des d'ara, previsió discontínua amb el marge. Zoom amb dos dits
  * (o Ctrl + roda), doble toc per ampliar o tornar, i un dit per desplaçar-se quan està ampliat.
  */
-export function EnergyChart({ curve, hours, factors, now, confidence, date, label, layers, measured, checks, onPick, onToggle }: ChartProps) {
+export function EnergyChart({ curve, hours, factors, now, confidence, date, label, layers, measured, checks, onPick, onToggle, chips }: ChartProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const { location, reduceMotion } = usePrefs()
   const osReduce = useReducedMotion()
@@ -400,7 +402,7 @@ export function EnergyChart({ curve, hours, factors, now, confidence, date, labe
       </div>
 
       <div role="group" aria-label="Capes del gràfic" className="mt-2 flex flex-wrap justify-center gap-1.5">
-        {LAYERS.map((l) => {
+        {LAYERS.filter((l) => !chips || chips.includes(l.key)).map((l) => {
           const on = layers[l.key]
           const Icon = l.icon
           return (
