@@ -1,4 +1,4 @@
-import { SECTION_TITLE } from '../../ui/kit'
+import { Fit, SECTION_TITLE } from '../../ui/kit'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, CircleCheck, CircleX, FileClock, Hourglass, Plus, Repeat, Scale, Trash2, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -55,8 +55,8 @@ function AidRow({ w, onOpen }: { w: AidWait; onOpen: () => void }) {
           <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-bold text-ink">{info?.short ?? w.name}</span>
-          <span className="flex items-center gap-1 text-caption font-semibold text-muted">
+          <span className="block leading-snug font-bold text-ink">{info?.short ?? w.name}</span>
+          <span className="flex flex-wrap items-center gap-x-1 text-caption font-semibold text-muted">
             {w.pending ? <Hourglass size={16} strokeWidth={2.6} aria-hidden="true" /> : w.aid.status === 'denegat' ? <CircleX size={16} strokeWidth={2.6} aria-hidden="true" /> : <CircleCheck size={16} strokeWidth={2.6} aria-hidden="true" />}
             {w.pending ? 'Esperant' : w.aid.status === 'denegat' ? 'Denegat' : 'Concedit'}
             {w.advanced > 0 && <span className="num ml-1 text-ink">· {eur(w.advanced)}</span>}
@@ -113,13 +113,13 @@ function YouAndOthers({ myWait, myAdvanced, onContribute, contributed }: { myWai
         <span className="num absolute bottom-0 right-0 text-micro text-muted">540 dies</span>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <div className="h-[5.25rem] min-w-0 rounded-inner bg-bg p-3">
-          <p className="num truncate text-headline text-ink">{pWait} %</p>
-          <p className="truncate text-caption text-muted">esperen menys</p>
+        <div className="min-h-[5.25rem] min-w-0 rounded-inner bg-bg p-3">
+          <Fit className="num text-headline text-ink">{pWait} %</Fit>
+          <Fit className="text-caption text-muted">esperen menys</Fit>
         </div>
-        <div className="h-[5.25rem] min-w-0 rounded-inner bg-bg p-3">
-          <p className="num truncate text-headline text-ink">{pAdv} %</p>
-          <p className="truncate text-caption text-muted">han avançat menys</p>
+        <div className="min-h-[5.25rem] min-w-0 rounded-inner bg-bg p-3">
+          <Fit className="num text-headline text-ink">{pAdv} %</Fit>
+          <Fit className="text-caption text-muted">han avançat menys</Fit>
         </div>
       </div>
       <button onClick={onContribute} className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-bold ${contributed ? 'bg-primary-soft text-primary' : 'bg-primary text-white'}`}>
@@ -219,7 +219,7 @@ export function CostsPage() {
                   <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold text-ink">{info?.short ?? a.name}</span>
+                  <span className="block leading-snug font-bold text-ink">{info?.short ?? a.name}</span>
                   <span className="text-caption font-semibold text-muted">Per demanar</span>
                 </span>
                 {total > 0 && (
@@ -311,7 +311,7 @@ export function CostsPage() {
                   <button onClick={() => setOpenExp(open ? null : e.id!)} className="flex min-h-14 w-full items-center gap-3 text-left">
                     <Icon size={22} strokeWidth={2.2} className="shrink-0 text-muted" aria-hidden="true" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-ink">{e.note ?? info.label}</span>
+                      <span className="block leading-snug font-semibold text-ink">{e.note ?? info.label}</span>
                       <span className="flex items-center gap-1 text-micro text-muted">
                         {e.every && <Repeat size={16} strokeWidth={2.6} aria-label="Es repeteix" />}
                         {e.every === 'week' ? 'cada setmana' : e.every === 'month' ? 'cada mes' : shortDate(e.date)}

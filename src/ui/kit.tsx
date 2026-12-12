@@ -1,6 +1,6 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 /*
@@ -8,7 +8,7 @@ import { Link } from 'react-router'
  * sol llenguatge: mateixes mides, mateixos radis, mateixos llocs per a cada cosa.
  *
  *  - Targeta: rounded-card, bg-surface, shadow-soft. Dins, peces amb rounded-inner.
- *  - Fila: 64 px d'alt, icona de 48 a l'esquerra, títol + una línia de detall, control a la dreta.
+ *  - Fila: 64 px d'alt (creix si el text no hi cap), icona de 48 a l'esquerra, títol + detall, control a la dreta.
  *  - Icones: 16 (dins de text), 22 (per defecte), 28 (destacades).
  *  - Text: micro · caption · body · title · headline · display (vegeu index.css).
  *  - Tocs: 48 px; acció principal, 56 px.
@@ -64,8 +64,8 @@ export function Row({
     <>
       <IconBubble icon={icon} tone={tone === 'danger' ? 'danger' : 'primary'} />
       <span className="min-w-0 flex-1 text-left">
-        <span className={`block truncate text-body font-bold ${tone === 'danger' ? 'text-danger' : 'text-ink'}`}>{title}</span>
-        {sub && <span className="block truncate text-caption text-muted">{sub}</span>}
+        <span className={`block text-body leading-snug font-bold ${tone === 'danger' ? 'text-danger' : 'text-ink'}`}>{title}</span>
+        {sub && <span className="block text-caption text-muted">{sub}</span>}
       </span>
       {trailing}
       {(onClick || to) && !trailing && <ChevronRight size={22} strokeWidth={2.4} className="shrink-0 text-muted" aria-hidden="true" />}
@@ -104,11 +104,47 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
           >
             {on && <motion.span layoutId={`seg-${label}`} className="absolute inset-0 rounded-[20px] bg-surface shadow-soft" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
             {o.icon && <span className="relative grid h-7 place-items-center">{o.icon}</span>}
-            <span className="relative max-w-full truncate leading-tight" style={o.font ? { fontFamily: o.font } : undefined}>{o.label}</span>
+            <span className="relative line-clamp-2 max-w-full text-center leading-tight [overflow-wrap:anywhere]" style={o.font ? { fontFamily: o.font } : undefined}>{o.label}</span>
           </button>
         )
       })}
     </div>
+  )
+}
+
+/**
+ * Text d'una línia que s'encongeix (fins al 70 %, i després passa a dues línies) si no hi cap, en lloc de tallar-se. Serveix per a
+ * xifres i etiquetes curtes en caixes d'alçada fixa, amb qualsevol lletra (OpenDyslexic és molt ampla).
+ */
+export function Fit({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let width = -1
+    const fit = (force = false) => {
+      if (!force && el.clientWidth === width) return
+      width = el.clientWidth
+      Object.assign(el.style, { fontSize: '', whiteSpace: '', display: '', WebkitLineClamp: '', WebkitBoxOrient: '' })
+      const k = el.clientWidth / el.scrollWidth
+      if (k >= 1) return
+      el.style.fontSize = `${Math.max(0.7, k * 0.98) * parseFloat(getComputedStyle(el).fontSize)}px`
+      // Ni al 70 % no hi cap (lletra ampla i text gran): dues línies abans que tallar-lo.
+      if (el.scrollWidth > el.clientWidth) Object.assign(el.style, { whiteSpace: 'normal', display: '-webkit-box', WebkitLineClamp: '2', WebkitBoxOrient: 'vertical' })
+    }
+    fit(true)
+    const ro = new ResizeObserver(() => fit())
+    ro.observe(el)
+    // Canvi de lletra o de mida a Ajustos, o lletra que acaba de carregar.
+    const mo = new MutationObserver(() => fit(true))
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-font', 'style'] })
+    document.fonts?.ready.then(() => fit(true))
+    return () => (ro.disconnect(), mo.disconnect())
+  })
+  return (
+    <span ref={ref} className={`block truncate ${className}`}>
+      {children}
+    </span>
   )
 }
 
@@ -124,11 +160,11 @@ export function StatTile({ icon, value, label, corner, to }: { icon: LucideIcon 
         {Icon ? <Icon size={22} strokeWidth={2.2} className="text-primary" aria-hidden="true" /> : (icon as ReactNode)}
         {corner ?? (to && <ChevronRight size={22} strokeWidth={2.4} className="text-muted" aria-hidden="true" />)}
       </span>
-      <span className="num mt-1 block truncate text-headline text-ink">{value}</span>
-      <span className="block truncate text-caption text-muted">{label}</span>
+      <Fit className="num mt-1 text-headline text-ink">{value}</Fit>
+      <Fit className="text-caption text-muted">{label}</Fit>
     </>
   )
-  const cls = `${CARD} block h-[7.25rem] min-w-0 p-4`
+  const cls = `${CARD} block min-h-[7.25rem] min-w-0 p-4`
   return to ? (
     <Link to={to} className={cls}>
       {body}

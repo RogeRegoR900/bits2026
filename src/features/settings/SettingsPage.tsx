@@ -82,16 +82,16 @@ const SIZES: { key: TextSize; label: string; px: number }[] = [
 ]
 
 const FONTS: { key: FontKind; label: string; family: string }[] = [
+  { key: 'system', label: 'Sistema', family: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" },
   { key: 'atkinson', label: 'Atkinson', family: "'Atkinson Hyperlegible Next'" },
   { key: 'lexend', label: 'Lexend', family: "'Lexend'" },
   { key: 'dyslexic', label: 'Dislèxia', family: "'OpenDyslexic'" },
-  { key: 'system', label: 'Sistema', family: 'system-ui' },
 ]
 
 function AccessibilityTab({ prefs }: { prefs: Prefs }) {
   return (
     <>
-      <Group title="Lletra" footer="Atkinson: baixa visió. Lexend: lectura àgil. Dislèxia: OpenDyslexic.">
+      <Group title="Lletra" footer="Sistema: la del teu mòbil. Atkinson: baixa visió. Lexend: lectura àgil. Dislèxia: OpenDyslexic.">
         <div className="py-4">
           <Segmented
             label="Tipus de lletra"

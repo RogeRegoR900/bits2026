@@ -10,6 +10,7 @@ import { FEATURES, type FeatureKey } from '../../core/predictor'
 import { usePrefs } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { FEATURE_FACTOR, featureLabel, loadReport, episodeHours, type ReportData } from './reportData'
+import { Fit } from '../../ui/kit'
 
 /*
  * Informe (decisió del 12/12): en lloc d'un document llarg, un carrusel de targetes molt visuals
@@ -36,10 +37,11 @@ const TONES = ['bg-primary text-white', 'bg-surface text-ink', 'bg-good-card tex
 
 function Card({ tone, title, kicker, children, foot }: { tone: string; title: string; kicker: string; children: ReactNode; foot: string }) {
   return (
-    <div className={`flex aspect-[4/5] w-full flex-col overflow-hidden rounded-card p-6 shadow-soft ${tone}`}>
+    // 4:5, però creix si el contingut no hi cap (lletra ampla o text gran): mai trepitja el peu.
+    <div className={`flex aspect-[4/5] w-full flex-col rounded-card p-6 shadow-soft ${tone}`}>
       <p className="text-caption font-bold opacity-75">{kicker}</p>
       <h2 className="mt-1 text-headline font-bold leading-tight">{title}</h2>
-      <div className="mt-4 flex min-h-0 flex-1 flex-col">{children}</div>
+      <div className="mt-4 flex flex-1 flex-col">{children}</div>
       <p className="mt-3 flex items-center gap-2 text-micro font-bold opacity-70">
         <img src="/favicon.svg" alt="" className="size-5" />
         {foot}
@@ -51,8 +53,8 @@ function Card({ tone, title, kicker, children, foot }: { tone: string; title: st
 function Big({ value, label }: { value: ReactNode; label: string }) {
   return (
     <div className="min-w-0">
-      <p className="num truncate text-display leading-none">{value}</p>
-      <p className="mt-1 truncate text-caption font-bold opacity-75">{label}</p>
+      <Fit className="num text-display leading-none">{value}</Fit>
+      <Fit className="mt-1 text-caption font-bold opacity-75">{label}</Fit>
     </div>
   )
 }
@@ -121,8 +123,8 @@ function Triggers({ r, foot }: { r: ReportData; foot: string }) {
                 <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-body font-bold">{featureLabel(t.key)}</span>
-                <span className="block truncate text-caption text-muted">{Math.round(t.rate * 100)} % de dies durs</span>
+                <Fit className="text-body font-bold">{featureLabel(t.key)}</Fit>
+                <Fit className="text-caption text-muted">{Math.round(t.rate * 100)} % de dies durs</Fit>
               </span>
               <span className="num shrink-0 text-title text-danger">×{n1(x)}</span>
             </li>

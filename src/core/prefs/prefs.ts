@@ -9,6 +9,8 @@ export const TEXT_SCALE: Record<TextSize, number> = { S: 0.9, M: 1, L: 1.2 }
 
 /** Tipus de lletra (vegeu `:root[data-font]` a src/index.css). */
 export type FontKind = 'atkinson' | 'lexend' | 'dyslexic' | 'system'
+/** OpenDyslexic té la «x» més alta i és un 50 % més ampla: al 90 % es llegeix igual de gran que les altres. */
+const FONT_SCALE: Record<FontKind, number> = { system: 1, atkinson: 1, lexend: 1, dyslexic: 0.9 }
 
 export type Condition = 'EM' | 'ELA'
 export type Sensitivity = 'heat' | 'cold' | 'both' | 'unknown'
@@ -61,7 +63,7 @@ export interface Prefs {
 const KEY = 'dema-millor:prefs'
 export const DEFAULT_PREFS: Prefs = {
   textSize: 'M',
-  font: 'atkinson',
+  font: 'system',
   contrast: 'normal',
   theme: 'system',
   reduceMotion: false,
@@ -97,7 +99,7 @@ function load(): Prefs {
 
 export function applyPrefs(p: Prefs = state) {
   const r = document.documentElement
-  r.style.fontSize = `${TEXT_SCALE[p.textSize] * 100}%`
+  r.style.fontSize = `${TEXT_SCALE[p.textSize] * (FONT_SCALE[p.font] ?? 1) * 100}%`
   r.dataset.font = p.font
   r.dataset.contrast = p.contrast
   // Mode fosc desactivat de moment (12/12): els tokens foscos es mantenen a index.css per tornar-lo a activar.
