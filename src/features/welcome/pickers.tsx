@@ -173,7 +173,7 @@ export function CityPicker({ value, onPick }: { value: Prefs['location']; onPick
     setQ('')
     setResults([])
   }
-  // La ubicació del mòbil queda activada (es pot apagar a Ajustos, Privadesa); triar una ciutat l'apaga.
+  // La ubicació del mòbil queda activada (es pot apagar a Ajustos, Privacitat); triar una ciutat l'apaga.
   const locate = async () => {
     setLocating(true)
     setGeoError(false)

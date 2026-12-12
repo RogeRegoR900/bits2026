@@ -182,7 +182,7 @@ export function useFitGroup<T extends HTMLElement>() {
       const pad = (el: HTMLElement) => parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight)
       const k = Math.min(1, ...els.map((el) => (el.clientWidth - pad(el)) / Math.max(1, el.scrollWidth - pad(el))))
       if (k >= 1 || !els.length) return
-      const px = Math.max(0.7, k * 0.98) * parseFloat(getComputedStyle(els[0]).fontSize)
+      const px = Math.max(0.7, k * 0.96) * parseFloat(getComputedStyle(els[0]).fontSize)
       els.forEach((el) => (el.style.fontSize = `${px}px`))
     }
     fit()

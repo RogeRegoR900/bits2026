@@ -62,7 +62,7 @@ import { GLIDE } from '../../ui/motion'
 import { MY_AREA, setAutoLocation } from '../../core/sources/location'
 
 /*
- * Ajustos (12/12): 5 pestanyes (Perfil, Pantalla, Avisos, Privadesa, App) i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
+ * Ajustos (12/12): 5 pestanyes (Perfil, Pantalla, Avisos, Privacitat, App) i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
  * Cada ajust ocupa una fila de 64 px amb el control sempre al mateix lloc, a la dreta. El que
  * necessita més espai (ciutat, PIN, historial, hores de silenci, QR) s'obre en un full.
  */
@@ -72,7 +72,7 @@ const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
   { key: 'perfil', label: 'Perfil', icon: UserRound },
   { key: 'pantalla', label: 'Pantalla', icon: Eye },
   { key: 'avisos', label: 'Avisos', icon: Bell },
-  { key: 'privadesa', label: 'Privadesa', icon: ShieldCheck },
+  { key: 'privadesa', label: 'Privacitat', icon: ShieldCheck },
   { key: 'app', label: 'App', icon: Smartphone },
 ]
 /** Enllaços antics (?tab=dades, ?tab=accessibilitat) cap a la pestanya d'ara. */
@@ -113,14 +113,14 @@ function ScreenTab({ prefs }: { prefs: Prefs }) {
         <Row icon={Contrast} title="Contrast alt" sub="Text i vores més marcats" trailing={<Switch label="Contrast alt" on={prefs.contrast === 'high'} onChange={(v) => setPrefs({ contrast: v ? 'high' : 'normal' })} />} />
         <Row icon={Hand} title="Botons grans" sub="Si et tremola la mà" trailing={<Switch label="Botons grans" on={prefs.largeTargets} onChange={(v) => setPrefs({ largeTargets: v })} />} />
         <Row icon={Snail} title="Menys animacions" sub="Res es mou sol" trailing={<Switch label="Menys animacions" on={prefs.reduceMotion} onChange={(v) => setPrefs({ reduceMotion: v })} />} />
+        <VoiceRows prefs={prefs} />
       </Group>
-      <VoiceGroup prefs={prefs} />
     </>
   )
 }
 
-/** Veu: llegir la pantalla i respondre el «Com estàs?» parlant. Només surt el que el navegador sap fer. */
-function VoiceGroup({ prefs }: { prefs: Prefs }) {
+/** Veu, dins d'Accessibilitat: llegir la pantalla i respondre el «Com estàs?» parlant. Només surt el que el navegador sap fer. */
+function VoiceRows({ prefs }: { prefs: Prefs }) {
   const [local, setLocal] = useState<boolean | null>(null)
   const [voice, setVoice] = useState(false)
   const [ask, setAsk] = useState(false)
@@ -142,7 +142,7 @@ function VoiceGroup({ prefs }: { prefs: Prefs }) {
     }
   }
   return (
-    <Group title="Veu">
+    <>
       {voice && <Row icon={Volume2} title="Llegeix en veu alta" sub="Amb la veu del teu mòbil" trailing={<Switch label="Llegeix en veu alta" on={prefs.readAloud} onChange={(v) => setPrefs({ readAloud: v })} />} />}
       {canListen && (
         <Row
@@ -184,7 +184,7 @@ function VoiceGroup({ prefs }: { prefs: Prefs }) {
           </Button>
         </div>
       </Sheet>
-    </Group>
+    </>
   )
 }
 
@@ -548,7 +548,7 @@ export function SettingsPage() {
               >
                 {on && <motion.span layoutId="settings-tab" className="absolute inset-0 rounded-seg bg-surface shadow-soft" transition={GLIDE} />}
                 <t.icon size={22} strokeWidth={2.2} className="relative" aria-hidden="true" />
-                <span data-fit className="relative block w-full truncate px-1 text-center">{t.label}</span>
+                <span data-fit className="relative block w-full whitespace-nowrap px-0.5 text-center">{t.label}</span>
               </button>
             )
           })}
