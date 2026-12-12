@@ -158,7 +158,7 @@ function Affects({ p, w, hour, when, hours, best, extra, showWeather, onPick }: 
                     </motion.span>
                   )}
                 </span>
-                <span className={`grid size-12 place-items-center rounded-full shadow-soft ${r.weather ? 'border-[3px] border-weather bg-weather-soft text-weather' : 'bg-surface text-ink'}`}>
+                <span className={`grid size-12 place-items-center rounded-full shadow-soft ${r.weather ? 'border-[3px] border-weather bg-weather-soft text-weather' : `border-[3px] border-surface ${tone}`}`}>
                   <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
                 </span>
                 <span className="flex min-w-0 items-center gap-2">
