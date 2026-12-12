@@ -548,7 +548,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
         scrub={scrub}
         onScrub={setScrub}
         alert={alert && { ...alert, open: () => setAlertOpen(true) }}
-        best={win}
+        best={bestOutside(win, alert)}
       />
       <StateNote text={stateNote} />
       {alert && <AttackNote alert={alert} lead={stateNote.lead} usual={pattern.pDay} />}
@@ -581,6 +581,16 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
       <FactorSheet f={picked?.f} points={picked?.points} onClose={() => setPicked(null)} />
     </motion.div>
   )
+}
+
+/**
+ * El millor moment sense les hores de l'avís: si es trepitgen, el tros més llarg que queda fora
+ * (7–14 h amb un avís de 8 a 11 h → 11–14 h). Si no queda ni una hora, no n'hi ha.
+ */
+function bestOutside(win: { from: number; to: number }, alert?: { from: number; to: number }) {
+  const parts = alert && win.from < alert.to && alert.from < win.to ? [{ from: win.from, to: alert.from }, { from: alert.to, to: win.to }] : [win]
+  const best = parts.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a))
+  return best.to - best.from >= 1 ? { ...best, label: `${best.from} – ${best.to} h` } : undefined
 }
 
 /** Variables del temps que canvien d'hora en hora (contributionsAt les recalcula). */

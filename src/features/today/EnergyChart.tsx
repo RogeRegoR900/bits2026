@@ -495,7 +495,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
   if (layers.forecast && props.best) {
     const w = props.best
     const h = (w.from + w.to) / 2
-    if (inRange(h) && !(props.alert && h > props.alert.from - 1 && h < props.alert.to + 1))
+    if (inRange(h))
       bubbles.push({ key: 'best', lane: 'best', rank: 5, hour: h, icon: Sparkles, round: true, label: `Millor moment: ${w.label}`, say: 'Més energia', bg: 'var(--color-good-soft)', fg: 'var(--color-good)', edge: 'var(--color-surface)', open: () => setBestOpen(true) })
   }
   if (layers.records) {
