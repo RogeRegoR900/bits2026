@@ -371,7 +371,7 @@ export function AidForm({ initialKind, onDone }: { initialKind?: string; onDone:
       )}
 
       <Primary
-        disabled={!info && !name.trim()}
+        disabled={(!info && !name.trim()) || (stage === 'concedit' && n <= 0)}
         onClick={async () => {
           await addAid({
             kind: info?.kind ?? 'altre',
@@ -460,6 +460,7 @@ export function AidEdit({ id, onDone }: { id: number; onDone: () => void }) {
           )}
           {answer && (
             <Primary
+              disabled={answer === 'concedit' && !(parseAmount(value) || aid.amount)}
               onClick={() =>
                 save(
                   answer === 'concedit'

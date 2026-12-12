@@ -405,7 +405,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
       <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} extra={extra} showWeather={layers.temp} onPick={(f, points) => setPicked({ f, points })} />
       <Sheet open={askWeather} title="Primer, la meteo" onClose={() => setAskWeather(false)}>
         <p className="text-body leading-snug text-ink">
-          Per activar el Clima, primer has d’acceptar <b>Meteo de la teva ciutat</b>. Només la ciutat, mai on ets.
+          Per activar el Clima, primer has d’acceptar <b>Meteo de la teva ciutat</b>. Només la teva zona, mai el lloc exacte.
         </p>
         <button
           onClick={() => {
