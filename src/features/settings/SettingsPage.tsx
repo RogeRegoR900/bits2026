@@ -56,7 +56,7 @@ import { canListen, hasVoices, listensLocally } from '../../core/speech/speech'
 import { useInstallAction } from '../install/InstallGuide'
 import { APP_BUILD, checkForUpdate, forceReload, type UpdateResult } from '../../core/pwa/update'
 import { downloadJson, researchExport } from '../../core/research/export'
-import { Button, Dropdown, Group, Row, Segmented } from '../../ui/kit'
+import { Button, Dropdown, Group, Row, Segmented, useFitGroup } from '../../ui/kit'
 import { PinPad } from '../../ui/PinPad'
 import { Sheet } from '../../ui/Sheet'
 import { Switch } from '../../ui/Switch'
@@ -64,7 +64,7 @@ import { CityPicker, connectWatch, DemoPicker, NameField, SENSITIVITY, WATCHES }
 import { GLIDE } from '../../ui/motion'
 
 /*
- * Ajustos (12/12): 4 pestanyes (Perfil, Dades, Accés, App) i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
+ * Ajustos (12/12): 4 pestanyes (Perfil, Dades, Accessibilitat, App) i, dins de cada una, grups de files iguals (vegeu src/ui/kit.tsx).
  * Cada ajust ocupa una fila de 64 px amb el control sempre al mateix lloc, a la dreta. El que
  * necessita més espai (ciutat, PIN, historial, hores de silenci, QR) s'obre en un full.
  */
@@ -73,7 +73,7 @@ type Tab = 'accessibilitat' | 'perfil' | 'dades' | 'app'
 const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
   { key: 'perfil', label: 'Perfil', icon: UserRound },
   { key: 'dades', label: 'Dades', icon: ShieldCheck },
-  { key: 'accessibilitat', label: 'Accés', icon: Eye },
+  { key: 'accessibilitat', label: 'Accessibilitat', icon: Eye },
   { key: 'app', label: 'App', icon: Smartphone },
 ]
 
@@ -473,14 +473,16 @@ export function SettingsPage() {
   const [params, setParams] = useSearchParams()
   const asked = params.get('tab') === 'avisos' ? 'perfil' : params.get('tab')
   const tab = (TABS.find((t) => t.key === asked)?.key ?? 'perfil') as Tab
+  // Cada pestanya, l'amplada del seu nom («Accessibilitat» és llarga); si no hi caben, 2 × 2 i la mateixa lletra.
+  const tabsRef = useFitGroup<HTMLDivElement>()
   return (
     <div className="space-y-5 pt-1">
       <HeaderCenter>
         <h1 className="text-title">Ajustos</h1>
       </HeaderCenter>
-      {/* Quatre en línia si hi caben; amb text gran en un mòbil estret, dues files. */}
+      {/* Quatre en línia, cadascuna amb l'amplada del seu nom; amb text gran o mòbil estret, dues files. */}
       <div className="@container">
-        <div role="tablist" aria-label="Seccions" className="grid grid-cols-2 gap-1 rounded-card bg-track p-1 @min-[17rem]:grid-cols-4">
+        <div ref={tabsRef} role="tablist" aria-label="Seccions" className="grid grid-cols-2 gap-1 rounded-card bg-track p-1 @min-[19rem]:flex">
           {TABS.map((t) => {
             const on = t.key === tab
             return (
@@ -489,11 +491,11 @@ export function SettingsPage() {
                 role="tab"
                 aria-selected={on}
                 onClick={() => setParams({ tab: t.key }, { replace: true })}
-                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-seg text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
+                className={`relative flex min-h-16 flex-auto flex-col items-center justify-center gap-1 rounded-seg text-caption font-bold ${on ? 'text-primary' : 'text-muted'}`}
               >
                 {on && <motion.span layoutId="settings-tab" className="absolute inset-0 rounded-seg bg-surface shadow-soft" transition={GLIDE} />}
                 <t.icon size={22} strokeWidth={2.2} className="relative" aria-hidden="true" />
-                <span className="relative">{t.label}</span>
+                <span data-fit className="relative block w-full truncate px-1 text-center">{t.label}</span>
               </button>
             )
           })}
