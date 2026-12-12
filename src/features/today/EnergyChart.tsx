@@ -96,8 +96,6 @@ interface ChartProps {
   layers: Layers
   /** Dades mesurades pel rellotge fins ara. */
   measured: Point[]
-  /** «Com estic» de la persona. */
-  checks: Point[]
   /** Episodis registrats aquell dia. */
   episodes?: Mark[]
   /** En tocar un episodi s'obre la seva fitxa. */
@@ -112,12 +110,12 @@ interface ChartProps {
 }
 
 /**
- * Gràfic d'energia per hores (decisions del 12/12): corba neutra; fins ara, punts del rellotge
- * i anelles amb els registres; des d'ara, previsió discontínua amb el marge. Un dit sobre el
+ * Gràfic d'energia per hores (decisions del 12/12): corba neutra; fins ara, punts del rellotge;
+ * des d'ara, previsió discontínua amb el marge. Un dit sobre el
  * gràfic tria una hora (i es pot arrossegar); dos dits amplien i desplacen (o Ctrl + roda), i un
  * doble toc amplia o torna al dia sencer.
  */
-export function EnergyChart({ curve, hours, factors, now, confidence, label, layers, measured, checks, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
+export function EnergyChart({ curve, hours, factors, now, confidence, label, layers, measured, episodes = [], onEpisode, onPick, onToggle, chips, scrub: scrubProp, onScrub }: ChartProps) {
   const [scrubOwn, setScrubOwn] = useState<number | null>(null)
   const scrub = scrubProp !== undefined ? scrubProp : scrubOwn
   const setScrub = (h: number | null) => {
@@ -339,12 +337,6 @@ export function EnergyChart({ curve, hours, factors, now, confidence, label, lay
           </AnimatePresence>
 
           {showNow && <path d={`M${nowX.toFixed(1)} ${TOP - 10}V${BOT}`} stroke="var(--color-ink)" strokeWidth="2.5" />}
-          {layers.records &&
-            checks
-              .filter((c) => inRange(c.hour))
-              .map((c, i) => (
-                <motion.circle key={`c${i}`} cx={hx(c.hour)} cy={yOf(c.energy)} r={7} fill="var(--color-surface)" stroke="var(--color-primary)" strokeWidth={4} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3 + i * 0.04 }} />
-              ))}
           {showNow && (
             <motion.circle cx={nowX} cy={ey(now!.hour)} r="7.5" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="4" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 400, damping: 18 }} />
           )}

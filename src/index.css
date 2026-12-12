@@ -165,3 +165,13 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* El dia que s'acaba de desar al diari s'omple de baix a dalt. */
+@keyframes fill-up {
+  0%, 30% { transform: scaleY(0); }
+  100% { transform: scaleY(1); }
+}
+.fill-up {
+  transform-origin: bottom;
+  animation: fill-up 0.9s ease-out both;
+}

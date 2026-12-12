@@ -8,6 +8,8 @@ import { eur } from '../../core/costs/categories'
 import { localDay } from '../../core/diary/day'
 import { useStreak } from '../../core/diary/useDiary'
 import { Flame } from '../../ui/Flame'
+import { useSavedDay } from '../../ui/savedDay'
+import { useCalm } from '../../ui/useCalm'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
 import { DayView } from './DayView'
 import { addMonths, monthKey, useForecastCheck, useMonth, type DayTone, type MonthDay } from './data'
@@ -37,10 +39,15 @@ function DayCell({ d, today, onOpen }: { d: MonthDay; today: string; onOpen: () 
   const future = d.date > today
   const n = Number(d.date.slice(8))
   const fill = d.tone !== 'none' ? FILL[d.tone] : undefined
+  const saved = useSavedDay()
+  const calm = useCalm()
+  const flash = !calm && saved?.date === d.date ? saved.n : 0
   const label = `${n}${isToday ? ', avui' : ''}${fill ? `, ${fill.label}` : ''}${d.episode ? ', amb episodi' : ''}`
   return (
     <motion.button
       whileTap={{ scale: 0.88 }}
+      animate={flash ? { scale: [1, 1, 1.25, 0.94, 1] } : { scale: 1 }}
+      transition={flash ? { duration: 1.1, times: [0, 0.45, 0.65, 0.82, 1] } : undefined}
       onClick={onOpen}
       aria-label={label}
       aria-current={isToday ? 'date' : undefined}
@@ -48,8 +55,10 @@ function DayCell({ d, today, onOpen }: { d: MonthDay; today: string; onOpen: () 
     >
       {fill && (
         <motion.span
+          key={flash}
           aria-hidden="true"
-          className={`absolute inset-x-0 bottom-0 ${fill.bg}`}
+          // Acabat de desar: omplert amb CSS, perquè l'AnimatePresence del mes anul·la «initial» als fills.
+          className={`absolute inset-x-0 bottom-0 ${fill.bg} ${flash ? 'fill-up' : ''}`}
           initial={{ height: 0 }}
           animate={{ height: fill.h }}
           transition={{ duration: 0.5, ease: 'easeOut', delay: (n % 7) * 0.02 }}

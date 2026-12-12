@@ -34,7 +34,7 @@ Icones i textos de cada símptoma i factor: [`src/core/catalog.ts`](../src/core/
 | **Pressió** | `Gauge` | Baixa | Surt a la presentació; no tenim efecte quantificat. |
 | **Hores de llum** | `Sunset` | Baixa | Surt a la presentació; no tenim efecte quantificat. |
 | **Son** | `Moon` | Mitjana | El son no reparador s'associa a més fatiga (TONiC). |
-| **Estrès** | `CloudLightning` | Baixa | Més contratemps diaris durant les exacerbacions (n=61, PMID 10335516). |
+| **Estrès** | `Stressed` (pròpia, `src/core/icons.ts`) | Baixa | Més contratemps diaris durant les exacerbacions (n=61, PMID 10335516). |
 | **Activitat física** | `PersonStanding` | Mitjana | Més activitat i més pols s'associen a la fatiga percebuda al llarg del dia (n=51, wearable, PMID 38362266). |
 | **Pols en repòs** | `HeartPulse` | Mitjana | Mateix estudi de wearables: el pols i l'activitat simpàtica s'associen a la fatiga. |
 | **Cansament acumulat** | `Hourglass` | Alta | La fatiga és persistent: el 28,9 % té fatiga greu continuada (TONiC). |

@@ -29,13 +29,13 @@ Referència visual: [prototip/pronostic-punts.html](prototip/pronostic-punts.htm
 - **Capçalera**: a dalt la barra amb ajustos, selector **Avui · Demà · Setmana** i compartir; **a sota, el número de benestar** gran. El número canvia amb el selector (a Demà és la previsió de demà).
 - **Número de benestar**: **sobre 100, enter, sense «/100» ni «%»**, dins d'un **semicercle** que s'omple fins al valor (una C sobre 10 també agradava; es tria 100). Color del número i de l'arc segons l'estat: verd ≥ 65, groc 40–64, vermell < 40.
 - **Corba neutra** (gris verdós fosc, `#3E5C4B`), no verda: el color del gràfic queda per a les icones dels factors, la franja suau del millor moment i l'arc del número.
-- **Punts al gràfic**: fins a l'hora actual, **punts petits amb les dades mesurades** (rellotge) i **anelles verdes amb cada «Com estic»** que ha fet la persona; des d'ara, **previsió en línia discontínua amb la banda de marge**. Dona credibilitat: es veu què és dada, què ha dit la persona i què és previsió.
+- **Punts al gràfic**: fins a l'hora actual, **punts petits amb les dades mesurades** (rellotge); des d'ara, **previsió en línia discontínua amb la banda de marge**. Dona credibilitat: es veu què és dada i què és previsió.
 - **Fora** els 3 cercles grans de factors (ja surten com a icones sobre el gràfic) i la frase de consell.
 - En baixar: llista «Què m'afecta ara» (N2) amb icones als pols.
 
 ### Més decisions (12 de desembre)
 - **Diari, en tocar un dia**: la **línia del dia amb registres i despeses** al seu moment (D2 + costos), i al peu el que ha costat el dia i quant espera un ajut. Referència: pantalla 6 de [prototip/vistes.html](prototip/vistes.html).
-- **Capes del gràfic**: **qualsevol element del gràfic s'ha de poder activar i desactivar**: previsió (línia i marge), els teus registres (punts del rellotge i anelles de «Com estic»), temperatura, dia/nit, millor moment i icones de factors. Totes en un sol full de capes (botó a la cantonada del gràfic), amb icona per a cada una. Per defecte actives: previsió, registres, icones i millor moment; temperatura desactivada.
+- **Capes del gràfic**: **qualsevol element del gràfic s'ha de poder activar i desactivar**: previsió (línia i marge), els teus registres (punts del rellotge), temperatura, dia/nit, millor moment i icones de factors. Totes en un sol full de capes (botó a la cantonada del gràfic), amb icona per a cada una. Per defecte actives: previsió, registres, icones i millor moment; temperatura desactivada.
 - **Compartir** (full del botó de dalt a la dreta), tot amb valors per defecte perquè n'hi hagi prou amb un toc:
   - **Què es veu**: només l'estat (número i corba) *(per defecte)* o també les causes (factors).
   - **Quins dies**: avui *(per defecte)*, també demà, o la setmana.

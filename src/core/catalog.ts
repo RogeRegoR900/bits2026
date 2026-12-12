@@ -7,7 +7,6 @@ import {
   BicepsFlexed,
   Brain,
   CalendarClock,
-  CloudLightning,
   Droplets,
   EyeOff,
   Footprints,
@@ -26,7 +25,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
-import { Tired } from './icons'
+import { Tired, Stressed } from './icons'
 
 export type SymptomKey =
   | 'fatigue'
@@ -91,7 +90,7 @@ export const FACTORS: Factor[] = [
   { key: 'pressure', label: 'Baixada de pressió', icon: Gauge, evidence: 'baixa', tip: 'Planifica un dia més tranquil.' },
   { key: 'daylight', label: 'Poques hores de llum', icon: Sunset, evidence: 'baixa', tip: 'Aprofita la llum del matí per sortir.' },
   { key: 'sleep', label: 'Son', icon: Moon, evidence: 'mitjana', tip: 'Una migdiada curta abans de les 15 h i mantén l\'horari.' },
-  { key: 'stress', label: 'Estrès', icon: CloudLightning, evidence: 'baixa', tip: 'Tria una cosa de l\'agenda que es pugui moure.' },
+  { key: 'stress', label: 'Estrès', icon: Stressed, evidence: 'baixa', tip: 'Tria una cosa de l\'agenda que es pugui moure.' },
   { key: 'activity', label: 'Activitat', icon: PersonStanding, evidence: 'mitjana', tip: 'Reparteix l\'esforç en estones curtes amb pauses.' },
   { key: 'heartRate', label: 'Pols en repòs', icon: HeartPulse, evidence: 'mitjana', tip: 'El teu cos va més carregat: redueix l\'esforç avui.' },
   { key: 'accumulatedFatigue', label: 'Cansament acumulat', icon: Hourglass, evidence: 'alta', tip: 'Reserva temps de descans abans i després dels plans.' },

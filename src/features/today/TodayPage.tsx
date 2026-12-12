@@ -15,6 +15,7 @@ import { usePrefs } from '../../core/prefs/prefs'
 import { addDays, bandOf, contributionsAt, energyCurve, marginAt, wellbeing, type HourEnergy, type Prediction } from '../../core/predictor'
 import type { OpenWeights } from '../../core/predictor/types'
 import { BAND_COLOR, Gauge } from '../../ui/Gauge'
+import { Leaves } from '../../ui/Leaves'
 import { Sheet } from '../../ui/Sheet'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
 import { endEpisode } from '../../core/diary/actions'
@@ -235,10 +236,9 @@ function useDay(date: string, prediction: Prediction) {
   return { hours, curve, win, factors: topFactors(prediction, hours, win.label) }
 }
 
-/** Fins ara: un punt cada mitja hora del rellotge (simulat a la demo) i els «Com estic» de la persona. */
+/** Fins ara: un punt cada mitja hora del rellotge (simulat a la demo). */
 function usePast(date: string, curve: HourEnergy[], nowHour?: number) {
   const { wearable } = usePrefs()
-  const entries = useLiveQuery(() => db.entries.where('date').equals(date).toArray(), [date]) ?? []
   const eps = useLiveQuery(() => db.episodes.where('start').startsWith(date).toArray(), [date]) ?? []
   const measured: Point[] = []
   if (wearable && nowHour !== undefined) {
@@ -247,16 +247,13 @@ function usePast(date: string, curve: HourEnergy[], nowHour?: number) {
       measured.push({ hour: h, energy: Math.max(0.05, Math.min(0.98, e + noise(date + h) * 0.12)) })
     }
   }
-  const checks: Point[] = entries
-    .filter((e) => e.kind === 'fatigue' && !e.retro)
-    .map((e) => ({ hour: Number(e.at.slice(11, 13)) + Number(e.at.slice(14, 16)) / 60, energy: 1 - e.value / 10 }))
   const episodes: Mark[] = eps.map((e) => ({
     id: e.id!,
     hour: Number(e.start.slice(11, 13)) + Number(e.start.slice(14, 16)) / 60,
     icon: e.type === 'brot' ? TriangleAlert : (symptomByKey[e.type as SymptomKey]?.icon ?? TriangleAlert),
     label: episodeLabel(e.type),
   }))
-  return { measured, checks, episodes, eps }
+  return { measured, episodes, eps }
 }
 
 function DayView({ date, prediction, weights, isToday, showDate, onScore }: { date: string; prediction: Prediction; weights: OpenWeights; isToday: boolean; showDate: boolean; onScore: Score }) {
@@ -265,7 +262,7 @@ function DayView({ date, prediction, weights, isToday, showDate, onScore }: { da
   const now = useNow()
   const h = now.getHours() + now.getMinutes() / 60
   const nowHour = isToday && h >= 6 ? h : undefined
-  const { measured, checks, episodes, eps } = usePast(date, curve, nowHour)
+  const { measured, episodes, eps } = usePast(date, curve, nowHour)
   const [epId, setEpId] = useState<number | null>(null)
   const [scrub, setScrub] = useState<number | null>(null)
   const score = wellbeing(curve, scrub ?? nowHour)
@@ -284,7 +281,6 @@ function DayView({ date, prediction, weights, isToday, showDate, onScore }: { da
         confidence={prediction.confidence}
         layers={LAYERS_ON}
         measured={measured}
-        checks={checks}
         episodes={episodes}
         onEpisode={setEpId}
         label={`Energia per hores, ${longDate(date)}. Millor moment ${win.label}`}
@@ -361,7 +357,8 @@ function WeekView({ week, onOpen, onScore }: { week: { date: string; prediction:
           <ChevronRight size={22} strokeWidth={2.4} aria-hidden="true" />
         </button>
       </div>
-      <div className="overflow-hidden rounded-card">
+      <div className="relative overflow-hidden rounded-card">
+      {rows.filter((r) => r.score !== undefined).length >= 5 && rows.every((r) => r.score === undefined || bandOf(r.score) === 'good') && <Leaves key={monday} id={monday} />}
       <AnimatePresence mode="popLayout" initial={false} custom={dir}>
       <motion.div
         key={monday}

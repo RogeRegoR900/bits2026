@@ -166,7 +166,6 @@ function Status({ s }: { s: SharedLink }) {
           confidence={day.c / 100}
           layers={layers}
           measured={NONE}
-          checks={NONE}
           label={`Energia prevista per hores, ${longDate(day.d)}. Millor moment ${win.label}`}
           onPick={(k) => setFactor(factors[k])}
           onToggle={(k) => setLayers((l) => ({ ...l, [k]: !l[k] }))}

@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Award, Check, Cloud, CloudLightning, Feather, History, Minus, Moon, PersonStanding, Plus, Smile, Watch, type LucideIcon } from 'lucide-react'
-import { Tired } from '../../core/icons'
+import { Award, Check, Feather, History, Meh, Minus, Moon, PersonStanding, Plus, Watch, type LucideIcon } from 'lucide-react'
+import { Stressed } from '../../core/icons'
 import { AnimatePresence, motion } from 'motion/react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { db } from '../../core/db'
 import { addEntry } from '../../core/diary/actions'
 import { dayName, localDay } from '../../core/diary/day'
@@ -10,6 +10,8 @@ import { loggedDays } from '../../core/diary/useDiary'
 import { MILESTONES, nextMilestone, reachedMilestone, streak } from '../../core/gamification'
 import { addDays } from '../../core/predictor'
 import { Flame } from '../../ui/Flame'
+import { markSaved } from '../../ui/savedDay'
+import { useCalm } from '../../ui/useCalm'
 
 /**
  * «Com estic»: el registre del dia en una sola pantalla i amb valors ja posats.
@@ -19,8 +21,8 @@ import { Flame } from '../../ui/Flame'
 
 const STRESS: { value: number; label: string; icon: LucideIcon }[] = [
   { value: 2, label: 'Calma', icon: Feather },
-  { value: 5, label: 'Normal', icon: Cloud },
-  { value: 8, label: 'Molt', icon: CloudLightning },
+  { value: 5, label: 'Normal', icon: Meh },
+  { value: 8, label: 'Molt', icon: Stressed },
 ]
 const MINUTES = [0, 15, 30, 60, 90]
 
@@ -65,9 +67,9 @@ async function loadDefaults(date: string): Promise<Defaults> {
   }
 }
 
-const Q = ({ icon: Icon, children, aside }: { icon: LucideIcon; children: ReactNode; aside?: ReactNode }) => (
+const Q = ({ icon: Icon, children, aside }: { icon?: LucideIcon; children: ReactNode; aside?: ReactNode }) => (
   <div className="mb-2 mt-5 flex items-center gap-2 first:mt-0">
-    <Icon size={22} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
+    {Icon && <Icon size={22} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />}
     <p className="flex-1 text-caption font-bold text-ink">{children}</p>
     {aside}
   </div>
@@ -99,6 +101,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
     // Els minuts són el total del dia: només s'afegeix el que falta respecte al que ja hi ha anotat.
     if (minutes > d.logged.minutes) await addEntry({ date, kind: 'activity', value: 2, minutes: minutes - d.logged.minutes, extra: 'Activitat' })
     const after = streak(await loggedDays())
+    markSaved(date)
     navigator.vibrate?.(30)
     onSaved({ before, after })
   }
@@ -139,7 +142,7 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
         </motion.button>
       </div>
 
-      <Q icon={Tired}>Quanta fatiga tens ara?</Q>
+      <Q>Quanta fatiga tens ara?</Q>
       <div role="radiogroup" aria-label="Fatiga de 0 a 10" className="space-y-2">
         {[
           [0, 1, 2, 3, 4, 5],
@@ -167,12 +170,8 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
           </div>
         ))}
       </div>
-      <div className="mt-1.5 flex justify-between px-1 text-muted" aria-hidden="true">
-        <Smile size={22} strokeWidth={2.2} />
-        <Tired size={22} strokeWidth={2.2} />
-      </div>
 
-      <Q icon={CloudLightning}>Quin estrès tens?</Q>
+      <Q>Quin estrès tens?</Q>
       <div role="radiogroup" aria-label="Estrès" className="grid grid-cols-3 gap-2">
         {STRESS.map((s) => {
           const on = stress === s.value
@@ -225,10 +224,19 @@ function Form({ date, d, onSaved }: { date: string; d: Defaults; onSaved: (s: { 
 function Celebrate({ before, after, onDone }: { before: number; after: number; onDone: () => void }) {
   const milestone = reachedMilestone(before, after)
   const next = nextMilestone(after)
+  // El primer registre del dia encén la flama i el comptador puja de la ratxa d'abans a la nova.
+  const calm = useCalm()
+  const ignites = after > before && !calm
+  const [lit, setLit] = useState(!ignites)
+  useEffect(() => {
+    if (lit) return
+    const t = setTimeout(() => setLit(true), 650)
+    return () => clearTimeout(t)
+  }, [lit])
   return (
     <div className="flex flex-col items-center pb-1 pt-2 text-center" role="status">
       <div className="relative grid size-36 place-items-center">
-        {Array.from({ length: 12 }, (_, i) => {
+        {lit && Array.from({ length: 12 }, (_, i) => {
           const a = (i / 12) * Math.PI * 2
           return (
             <motion.span
@@ -242,17 +250,28 @@ function Celebrate({ before, after, onDone }: { before: number; after: number; o
           )
         })}
         <motion.span
-          className="grid size-24 place-items-center rounded-full bg-warn-soft"
+          className={`grid size-24 place-items-center rounded-full transition-colors duration-300 ${lit ? 'bg-warn-soft' : 'bg-track'}`}
           initial={{ scale: 0.3, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 360, damping: 16 }}
+          animate={{ scale: ignites && lit ? [1, 1.3, 0.92, 1] : 1, opacity: 1 }}
+          transition={ignites && lit ? { duration: 0.6 } : { type: 'spring', stiffness: 360, damping: 16 }}
         >
-          <Flame lit size={52} />
+          <Flame lit={lit} size={52} />
         </motion.span>
       </div>
-      <motion.p initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="num text-display leading-none text-ink">
-        {after}
-      </motion.p>
+      <p className="num relative h-[1.1em] w-full overflow-hidden text-display leading-none text-ink">
+        <AnimatePresence initial={false}>
+          <motion.span
+            key={lit ? after : before}
+            className="absolute inset-x-0"
+            initial={{ y: '100%', opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: '-100%', opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+          >
+            {lit ? after : before}
+          </motion.span>
+        </AnimatePresence>
+      </p>
       <p className="mt-1 text-title font-bold text-muted">{after === 1 ? 'dia seguit' : 'dies seguits'}</p>
 
       <AnimatePresence>

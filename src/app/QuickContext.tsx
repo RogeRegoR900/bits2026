@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { localDay } from '../core/diary/day'
 import { type SheetState } from '../features/checkin/hub'
 import { QuickSheet } from '../features/checkin/QuickSheets'
+import { releaseSaved } from '../ui/savedDay'
 
 interface QuickApi {
   open: (state: SheetState, date?: string) => void
@@ -18,11 +19,15 @@ export function QuickProvider({ children }: { children: ReactNode }) {
     setDate(d ?? localDay())
     setState(s)
   }, [])
+  const close = useCallback(() => {
+    setState(null)
+    releaseSaved()
+  }, [])
   const api = useMemo(() => ({ open }), [open])
   return (
     <QuickCtx.Provider value={api}>
       {children}
-      <QuickSheet state={state} date={date} onClose={() => setState(null)} onOpen={open} />
+      <QuickSheet state={state} date={date} onClose={close} onOpen={open} />
     </QuickCtx.Provider>
   )
 }

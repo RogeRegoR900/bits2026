@@ -43,7 +43,7 @@ Es va omplint a mesura que s'acaba cada bloc.
 - **Cost ocult** (`/costos`): despesa en un pas (9 categories amb icona, teclat numèric, recurrent, cura familiar en hores × 15 €/h), ajuts i beques amb dates i documents, catàleg d'ajuts amb enllaç al tràmit oficial, guardiola animada, línia del temps amb 60/180/261 dies, «Tu i la resta» i aportació anònima.
 - **Panell per a entitats** (`/panell`): comunitat simulada de 500 persones, esperes, cost avançat i CSV.
 - **Perfils demo** amb meteo real d'Open-Meteo (Marta, Jordi, Núria).
-- **Pronòstic** segons les decisions validades: número de benestar, corba neutra, punts del rellotge, anelles dels registres, previsió amb marge, full de capes, detall de factor, «Què m'afecta ara», setmana de dilluns a diumenge amb dies passats ratllats.
+- **Pronòstic** segons les decisions validades: número de benestar, corba neutra, punts del rellotge, previsió amb marge, full de capes, detall de factor, «Què m'afecta ara», setmana de dilluns a diumenge amb dies passats ratllats.
 
 ### Sessions al núvol llançades a les 3:10 (treballen a `main`)
 
