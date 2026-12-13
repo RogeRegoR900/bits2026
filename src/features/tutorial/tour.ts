@@ -18,6 +18,8 @@ export interface Step {
   menu?: boolean
   /** A més de la frase, el selector de mida del text. */
   textSize?: boolean
+  /** A sobre, en petit, el full que obre el botó il·luminat. */
+  preview?: 'hub' | 'symptom' | 'expense'
 }
 
 // Amb el nom de sota («Afegeix»), que surt del botó.
@@ -37,10 +39,10 @@ const share: Step = { path: '/', target: 'header button[aria-label="Compartir"]'
 
 // Botó +
 const plus: Step = { path: '/', target: PLUS, title: 'El botó +', text: 'Aquí s’apunta tot. Toca’l.', tap: true }
-const menu = (key: 'estic' | 'episodi' | 'despesa', title: string, text: string): Step => ({ target: `[data-quick="${key}"]`, title, text, menu: true })
-const estic = menu('estic', 'Com estic', 'La fatiga, l’estat i els minuts que t’has mogut. Fes-ho quan vulguis. Les hores que has dormit, només un cop al dia: la primera vegada.')
-const episodi = menu('episodi', 'Episodi', 'Quan notes un símptoma: tries quin, com és de fort i quan ha començat. Si dura més de 24 h, pot ser un brot: parla amb el teu equip clínic.')
-const despesa = menu('despesa', 'Despesa', 'Quan pagues alguna cosa per l’esclerosi, o perds hores de feina: tries què és, quant i quin dia.')
+const menu = (key: 'estic' | 'episodi' | 'despesa', title: string, text: string, preview: Step['preview']): Step => ({ target: `[data-quick="${key}"]`, title, text, menu: true, preview })
+const estic = menu('estic', 'Com estic', 'La fatiga, l’estat i els minuts que t’has mogut. Fes-ho quan vulguis. Les hores que has dormit, només un cop al dia: la primera vegada.', 'hub')
+const episodi = menu('episodi', 'Episodi', 'Quan notes un símptoma: tries quin, com és de fort i quan ha començat. Si dura més de 24 h, pot ser un brot: parla amb el teu equip clínic.', 'symptom')
+const despesa = menu('despesa', 'Despesa', 'Quan pagues alguna cosa per l’esclerosi, o perds hores de feina: tries què és, quant i quin dia.', 'expense')
 
 // Diari
 const diary: Step = { path: '/', target: '[data-tour="diary"]', title: 'El Diari', text: 'Aquí hi ha el que ja ha passat. Toca’l.', tap: true }

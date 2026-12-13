@@ -1,4 +1,4 @@
-import { Check, Thermometer, Trash2, TriangleAlert } from 'lucide-react'
+import { Check, Thermometer, Trash2, TriangleAlert, X } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
 import { useRef, useState, type ReactNode } from 'react'
@@ -10,6 +10,7 @@ import { hoursSince } from '../../core/diary/day'
 import { localDay } from '../../core/diary/day'
 import { EPISODE_INTENSITY, episodeLabel, STARTED_AGO } from '../../core/diary/options'
 import { Sheet } from '../../ui/Sheet'
+import { ReadAloudButton } from '../../ui/ReadAloud'
 import { type SheetKind, type SheetState } from './hub'
 import { CheckinForm } from './CheckinForm'
 import { AidEdit, AidForm, ExpenseForm } from '../costs/CostSheets'
@@ -75,6 +76,26 @@ export function QuickSheet({ state, date, onClose, onOpen }: { state: SheetState
       {state?.kind === 'aid' && <AidForm initialKind={state.aidKind} onDone={onClose} />}
       {state?.kind === 'aidEdit' && state.id !== undefined && <AidEdit id={state.id} onDone={onClose} />}
     </Sheet>
+  )
+}
+
+/** El full que obre cada botó del +, només per mirar-lo: el tutorial l'ensenya en petit. */
+export function QuickPreview({ kind }: { kind: 'hub' | 'symptom' | 'expense' }) {
+  const none = () => {}
+  return (
+    <>
+      <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-track" />
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <p className="min-w-0 flex-1 truncate text-headline font-bold">{TITLES[kind]}</p>
+        <ReadAloudButton flat />
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-bg text-ink">
+          <X size={22} strokeWidth={2.4} aria-hidden="true" />
+        </span>
+      </div>
+      {kind === 'hub' && <CheckinForm date={localDay()} onDone={none} />}
+      {kind === 'symptom' && <EpisodeForm relapse={false} date={localDay()} onDone={none} onOpen={none} />}
+      {kind === 'expense' && <ExpenseForm onDone={none} />}
+    </>
   )
 }
 

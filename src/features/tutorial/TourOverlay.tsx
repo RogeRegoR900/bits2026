@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { setPrefs, usePrefs, type TextSize } from '../../core/prefs/prefs'
 import { hasVoices, speak, stopSpeaking } from '../../core/speech/speech'
 import { Segmented } from '../../ui/kit'
+import { QuickPreview } from '../checkin/QuickSheets'
 import { TAP, TAP_ROUND } from '../../ui/motion'
 import { useCalm } from '../../ui/useCalm'
 import { endTour, useTour, type Step } from './tour'
@@ -81,6 +82,36 @@ const SIZES: { key: TextSize; label: string; px: number }[] = [
   { key: 'L', label: 'Gran', px: 25 },
 ]
 
+/** El full que s'obrirà, en petit, a l'espai que queda sobre la targeta. Si no n'hi ha prou, no surt. */
+function Preview({ kind, bottom }: { kind: NonNullable<Step['preview']>; bottom: number }) {
+  const area = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const [{ space, full }, setSize] = useState({ space: 0, full: 0 })
+  useLayoutEffect(() => {
+    const ro = new ResizeObserver(() => setSize({ space: area.current!.clientHeight, full: content.current?.offsetHeight ?? 0 }))
+    ro.observe(area.current!)
+    if (content.current) ro.observe(content.current)
+    return () => ro.disconnect()
+  }, [space >= 140]) // eslint-disable-line react-hooks/exhaustive-deps
+  const width = Math.min(innerWidth, 390)
+  // Es fa tan petit com cal perquè hi càpiga sencer, però no tant que no es llegeixi: la resta queda tallada.
+  const fit = full ? space / (full + 40) : 1
+  const scale = Math.min(0.72, (innerWidth - 48) / width, Math.max(0.55, fit))
+  return (
+    <div ref={area} aria-hidden="true" inert className="pointer-events-none absolute inset-x-0 flex items-end justify-center" style={{ top: 'max(12px, env(safe-area-inset-top))', bottom }}>
+      {space >= 140 && (
+        <div className="overflow-hidden rounded-card bg-surface shadow-lift" style={{ width: width * scale, height: Math.min(space, full ? (full + 40) * scale : space) }}>
+          <div className="origin-top-left overflow-hidden p-5 text-ink" style={{ width, maxHeight: space / scale, transform: `scale(${scale})` }}>
+            <div ref={content} className="flow-root">
+              <QuickPreview kind={kind} />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function StepView({ step, at, total, go }: { step: Step; at: number; total: number; go: (to: number) => void }) {
   const { textSize } = usePrefs()
   const calm = useCalm()
@@ -155,6 +186,8 @@ function StepView({ step, at, total, go }: { step: Step; at: number; total: numb
       ) : (
         <div className="pointer-events-auto absolute inset-0 bg-[rgb(10_24_16/0.72)]" />
       )}
+
+      {step.preview && box && <Preview kind={step.preview} bottom={innerHeight - top + 10} />}
 
       <div
         ref={card}
