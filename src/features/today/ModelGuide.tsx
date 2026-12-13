@@ -1,31 +1,34 @@
-import { CalendarDays, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, CloudSun, Lock, PencilLine, Moon, Sparkles, Stethoscope, TriangleAlert, Watch, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ChartLine, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, CircleX, CloudSun, Lock, Moon, Sparkles, Stethoscope, TriangleAlert, Watch, type LucideIcon } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { factorByKey } from '../../core/catalog'
-import { ALERT_FROM, FEATURES, type FeatureKey, type OpenWeights } from '../../core/predictor'
-import { ALERT_LEAD, EVENING, NOON, WATCH_FROM } from './forecast'
+import { db } from '../../core/db'
+import { localDay } from '../../core/diary/day'
+import { ALERT_FROM, energyCurve, FEATURES, HALF_LIFE_DAYS, hourShift, PERSONAL_PEAK, STATE_MEMORY, type FeatureKey, type HourEnergy, type OpenWeights, type Prediction } from '../../core/predictor'
+import { ALERT_LEAD, EVENING, explainFactor, NOON, WATCH_FROM } from './forecast'
 import { Sheet } from '../../ui/Sheet'
 import { featureLabel, FEATURE_FACTOR, shownWeight } from '../report/reportData'
 import { GLIDE, TAP } from '../../ui/motion'
 
 /**
- * «Com funciona la previsió»: un carrusel curt (7 passos) que s'obre amb el botó «?» del costat del número.
- * El segon pas surt de les dades de la persona: què ha après el model d'ella i com és la majoria.
+ * «Com funciona la previsió»: un carrusel curt (9 passos) que s'obre amb el botó «?» del costat del número.
+ * El segon pas surt de les dades de la persona: què ha après el model d'ella i com és la majoria. El tercer i el quart
+ * dibuixen el càlcul d'avui amb les seves dades.
  */
 
-function Source({ icon: Icon, title, items }: { icon: LucideIcon; title: string; items: string }) {
+/** Una capsa del dibuix general: què entra al model i què en surt. */
+function Box({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
   return (
-    <li className="flex items-center gap-3 py-2.5">
-      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-bg text-ink">
-        <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
-      </span>
-      <span className="min-w-0">
-        <span className="block font-bold text-ink">{title}</span>
-        <span className="block text-caption text-muted">{items}</span>
-      </span>
+    <li className="grid content-start justify-items-center gap-1 rounded-card bg-bg p-2.5 text-center">
+      <Icon size={24} strokeWidth={2.2} className="text-curve" aria-hidden="true" />
+      <b className="leading-tight">{title}</b>
+      <span className="text-micro leading-tight text-muted">{children}</span>
     </li>
   )
 }
+
+const Down = () => <ArrowDown size={24} strokeWidth={2.6} className="text-muted" aria-hidden="true" />
 
 /** Un pes après comparat amb la majoria, en una barra de −lim a +lim. */
 function WeightRow({ k, me, most, lim }: { k: FeatureKey; me: number; most: number; lim: number }) {
@@ -76,7 +79,124 @@ const dot = (bg: string, fg: string, Icon: LucideIcon, square = false, ring?: st
   </span>
 )
 
-export function ModelGuide({ personal, population, days }: { personal: OpenWeights; population: OpenWeights; days: number }) {
+const percent = (x: number) => `${Math.round(x * 100)} %`
+
+/**
+ * El dibuix de com es calcula el dia: cada factor empeny cap al risc amb una línia tan gruixuda com el que hi compta.
+ * Contínua i vermella si el puja; discontínua i verda si el baixa.
+ */
+function RiskFlow({ today }: { today: Prediction }) {
+  const top = today.factors.filter((f) => Math.abs(f.impact) >= 0.05).slice(0, 4)
+  const max = Math.max(0.5, ...top.map((f) => Math.abs(f.impact)))
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_auto] items-stretch rounded-card bg-bg p-3">
+      <ul className="grid auto-rows-fr gap-y-1">
+        {top.map((f) => {
+          const shown = explainFactor(f, [], '')
+          const Icon = factorByKey[shown.key].icon
+          const up = f.impact > 0
+          return (
+            <li key={f.key} className="flex min-h-11 items-center gap-2">
+              <span className={`grid size-9 shrink-0 place-items-center rounded-full ${up ? 'bg-danger-soft text-danger' : 'bg-good-soft text-good'}`}>
+                <Icon size={18} strokeWidth={2.3} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 text-caption font-bold leading-tight text-ink">
+                {shown.label}
+                <span className="sr-only">{up ? ', puja el risc' : ', baixa el risc'}</span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full" aria-hidden="true">
+        {top.map((f, i) => {
+          const y = ((i + 0.5) / top.length) * 100
+          const up = f.impact > 0
+          return <path key={f.key} d={`M4 ${y}C55 ${y} 45 50 100 50`} fill="none" stroke={up ? 'var(--color-danger)' : 'var(--color-good)'} strokeWidth={1.5 + (Math.abs(f.impact) / max) * 7} strokeDasharray={up ? undefined : '7 4'} vectorEffect="non-scaling-stroke" opacity={0.75} />
+        })}
+      </svg>
+      <div className="grid size-24 place-content-center self-center rounded-full border-[3px] border-curve bg-surface text-center">
+        <span className="num text-title font-bold leading-none text-ink">{percent(today.risk)}</span>
+        <span className="mt-1 text-micro font-bold leading-tight text-muted">risc de<br />mal dia</span>
+      </div>
+    </div>
+  )
+}
+
+const HOURS = [6, 24] as const
+const hourX = (h: number) => ((h - HOURS[0]) / (HOURS[1] - HOURS[0])) * 300
+const line = (c: HourEnergy[]) => c.map((p, i) => `${i ? 'L' : 'M'}${hourX(p.hour).toFixed(1)} ${(60 - p.energy * 60).toFixed(1)}`).join('')
+
+/** Com es fa la corba, capa a capa, amb el dia d'avui: el risc del dia, el que canvia cada hora i el ritme. */
+function CurveLayers({ today, weights }: { today: Prediction; weights: OpenWeights }) {
+  const day = localDay()
+  const hours = useLiveQuery(() => db.weather.where('hour').startsWith(day).toArray(), [day])
+  if (!hours) return null
+  const full = energyCurve(today.risk, hours, HOURS[0], HOURS[1], hourShift(today, weights, hours))
+  // El ritme és el que hi posa la corba quan el risc és igual tot el dia i no hi ha temps.
+  const flat = 0.2 + 0.68 * (1 - today.risk)
+  const rhythm = energyCurve(today.risk, [], HOURS[0], HOURS[1]).map((p) => p.energy - flat)
+  const layers = [
+    { title: 'El risc del dia', text: 'Com més risc, més baixa és la línia.', c: full.map((p) => ({ hour: p.hour, energy: flat })) },
+    {
+      title: 'El que canvia cada hora',
+      text: `El temps d’aquella hora i els factors teus: el son es nota més cap a les ${PERSONAL_PEAK.sleepHours}\u00a0h; l’estrès, cap a les ${PERSONAL_PEAK.stress}\u00a0h.`,
+      c: full.map((p, i) => ({ hour: p.hour, energy: p.energy - rhythm[i] })),
+    },
+    { title: 'El ritme de la fatiga', text: 'En l’EM sol baixar a mitja tarda. Aquesta és la teva corba.', c: full },
+  ]
+  return (
+    <ol className="grid gap-3">
+      {layers.map((l, i) => (
+        <li key={l.title} className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3">
+          <svg viewBox="0 0 300 60" preserveAspectRatio="none" className="h-16 w-full rounded-[12px] bg-bg" aria-hidden="true">
+            {i > 0 && <path d={line(layers[i - 1].c)} fill="none" stroke="var(--color-muted)" strokeWidth={1.5} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" opacity={0.7} />}
+            <path d={`${line(l.c)}L300 60L0 60Z`} fill="var(--color-good-soft)" opacity={0.7} />
+            <path d={line(l.c)} fill="none" stroke="var(--color-curve)" strokeWidth={3} vectorEffect="non-scaling-stroke" />
+          </svg>
+          <span className="text-caption leading-snug text-ink">
+            <b className="block">
+              {i + 1}. {l.title}
+            </b>
+            {l.text}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Esquema (no són dades de ningú) de com un «Com estic» corregeix la previsió i com el marge creix després. */
+function Correction() {
+  const H = Array.from({ length: 61 }, (_, i) => i * 5)
+  const before = (x: number) => 46 + 14 * Math.sin(x / 70)
+  const at = 110
+  const after = (x: number) => before(x) + 34 * Math.exp(-(x - at) / 110)
+  const margin = (x: number) => 3 + 17 * Math.sqrt(1 - Math.exp(-(x - at) / 80))
+  const path = (xs: number[], f: (x: number) => number) => xs.map((x, i) => `${i ? 'L' : 'M'}${x} ${f(x).toFixed(1)}`).join('')
+  const next = H.filter((x) => x >= at)
+  return (
+    <svg viewBox="0 0 300 120" className="w-full rounded-card bg-bg" role="img" aria-label="La corba baixa fins al valor que has dit i torna a poc a poc a la previsió, amb un marge que creix">
+      <path d={`${path(next, (x) => after(x) - margin(x))}${path([...next].reverse(), (x) => after(x) + margin(x)).replace('M', 'L')}Z`} fill="var(--color-muted)" opacity={0.28} />
+      <path d={path(H, before)} fill="none" stroke="var(--color-muted)" strokeWidth={2} strokeDasharray="4 4" />
+      <path d={path(next, after)} fill="none" stroke="var(--color-curve)" strokeWidth={3.5} />
+      <path d={`M${at} ${before(at) + 4}V${after(at) - 10}`} stroke="var(--color-ink)" strokeWidth={2} />
+      <circle cx={at} cy={after(at)} r={8} fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth={4} />
+    </svg>
+  )
+}
+
+/** Què és cada traç del dibuix de la correcció. */
+function Key({ mark, children }: { mark: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex items-center gap-3">
+      <span className="grid w-8 shrink-0 place-items-center" aria-hidden="true">{mark}</span>
+      <span>{children}</span>
+    </li>
+  )
+}
+
+export function ModelGuide({ personal, population, days, today }: { personal: OpenWeights; population: OpenWeights; days: number; today: Prediction }) {
   const [open, setOpen] = useState(false)
   const [at, setAt] = useState(0)
   const [dir, setDir] = useState(1)
@@ -88,19 +208,28 @@ export function ModelGuide({ personal, population, days }: { personal: OpenWeigh
 
   const steps: { title: string; body: ReactNode }[] = [
     {
-      title: 'D’on surten les dades',
+      title: 'Com funciona',
       body: (
-        <>
-          <ul className="divide-y divide-line">
-            <Source icon={CircleCheck} title="El que anotes" items="Com estàs, episodis, son i estrès" />
-            <Source icon={Watch} title="El rellotge" items="Hores de son, pols en repòs i passos" />
-            <Source icon={CloudSun} title="El temps de la teva ciutat" items="Temperatura, humitat, pressió i canvis bruscos" />
+        <div className="grid justify-items-center gap-1 text-caption leading-snug text-ink">
+          <ul className="grid w-full grid-cols-3 gap-2">
+            <Box icon={CircleCheck} title="El que anotes">Com estàs, son, estrès</Box>
+            <Box icon={Watch} title="El rellotge">Son, pols i passos</Box>
+            <Box icon={CloudSun} title="El temps">De la teva ciutat</Box>
           </ul>
-          <p className="mt-3 flex items-center gap-2 text-caption text-muted">
-            <Lock size={16} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
-            Tot es calcula i es guarda xifrat al teu mòbil.
-          </p>
-        </>
+          <Down />
+          <div className="flex w-full items-center gap-3 rounded-card border-[3px] border-curve p-3">
+            <Lock size={24} strokeWidth={2.3} className="shrink-0 text-curve" aria-hidden="true" />
+            <p>
+              <b className="block">El model, dins del teu mòbil</b>
+              Compara el dia d’avui amb el que ha après dels teus dies.
+            </p>
+          </div>
+          <Down />
+          <ul className="grid w-full grid-cols-2 gap-2">
+            <Box icon={ChartLine} title="Com estaràs">Un número per a cada hora, de 0 a 100</Box>
+            <Box icon={TriangleAlert} title="Quan anar amb compte">Les hores més delicades del dia</Box>
+          </ul>
+        </div>
       ),
     },
     {
@@ -127,27 +256,36 @@ export function ModelGuide({ personal, population, days }: { personal: OpenWeigh
       ),
     },
     {
-      title: 'Com calcula cada hora',
+      title: 'Com calcula el teu dia',
       body: (
-        <ol className="grid gap-2.5 text-caption leading-snug text-ink">
-          {[
-            { icon: CalendarDays, t: 'El dia', d: 'Amb els teus pesos, la probabilitat que sigui un mal dia.' },
-            { icon: CloudSun, t: 'El temps de cada hora', d: 'El fred del matí, la calor del migdia o la humitat del vespre pugen o baixen aquella hora.' },
-            { icon: Moon, t: 'Quan es nota cada cosa', d: 'El son curt pesa més al matí; l’estrès i el cansament, a la tarda.' },
-            { icon: PencilLine, t: 'El que passa avui', d: 'Cada «Com estic» i cada episodi corregeixen la corba des d’aquell moment.' },
-          ].map((s, i) => (
-            <li key={s.t} className="flex gap-3">
-              <span className="num grid size-7 shrink-0 place-items-center rounded-full bg-bg text-micro font-bold text-ink">{i + 1}</span>
-              <span>
-                <b className="flex items-center gap-1.5">
-                  <s.icon size={16} strokeWidth={2.4} className="text-muted" aria-hidden="true" />
-                  {s.t}
-                </b>
-                {s.d}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <div className="grid gap-3 text-caption leading-snug text-ink">
+          <RiskFlow today={today} />
+          <p>
+            Això és el teu dia d’avui. Cada factor puja el risc (vermell) o el baixa (verd, a ratlles). La línia és més gruixuda com <b>més s’aparta de l’habitual</b> i com <b>més t’afecta a tu</b>.
+          </p>
+          <p>
+            El model, una regressió logística, ho suma tot i en treu una probabilitat. Després mira els dies més semblants que has tingut i la corregeix una mica. Els dies recents hi compten més: un de fa {HALF_LIFE_DAYS} dies val la meitat.
+          </p>
+        </div>
+      ),
+    },
+    {
+      title: 'Del dia a cada hora',
+      body: <CurveLayers today={today} weights={personal} />,
+    },
+    {
+      title: 'Es corregeix amb tu',
+      body: (
+        <div className="grid gap-3 text-caption leading-snug text-ink">
+          <Correction />
+          <ul className="grid gap-2">
+            <Key mark={<span className="w-full border-t-2 border-dashed border-muted" />}>El que es preveia abans.</Key>
+            <Key mark={<span className="size-5 rounded-full border-4 border-ink bg-surface" />}>Dius com estàs, i la corba hi passa.</Key>
+            <Key mark={<span className="h-1 w-full rounded-full bg-curve" />}>Torna a poc a poc a la previsió: al cap de 6&nbsp;h encara en queda el {percent(Math.exp(-6 / STATE_MEMORY))} de la correcció.</Key>
+            <Key mark={<span className="h-5 w-full rounded bg-muted opacity-30" />}>El marge d’error, que creix amb les hores.</Key>
+          </ul>
+          <p>Un episodi baixa la corba mentre dura, més com més fort és, i després es recupera.</p>
+        </div>
       ),
     },
     {
@@ -215,15 +353,30 @@ export function ModelGuide({ personal, population, days }: { personal: OpenWeigh
       ),
     },
     {
-      title: 'Què no fa',
+      title: 'Què preveu i què no',
       body: (
         <div className="grid gap-3 text-caption leading-snug text-ink">
-          <p>Preveu els dies de més fatiga i els pseudobrots, quan la calor, el fred, el son o l’estrès fan tornar símptomes d’abans. <b>No preveu brots.</b></p>
-          <p className="flex gap-2.5 rounded-card bg-bg p-3">
-            <Stethoscope size={20} strokeWidth={2.3} className="mt-0.5 shrink-0 text-ink" aria-hidden="true" />
-            Si un símptoma dura més de 24 h, pot ser un brot: parla amb el teu equip clínic.
+          <div className="rounded-card bg-good-soft p-3">
+            <p className="mb-1.5 flex items-center gap-2 font-bold text-good">
+              <CircleCheck size={20} strokeWidth={2.4} aria-hidden="true" />
+              Sí que preveu
+            </p>
+            <p>Els dies i les hores de més fatiga, i els moments en què la calor, el fred, el son o l’estrès poden fer tornar símptomes d’abans una estona.</p>
+          </div>
+          <div className="rounded-card bg-bg p-3">
+            <p className="mb-1.5 flex items-center gap-2 font-bold">
+              <CircleX size={20} strokeWidth={2.4} aria-hidden="true" />
+              No preveu
+            </p>
+            <p>Els brots ni com evolucionarà l’EM. Un número baix avui no vol dir que la malaltia avanci.</p>
+          </div>
+          <p>És una probabilitat, i es pot equivocar: un risc del 30 % vol dir que, de 10 dies com aquest, uns 7 aniran bé. Si el dia no va com deia, anota-ho i s’hi ajusta.</p>
+          <p className="flex gap-2.5">
+            <Stethoscope size={20} strokeWidth={2.3} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+              Si un símptoma dura <b>més de 24 h</b>, pot ser un brot: parla amb el teu equip clínic.
+            </span>
           </p>
-          <p className="text-muted">És una regressió logística de pesos oberts: cada número de la pantalla es pot explicar, i l’informe del metge ensenya els pesos.</p>
         </div>
       ),
     },

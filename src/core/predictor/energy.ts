@@ -126,7 +126,7 @@ export const bandOf = (score: number): Band => (score >= 65 ? 'good' : score >= 
 
 /** Energia que treu un risc (0-1), en punts sobre 100: la mateixa escala que energyCurve. */
 const SPAN = 68
-/** Punts que aporta un factor: l'energia que tindries sense ell menys la que tens. Positiu = t'ajuda. */
+/** Punts que aporta un factor: l'energia que tens menys la que tindries sense ell. Positiu = t'ajuda. */
 const pointsOf = (L: number, impact: number) => SPAN * (sigmoid(L) - sigmoid(L - impact)) * -1
 
 /**

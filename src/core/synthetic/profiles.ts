@@ -16,16 +16,18 @@ import type { SymptomKey } from '../catalog'
 
 /** El dia de la demo: com ha dormit, com han anat els últims dies i què ha anotat avui (només el que ja ha passat). */
 export interface TodayScript {
-  /** Hores de son de la nit passada (rellotge). */
-  sleep: number
+  /** Hores de son de la nit passada (rellotge). Sense guió, les que surtin. */
+  sleep?: number
   /** Pols en repòs respecte del seu habitual. */
   hr?: number
   /** Els tres últims dies, del més antic a ahir: fatiga (1-10) i estrès o ànim (0-10). */
-  recent: { fatigue: number; stress: number }[]
+  recent?: { fatigue: number; stress: number }[]
   /** «Com estic» d'avui: hora i fatiga (1-10). */
   checks: { h: number; fatigue: number }[]
   /** Episodis d'avui: hora d'inici, durada (h), símptoma i intensitat. */
   episodes?: { h: number; dur: number; type: SymptomKey; intensity: number }[]
+  /** Activitat d'avui: hora, minuts i què. */
+  activities: { h: number; minutes: number; what: string }[]
 }
 export interface DemoProfile {
   id: string
@@ -69,6 +71,7 @@ export const PROFILES: DemoProfile[] = [
       recent: [{ fatigue: 6, stress: 8 }, { fatigue: 7, stress: 9 }, { fatigue: 7, stress: 9 }],
       checks: [{ h: 8.6, fatigue: 3 }, { h: 11.3, fatigue: 3 }, { h: 15.2, fatigue: 7 }],
       episodes: [{ h: 14.7, dur: 1.5, type: 'tingling', intensity: 3 }],
+      activities: [{ h: 10.2, minutes: 25, what: 'Caminar' }],
     },
     symptoms: ['fatigue', 'vision', 'tingling', 'cognition'],
     recurring: [
@@ -81,6 +84,7 @@ export const PROFILES: DemoProfile[] = [
       { daysAgo: 260, amount: 180, category: 'material', note: 'Armilla refrigerant' },
       { daysAgo: 150, amount: 95, category: 'altres', note: 'Ventilador i aire condicionat portàtil (part)' },
       { daysAgo: 40, amount: 60, category: 'terapia', note: 'Psicòloga' },
+      { daysAgo: 0, amount: 12, category: 'medicacio', note: 'Farmàcia' },
     ],
     careHoursBadDay: 2,
     aids: [
@@ -108,6 +112,7 @@ export const PROFILES: DemoProfile[] = [
       recent: [{ fatigue: 3, stress: 3 }, { fatigue: 4, stress: 3 }, { fatigue: 4, stress: 3 }],
       checks: [{ h: 8.2, fatigue: 6 }, { h: 12.6, fatigue: 3 }, { h: 16.1, fatigue: 2 }],
       episodes: [{ h: 8.8, dur: 1.5, type: 'pain', intensity: 2 }, { h: 8.8, dur: 1.5, type: 'gait', intensity: 2 }],
+      activities: [{ h: 10.9, minutes: 15, what: 'Estiraments' }, { h: 14.5, minutes: 30, what: 'Caminar' }],
     },
     symptoms: ['pain', 'gait', 'weakness', 'fatigue'],
     recurring: [
@@ -118,6 +123,7 @@ export const PROFILES: DemoProfile[] = [
     once: [
       { daysAgo: 280, amount: 420, category: 'material', note: 'Bastó i ortesi de turmell' },
       { daysAgo: 70, amount: 160, category: 'altres', note: 'Escalfador elèctric' },
+      { daysAgo: 0, amount: 9, category: 'transport', note: 'Taxi' },
     ],
     careHoursBadDay: 3,
     aids: [
@@ -144,6 +150,7 @@ export const PROFILES: DemoProfile[] = [
       recent: [{ fatigue: 5, stress: 2 }, { fatigue: 5, stress: 2 }, { fatigue: 6, stress: 2 }],
       checks: [{ h: 9.1, fatigue: 7 }, { h: 12.4, fatigue: 3 }, { h: 18.3, fatigue: 8 }],
       episodes: [{ h: 17.6, dur: 2, type: 'weakness', intensity: 3 }],
+      activities: [{ h: 11.2, minutes: 30, what: 'Fisioteràpia' }],
     },
     symptoms: ['weakness', 'fatigue', 'gait', 'mood'],
     recurring: [
@@ -157,6 +164,7 @@ export const PROFILES: DemoProfile[] = [
       { daysAgo: 200, amount: 2100, category: 'casa', note: 'Rampa i porta del bany' },
       { daysAgo: 120, amount: 950, category: 'material', note: 'Llit articulat' },
       { daysAgo: 45, amount: 600, category: 'material', note: 'Grua de transferència (lloguer)' },
+      { daysAgo: 0, amount: 18, category: 'transport', note: 'Taxi adaptat' },
     ],
     careHoursBadDay: 6,
     aids: [
@@ -176,6 +184,10 @@ export const PROFILES: DemoProfile[] = [
     wearable: 'apple',
     truth: { tempMax: 0.8, coldMin: 0.4, tempDelta24h: 0.4, humidity: 0.3, sleepHours: -0.6, stress: 0.5 },
     bias: -1.9,
+    today: {
+      checks: [{ h: 8.9, fatigue: 5 }, { h: 11.3, fatigue: 3 }, { h: 17.2, fatigue: 4 }],
+      activities: [{ h: 13, minutes: 30, what: 'Caminar' }],
+    },
     symptoms: ['fatigue', 'weakness', 'gait', 'cognition', 'vision', 'pain', 'tingling', 'mood'],
     recurring: [
       { amount: 40, category: 'terapia', every: 'week', note: 'Fisioteràpia', startDaysAgo: 364 },
@@ -191,6 +203,7 @@ export const PROFILES: DemoProfile[] = [
       { daysAgo: 95, amount: 310, category: 'material', note: 'Bastó plegable i plantilles' },
       { daysAgo: 50, amount: 180, category: 'terapia', note: 'Psicòloga, 3 sessions' },
       { daysAgo: 12, amount: 75, category: 'altres', note: 'Manta elèctrica' },
+      { daysAgo: 0, amount: 14, category: 'medicacio', note: 'Farmàcia' },
     ],
     careHoursBadDay: 3,
     aids: [

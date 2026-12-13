@@ -177,11 +177,11 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
   const script = profile.today
   if (script) {
     const w = wearable.at(-1)!
-    w.sleepMin = Math.round(script.sleep * 60)
-    w.restingHr = 64 + (script.hr ?? 0)
+    if (script.sleep !== undefined) w.sleepMin = Math.round(script.sleep * 60)
+    if (script.hr !== undefined) w.restingHr = 64 + script.hr
   }
   const recentOf = (day: string) => {
-    if (!script) return undefined
+    if (!script?.recent) return undefined
     const back = Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000)
     return back >= 1 && back <= script.recent.length ? script.recent[script.recent.length - back] : undefined
   }
@@ -213,7 +213,7 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
     sources.checkins.set(day, base)
     if (day === today) {
       const said = script?.checks.filter((c) => c.h <= nowH).at(-1)
-      checkins.push({ ...base, stress: script?.recent.at(-1)?.stress ?? base.stress, fatigue: said?.fatigue ?? 4, mood: 6 })
+      checkins.push({ ...base, stress: script?.recent?.at(-1)?.stress ?? base.stress, fatigue: said?.fatigue ?? 4, mood: 6 })
       continue
     }
     const f = featuresFor(day, sources)
@@ -252,10 +252,11 @@ export async function generateDemo(profile: DemoProfile = PROFILES[0], { days = 
   const slept = halfHour(checkins.at(-1)!.sleepHours)
   entries.push({ date: today, at: `${today}T07:40`, kind: 'sleep', value: slept, extra: slept < 6 ? 'cansat' : slept < 7.5 ? 'normal' : 'descansat' })
   if (script) {
-    const stress = script.recent.at(-1)?.stress ?? 4
+    const stress = clamp(checkins.at(-1)!.stress, 1, 10)
     for (const c of script.checks.filter((c) => c.h <= nowH))
       entries.push({ date: today, at: stamp(c.h), kind: 'fatigue', value: c.fatigue, extra: 'moment' }, { date: today, at: stamp(c.h), kind: 'stress', value: stress, extra: 'moment' })
     for (const e of (script.episodes ?? []).filter((e) => e.h <= nowH)) episodes.push({ start: stamp(e.h), end: stamp(Math.min(23.9, e.h + e.dur)), type: e.type, intensity: e.intensity })
+    for (const a of script.activities.filter((a) => a.h <= nowH)) entries.push({ date: today, at: stamp(a.h), kind: 'activity', value: 2, minutes: a.minutes, extra: a.what })
   } else {
     if (nowH >= 11) entries.push({ date: today, at: `${today}T11:20`, kind: 'fatigue', value: 3, extra: 'moment' })
     if (nowH >= 13) entries.push({ date: today, at: `${today}T13:00`, kind: 'activity', value: 2, minutes: 30, extra: 'Caminar' })

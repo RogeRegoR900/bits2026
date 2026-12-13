@@ -901,7 +901,7 @@ export function TodayPage() {
         <div className="relative">
           <AnimatePresence>{score !== null && <Gauge score={score} />}</AnimatePresence>
           <div className="absolute right-0 top-1/2 -translate-y-1/2">
-            <ModelGuide personal={weights} population={population!} days={p.history} />
+            <ModelGuide personal={weights} population={population!} days={p.history} today={p.today} />
           </div>
         </div>
       )}
