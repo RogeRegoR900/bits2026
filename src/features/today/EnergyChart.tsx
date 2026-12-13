@@ -224,7 +224,7 @@ interface ChartProps {
   /** L'estat d'ara (o de l'hora triada) amb els avisos: surt a la pantalla completa, i en tocar-lo s'obre el detall. */
   status?: StatusData
   /** Hores on és més fàcil que vingui un episodi: fons suau groc, darrere de la corba. */
-  alert?: { from: number; to: number; open?: () => void }
+  alert?: { from: number; to: number; open?: () => void; /** Els factors que més hi pesen: les seves icones es posen dins de la franja. */ reasons?: { key: string; icon: LucideIcon; label: string }[] }
   /** Franja de més energia del dia, si és bona: fons suau verd i una icona verda a la fila de dalt. */
   best?: { from: number; to: number; label: string }
 }
@@ -465,7 +465,12 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
   }
   const bubbles: Bubble[] = []
   const climate: Bubble[] = []
-  factors.forEach((f, i) => {
+  // Els factors que expliquen l'avís es posen dins de la seva franja: es veu d'un cop d'ull per què hi ha perill.
+  const why = layers.forecast && props.alert ? props.alert : undefined
+  // Mitja icona, en hores: així hi cap sencera i no queda a cavall de la vora.
+  const inset = why ? Math.min((why.to - why.from) / 2, ((r + 2) / W) * span) : 0
+  const inAlert = (f: ShownFactor) => (why?.reasons?.some((x) => x.key === f.key) ? { ...f, hour: clamp(f.hour, why.from + inset, why.to - inset) } : f)
+  factors.map(inAlert).forEach((f, i) => {
     const weather = WEATHER_FACTORS.has(f.key)
     const c = STATUS[f.status]
     const b: Bubble = {
@@ -486,7 +491,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
     const a = props.alert
     const h = (a.from + a.to) / 2
     if (inRange(h))
-      bubbles.push({ key: 'alert', lane: 'alert', rank: 0, hour: h, icon: TriangleAlert, round: true, label: `Compte de ${a.from} a ${a.to} h`, say: 'Possible episodi', bg: 'var(--color-warn-soft)', fg: 'var(--color-warn)', edge: 'var(--color-surface)', open: () => a.open?.() })
+      bubbles.push({ key: 'alert', lane: 'alert', rank: 0, hour: h, icon: TriangleAlert, round: true, label: `Compte de ${a.from} a ${a.to} h`, say: `Possible episodi${a.reasons?.length ? ` per ${a.reasons.map((x) => x.label.toLowerCase()).join(', ')}` : ''}`, bg: 'var(--color-warn-soft)', fg: 'var(--color-warn)', edge: 'var(--color-surface)', open: () => a.open?.() })
   }
   if (layers.forecast && props.best) {
     const w = props.best

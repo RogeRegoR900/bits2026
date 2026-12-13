@@ -239,7 +239,7 @@ function StateDetail({ text }: { text: ReturnType<typeof stateText> }) {
   )
 }
 
-function AttackDetail({ alert, lead, usual }: { alert: AttackWindow; lead?: ShownFactor; usual: number }) {
+function AttackDetail({ alert, lead, usual, why = [] }: { alert: AttackWindow; lead?: ShownFactor; usual: number; /** Els factors que pesen en aquelles hores (les icones de l'avís). */ why?: { f: ShownFactor; points: number }[] }) {
   const pct = Math.round(alert.chance * 100)
   const against = lead && lead.status !== 'ok' ? lead : undefined
   return (
@@ -250,7 +250,28 @@ function AttackDetail({ alert, lead, usual }: { alert: AttackWindow; lead?: Show
       <p>
         De {alert.from} a {alert.to} h és quan tindràs menys energia{against && ['heat', 'cold', 'tempChange', 'humidity'].includes(against.key) ? ' i el temps et pesarà més' : ''}. Per això l’avís és en aquestes hores.
       </p>
-      {against && <p className="font-semibold">{against.todo}</p>}
+      {why.length > 0 && (
+        <div>
+          <p className="mb-2 font-bold text-muted">Què hi pesa i què pots fer</p>
+          <ul className="grid gap-2">
+            {why.map(({ f, points }) => {
+              const Icon = factorByKey[f.key].icon
+              return (
+                <li key={f.key} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-card bg-bg p-3">
+                  <Icon size={22} strokeWidth={2.2} className="text-warn" aria-hidden="true" />
+                  <span className="font-bold">{f.short ?? f.label}</span>
+                  <span className="num font-bold text-danger">
+                    −{Math.abs(Math.round(points))}
+                    <span className="sr-only"> punts</span>
+                  </span>
+                  {f.status !== 'ok' && <span className="col-span-2 col-start-2 text-caption">{f.todo}</span>}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
+      {why.length === 0 && against && <p className="font-semibold">{against.todo}</p>}
       <p className="text-muted">Si un símptoma dura més de 24 h, pot ser un brot: parla amb l’equip clínic.</p>
     </>
   )
@@ -498,6 +519,8 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   const stateNote = stateText(score, isToday && scrub === null && nowHour !== undefined, factorPoints(prediction, weights, hours, win.label, lookAt))
   // Avís d'episodi: els dies que vénen i, avui, les hores que queden. La corba ja porta el temps de cada hora.
   const alert = daysAhead >= 0 ? attackWindow(curve, episodeChance(pattern, prediction.risk), { after: daysAhead === 0 ? h + 1 : 8 }) : undefined
+  // Per què l'avís: els factors que més pesen en contra al mig de la franja (surten com a icones al gràfic i al full).
+  const alertWhy = alert ? factorPoints(prediction, weights, hours, win.label, (alert.from + alert.to) / 2).filter((x) => x.points <= -1).sort((a, b) => a.points - b.points).slice(0, 4) : []
   // El millor moment només es pinta si és bo de veritat (verd); en un mal dia, no cal.
   const bestRaw = bestOutside(win, alert)
   const best = bestRaw && bandOf(Math.round(((energyAt(curve, bestRaw.from) + energyAt(curve, (bestRaw.from + bestRaw.to) / 2) + energyAt(curve, bestRaw.to)) / 3) * 100)) === 'good' ? bestRaw : undefined
@@ -547,7 +570,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
         onPick={(i) => setPicked({ f: factors[i], points: pts.find((x) => factorKeyOf(x.key) === factors[i].key)?.points })}
         scrub={scrub}
         onScrub={setScrub}
-        alert={alert && { ...alert, open: () => setAlertOpen(true) }}
+        alert={alert && { ...alert, reasons: alertWhy.map((x) => ({ key: x.f.key, icon: factorByKey[x.f.key].icon, label: x.f.label })), open: () => setAlertOpen(true) }}
         best={best}
       />
       </div>
@@ -558,7 +581,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
       <Sheet open={alertOpen && !!alert} title={alert ? `Compte de ${alert.from} a ${alert.to} h` : ''} onClose={() => setAlertOpen(false)}>
         {alert && (
           <div className="grid gap-3 text-body leading-snug text-ink">
-            <AttackDetail alert={alert} lead={stateNote.lead} usual={pattern.pDay} />
+            <AttackDetail alert={alert} lead={stateNote.lead} usual={pattern.pDay} why={alertWhy} />
           </div>
         )}
       </Sheet>
