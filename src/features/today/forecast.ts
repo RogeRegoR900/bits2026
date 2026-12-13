@@ -14,7 +14,7 @@ export type Status = 'ok' | 'warn' | 'risk'
 export const STATUS: Record<Status, { bg: string; fg: string; ring: string; card: string; say: string }> = {
   ok: { bg: 'var(--color-good-soft)', fg: 'var(--color-good)', ring: 'var(--color-good)', card: 'var(--color-good-card)', say: 't’ajuda' },
   warn: { bg: 'var(--color-warn-soft)', fg: 'var(--color-warn)', ring: 'var(--color-warn-ring)', card: 'var(--color-warn-card)', say: 'vigila' },
-  risk: { bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)', ring: 'var(--color-danger)', card: 'var(--color-danger-card)', say: 'atenció!' },
+  risk: { bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)', ring: 'var(--color-danger)', card: 'var(--color-danger-card)', say: 'Atenció!' },
 }
 
 export const statusOf = (impact: number): Status => (impact >= 0.35 ? 'risk' : impact >= 0.1 ? 'warn' : 'ok')
