@@ -1,4 +1,6 @@
 import {
+  ChevronRight,
+  CirclePlay,
   Eye,
   Bell,
   BellOff,
@@ -61,7 +63,7 @@ import { PinPad } from '../../ui/PinPad'
 import { Sheet } from '../../ui/Sheet'
 import { Switch } from '../../ui/Switch'
 import { CityPicker, connectWatch, DemoPicker, NameField, SensitivityPicker, WATCHES } from '../welcome/pickers'
-import { Tutorial } from '../tutorial/Tutorial'
+import { MAIN_TOUR, QUESTIONS, startTour, type Step } from '../tutorial/tour'
 import { GLIDE, POP } from '../../ui/motion'
 import { MY_AREA, setAutoLocation } from '../../core/sources/location'
 
@@ -588,6 +590,10 @@ function AppTab({ prefs }: { prefs: Prefs }) {
   const [qr, setQr] = useState(false)
   const [update, setUpdate] = useState(false)
   const [tutorial, setTutorial] = useState(false)
+  const tour = (steps: Step[]) => {
+    setTutorial(false)
+    startTour(steps)
+  }
   return (
     <>
       <Group title="Aquest mòbil">
@@ -598,7 +604,7 @@ function AppTab({ prefs }: { prefs: Prefs }) {
         )}
         <Row icon={RefreshCw} title="Actualitza" sub={`Versió ${APP_BUILD}`} onClick={() => setUpdate(true)} />
         <Row icon={QrCode} title="Comparteix l’app" sub="Amb un codi QR" onClick={() => setQr(true)} />
-        <Row icon={CircleHelp} title="Tutorial" sub="Aprèn provant-ho" onClick={() => setTutorial(true)} />
+        <Row icon={CircleHelp} title="Tutorial" sub="Com es fa cada cosa" onClick={() => setTutorial(true)} />
       </Group>
 
       <WatchGroup prefs={prefs} />
@@ -610,7 +616,19 @@ function AppTab({ prefs }: { prefs: Prefs }) {
       </Group>
 
       {install.guide}
-      {tutorial && <Tutorial onClose={() => setTutorial(false)} />}
+      <Sheet open={tutorial} title="Com es fa?" onClose={() => setTutorial(false)}>
+        <div className="space-y-2 pb-2">
+          <Button icon={CirclePlay} onClick={() => tour(MAIN_TOUR)}>
+            Ensenya-m’ho tot
+          </Button>
+          {QUESTIONS.map((x) => (
+            <button key={x.q} onClick={() => tour(x.steps)} className="flex min-h-14 w-full items-center gap-3 rounded-card bg-bg px-4 py-2 text-left text-body font-bold">
+              <span className="min-w-0 flex-1">{x.q}</span>
+              <ChevronRight size={22} strokeWidth={2.4} className="shrink-0 text-muted" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </Sheet>
       <UpdateSheet open={update} onClose={() => setUpdate(false)} />
 
       <Sheet open={qr} title="Comparteix l’app" onClose={() => setQr(false)}>

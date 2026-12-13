@@ -84,14 +84,13 @@ L'usuari ha dit que confia en aquestes propostes; si alguna no convenç en veure
 - **Avisos**: matí (millor moment), calor o canvi brusc d'aquí a 2 h, demà pot costar (benestar < 40), vespre «Com ha anat el dia?», ratxa i terminis dels ajuts. Cada un amb interruptor, exemple de com es veurà i «Prova-la» (avís real del sistema amb la icona de l'app). Hores de silenci (per defecte de 22 a 8 h). Com a molt un avís de cada tipus al dia.
 - **Limitació honesta**: els avisos els programa l'app mateixa (`src/core/notify/scheduler.ts`, cada minut) i només arriben **mentre l'app és oberta o en segon pla**. Perquè arribin amb l'app tancada cal **Web Push amb un servidor** que els enviï a l'hora (feina futura; el servidor no necessitaria dades de salut si l'app li passa només l'hora i el text genèric).
 
-### Tutorial (refet el 12 de desembre: s'aprèn fent)
-- En acabar la Benvinguda (també amb un perfil demo) es pregunta «Vols aprendre com funciona?»: **Sí** o **Ara no**. Es torna a veure a **Ajustos → App → Tutorial**.
-- Ha de servir igual per a una persona de 75 anys i una de 16: **una sola instrucció per pantalla**, es fa amb el dit, i en fer-ho surt «Molt bé!» amb què vol dir. Una anella marca què cal tocar. Mai no obliga: **Salta** i × sempre hi són.
-- En fer l'exercici (o amb **Explica-m'ho**) surt **Què més has de saber**: el detall de la funció, una idea per línia amb icona.
-- Orientació: cada apartat diu **On és** (amb un mòbil en petit que ho marca) i **Quan** es fa servir. El primer pas és el **mapa** dels cinc botons i l'últim del bàsic, **què fer cada dia**.
-- **El bàsic** (10 passos): el mapa, mida del text, el número, el gràfic, les icones, la targeta del dia, Com estic, Episodi, Diari i Cada dia. Després, una graella amb **la resta** (Setmana, Què m'afecta, Capes, Gràfic gran, Despesa, Costos, Informe, Compartir, Avisos, Ajustos, Privadesa), en qualsevol ordre.
-- **Escolta-ho**: llegeix el pas amb la veu del dispositiu, encara que la veu no estigui activada a Ajustos.
-- Els exercicis (`src/features/tutorial/practice.tsx`) són de mostra: no llegeixen ni desen dades de salut. Només la mida del text i els interruptors d'Ajustos canvien l'app de debò. Si canvia una funció, s'ha d'actualitzar el seu exercici.
+### Tutorial (refet el 12 de desembre: s'ensenya a la mateixa app)
+- En acabar la Benvinguda (també amb un perfil demo) es pregunta «Vols aprendre com funciona?»: **Sí** o **Ara no**.
+- És un **recorregut sobre les pantalles de debò**: s'enfosqueix tot menys una cosa, i una targeta en diu **un títol i una frase**. Cap maqueta.
+- **9 passos, un minut**: mida de la lletra, el número, el gràfic, la targeta del dia, el botó + (s'ha de tocar), els tres botons, el Diari (s'ha de tocar), l'informe per al metge i Ajustos. Sempre es pot tornar enrere, escoltar-ho o tancar.
+- **Ajustos → App → Tutorial** obre «Com es fa?»: tot el recorregut o una pregunta concreta (un o dos passos).
+- El primer dia, sense registres, el Pronòstic ensenya durant el recorregut la previsió general, marcada com a exemple.
+- Els passos són a `src/features/tutorial/tour.ts`. Si canvia un botó, cal revisar el seu selector.
 
 ## Nom i to
 

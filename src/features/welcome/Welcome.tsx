@@ -6,7 +6,8 @@ import { getPrefs, setPrefs, usePrefs } from '../../core/prefs/prefs'
 import { setConsent } from '../../core/privacy/consent'
 import { useInstallAction } from '../install/InstallGuide'
 import { Switch } from '../../ui/Switch'
-import { Tutorial, TutorialOffer } from '../tutorial/Tutorial'
+import { startTour } from '../tutorial/tour'
+import { TutorialOffer } from '../tutorial/Tutorial'
 import { CityPicker, DemoPicker, NameField, SensitivityPicker, WatchPicker } from './pickers'
 
 /** Rutes que obren persones que no són l'usuari (l'amic amb l'enllaç, el panell públic). */
@@ -17,7 +18,7 @@ const isGuestRoute = () => (location.pathname.startsWith('/compartit') && locati
  * Qui ja té registres (d'abans que hi hagués Benvinguda) no l'ha de passar.
  */
 export function WelcomeGate({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<'check' | 'welcome' | 'offer' | 'tutorial' | 'app'>(() => (getPrefs().onboarded || isGuestRoute() ? 'app' : 'check'))
+  const [state, setState] = useState<'check' | 'welcome' | 'offer' | 'app'>(() => (getPrefs().onboarded || isGuestRoute() ? 'app' : 'check'))
   useEffect(() => {
     if (state !== 'check') return
     Promise.all([db.checkins.count(), db.entries.count()])
@@ -32,8 +33,8 @@ export function WelcomeGate({ children }: { children: ReactNode }) {
   if (state === 'check') return null
   // Acabada la Benvinguda (també amb un perfil demo), es pregunta si es vol veure el tutorial.
   if (state === 'welcome') return <Welcome onDone={() => setState('offer')} />
-  if (state === 'offer') return <TutorialOffer onYes={() => setState('tutorial')} onNo={() => setState('app')} />
-  if (state === 'tutorial') return <Tutorial onClose={() => setState('app')} />
+  // El recorregut es fa sobre l'app de debò: s'hi entra i es comença.
+  if (state === 'offer') return <TutorialOffer onYes={() => (startTour(), setState('app'))} onNo={() => setState('app')} />
   return <>{children}</>
 }
 

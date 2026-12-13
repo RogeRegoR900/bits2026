@@ -8,6 +8,7 @@ import { HEADER_BTN, HeaderSlotCtx } from './HeaderSlot'
 import { QuickProvider } from './QuickContext'
 import { RadialMenu } from './RadialMenu'
 import { ReadAloudButton } from '../ui/ReadAloud'
+import { Tour } from '../features/tutorial/TourOverlay'
 
 /**
  * true quan el selector del mig no hi cap entre els dos botons rodons (text o botons grans, mòbils
@@ -57,7 +58,7 @@ function BottomBar() {
           Pronòstic
         </NavLink>
         <div />
-        <Link to="/diari" aria-current={inDiary ? 'page' : undefined} className={tab({ isActive: inDiary })}>
+        <Link to="/diari" data-tour="diary" aria-current={inDiary ? 'page' : undefined} className={tab({ isActive: inDiary })}>
           <CalendarCheck size={icon} strokeWidth={2} aria-hidden="true" />
           Diari
         </Link>
@@ -106,6 +107,7 @@ export function Layout() {
               <Outlet />
             </main>
             <BottomBar />
+            <Tour />
           </div>
         </QuickProvider>
       </HeaderSlotCtx.Provider>

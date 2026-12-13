@@ -27,6 +27,7 @@ import { EpisodeEdit } from '../checkin/QuickSheets'
 import { StateEdit } from '../checkin/StateEdit'
 import type { Episode } from '../../core/db'
 import { ShareButton } from '../share/ShareSheet'
+import { useTour } from '../tutorial/tour'
 import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
 import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, chartFactors, dayOf, explainFactor, longDate, stateText, type ShownFactor } from './forecast'
@@ -504,6 +505,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   return (
     <motion.div initial={{ opacity: 0, x: 16 * enter }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
       {showDate && <h1 className="mb-2 text-center text-title">{longDate(date)}</h1>}
+      <div data-tour="chart">
       <EnergyChart
         curve={curve}
         hours={hours}
@@ -548,7 +550,10 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
         alert={alert && { ...alert, open: () => setAlertOpen(true) }}
         best={best}
       />
-      <DayNote text={stateNote} alert={alert} best={best} usual={pattern.pDay} />
+      </div>
+      <div data-tour="card">
+        <DayNote text={stateNote} alert={alert} best={best} usual={pattern.pDay} />
+      </div>
       <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} extra={extra} showWeather={layers.temp} onPick={(f, points) => setPicked({ f, points })} />
       <Sheet open={alertOpen && !!alert} title={alert ? `Compte de ${alert.from} a ${alert.to} h` : ''} onClose={() => setAlertOpen(false)}>
         {alert && (
@@ -830,10 +835,11 @@ export function TodayPage() {
       <HeaderTabs label="Període" tabs={TABS} value={view} onPick={pick} />
     </HeaderCenter>
   )
-  useAskOnOpen(!!p && p.history > 0 && view === 'avui' && !day)
+  const touring = !!useTour()
+  useAskOnOpen(!touring && !!p && p.history > 0 && view === 'avui' && !day)
   if (!p) return header
 
-  if (p.history === 0)
+  if (p.history === 0 && !touring)
     return (
       <>
         {header}
@@ -870,6 +876,8 @@ export function TodayPage() {
       {header}
       <ShareButton span={span} />
       <LongSymptomAlert />
+      <div data-tour="number">
+      {p.history === 0 && <p className="mb-2 text-center text-caption font-bold text-primary">Això és un exemple</p>}
       {!weekShown && (
         <div className="relative">
           <AnimatePresence>{score !== null && <Gauge score={score} />}</AnimatePresence>
@@ -888,6 +896,7 @@ export function TodayPage() {
           <span className="text-caption font-semibold text-muted">{shown?.caption}</span>
         )}
       </div>}
+      </div>
       <div className={`${weekShown ? '' : 'mt-3'} min-w-0`}>{content}</div>
     </>
   )

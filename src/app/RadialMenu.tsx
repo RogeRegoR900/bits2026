@@ -86,6 +86,7 @@ export function RadialMenu() {
         {/* Primer al DOM: amb el teclat, del + es passa als accessos. */}
         <motion.button
           ref={plus}
+          data-tour="plus"
           aria-label={open ? 'Tanca' : 'Afegeix'}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
@@ -110,6 +111,8 @@ export function RadialMenu() {
               return (
                 <motion.button
                   key={it.key}
+                  data-tour="quick"
+                  data-quick={it.key}
                   onClick={() => choose(it.key)}
                   className="absolute left-1/2 top-1/2 flex flex-col items-center gap-1.5 text-caption font-bold text-white"
                   style={{ width: 84 * k, marginLeft: -42 * k, marginTop: -30 * k, zIndex: ITEMS.length - i }}

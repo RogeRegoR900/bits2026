@@ -183,9 +183,11 @@ export function DiaryPage() {
         <StatTile icon={Coins} value={data ? eur(data.spent) : '–'} label="despeses" to="/costos" />
       </div>
 
-      <Button kind="secondary" icon={Stethoscope} onClick={() => nav('/informe')}>
-        Informe detallat
-      </Button>
+      <div data-tour="report">
+        <Button kind="secondary" icon={Stethoscope} onClick={() => nav('/informe')}>
+          Informe detallat
+        </Button>
+      </div>
     </div>
   )
 }
