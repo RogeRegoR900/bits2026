@@ -20,7 +20,7 @@ export const STATUS: Record<Status, { bg: string; fg: string; ring: string; card
 export const statusOf = (impact: number): Status => (impact >= 0.35 ? 'risk' : impact >= 0.1 ? 'warn' : 'ok')
 
 // «-0» no existeix: un -0,3 arrodonit és 0.
-const fmt = (n: number, d = 0) => (Number(n.toFixed(d)) || 0).toFixed(d).replace('.', ',')
+const fmt = (n: number, d = 0) => (Number(n.toFixed(d)) || 0).toFixed(d).replace('.', ',').replace('-', '−')
 
 export interface ShownFactor {
   key: FactorKey
@@ -229,6 +229,9 @@ export function dateRange(from: string, to: string) {
   return `${a.getDate()} ${ofMonth(a.getMonth())} – ${b.getDate()} ${ofMonth(b.getMonth())}`
 }
 
+/** Punts en contra a partir dels quals un factor surt a «Vigila» encara que el dia sigui bo. */
+export const WATCH_FROM = 5
+
 /**
  * L'estat, curt per al mòbil: títol segons el número («Bon dia» · «Amb calma» · «Dia difícil», o «Ara …» avui),
  * el diagnòstic del factor que més ho explica i què fer. `more`: la resta de factors que compten, per al detall.
@@ -244,12 +247,78 @@ export function stateText(score: number, now: boolean, shown: { f: ShownFactor; 
   const helps = sorted.find((s) => s.points > 0)
   // Si el dia és bo, l'explica el que ajuda; si costa, el que pesa.
   const lead = band === 'good' ? helps ?? against : against ?? helps
+  // Un dia bo amb un factor que treu WATCH_FROM punts o més: té fila pròpia, a més de sortir al detall amb els seus punts.
+  const watch = lead !== against && against && -against.points >= WATCH_FROM ? against : undefined
   return {
     band,
     title,
     short: lead?.f.short ?? 'Un dia com els teus habituals',
     fix: lead?.f.fix,
     lead: lead?.f,
+    watch: watch?.f,
     more: sorted.filter((s) => s !== lead).slice(0, 4),
   }
+}
+
+/** El millor moment, sense les hores de l'avís (si s'hi encavalquen, el tros més llarg; d'1 h com a mínim). */
+export function bestOutside(win: { from: number; to: number }, alert?: { from: number; to: number }) {
+  const parts = alert && win.from < alert.to && alert.from < win.to ? [{ from: win.from, to: alert.from }, { from: alert.to, to: win.to }] : [win]
+  const best = parts.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a))
+  return best.to - best.from >= 1 ? { ...best, label: `${best.from} – ${best.to} h` } : undefined
+}
+
+export const MORNING = 12
+export const NOON = 15
+export const EVENING = 20
+/** Hores abans de l'avís en què el consell passa a ser «avança feina». */
+export const ALERT_LEAD = 3
+
+const partOfDay = (now: number) => (now < MORNING ? 'Matí' : now < NOON ? 'Migdia' : now < EVENING ? 'Tarda' : 'Vespre')
+
+/**
+ * Consell segons l'hora d'avui. El diagnòstic és de tot el dia, però el que convé fer depèn
+ * del que encara ha d'arribar: la primera regla que es compleix guanya (ordre de la guia «?»).
+ */
+export function momentTip(now: number, best?: { from: number; to: number }, alert?: { from: number; to: number }) {
+  if (now >= EVENING) return { label: partOfDay(now), text: 'Baixa el ritme i prepara’t per dormir bé: demà ho notaràs.' }
+  if (best && now >= best.from && now < best.to) return { label: 'Ara', text: `És el teu millor moment, fins a les ${hh(best.to)} h: fes ara el que costa més.` }
+  if (alert && now >= alert.from - ALERT_LEAD && now < alert.from) return { label: partOfDay(now), text: `Avança el que costa més abans de les ${hh(alert.from)} h i després baixa el ritme.` }
+  if (best && now < best.from) return { label: partOfDay(now), text: `Ves amb calma i guarda forces per a les ${hh(best.from)} h.` }
+  if (best && now >= best.to) return { label: partOfDay(now), text: 'El millor moment ja ha passat: la resta del dia, a poc a poc.' }
+  return undefined
+}
+
+/** El consell del factor, ajustat a l'hora: una migdiada a les 18 h ja no toca. */
+export function fixAt(f: ShownFactor | undefined, fix: string | undefined, now?: number) {
+  if (!f || !fix || now === undefined) return fix
+  if (f.key === 'sleep' && now >= NOON) return 'Avui, ves a dormir d’hora'
+  if (f.key === 'activity' && now >= EVENING) return 'Demà, camina una estona curta'
+  if (f.key === 'stress' && now >= EVENING) return 'Desconnecta una estona abans de dormir'
+  return fix
+}
+
+export interface CardRow {
+  label: string
+  text: string
+  tone?: 'warn' | 'good'
+}
+
+/**
+ * La targeta del dia en files: per què, compte, millor, què fer i el consell de l'hora (aquest, només avui).
+ * `text` és el `stateText` del dia sencer (mitjana de la corba i factors sense hora).
+ */
+export function dayCard(text: ReturnType<typeof stateText>, alert?: { from: number; to: number; chance: number }, best?: { from: number; to: number; label: string }, now?: number) {
+  const against = text.watch ?? (text.lead && text.lead.status !== 'ok' ? text.lead : undefined)
+  // El millor moment ja té la seva fila: el consell és el del factor que pesa o, si hi ha avís, deixar marge.
+  const own = text.watch?.fix ?? (text.fix?.startsWith('Millor moment') ? undefined : text.fix)
+  const fix = fixAt(against, own ?? (alert ? (against?.fix ?? 'Deixa marge a l’agenda') : undefined), now)
+  const moment = now !== undefined ? momentTip(now, best, alert) : undefined
+  const bestGone = !!best && now !== undefined && now >= best.to
+  const rows: CardRow[] = [{ label: 'Per què', text: text.short }]
+  if (text.watch?.short) rows.push({ label: 'Vigila', tone: 'warn', text: text.watch.short })
+  if (alert) rows.push({ label: 'Compte', tone: 'warn', text: `${alert.from}–${alert.to} h, possible episodi (${Math.round(alert.chance * 100)} %)` })
+  if (best) rows.push({ label: 'Millor', tone: bestGone ? undefined : 'good', text: best.label + (bestGone ? ' (ja ha passat)' : '') })
+  if (fix) rows.push({ label: 'Què fer', text: fix })
+  if (moment) rows.push(moment)
+  return rows
 }

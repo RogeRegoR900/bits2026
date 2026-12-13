@@ -1,12 +1,13 @@
 // Com es veurà el dia de la demo de cada perfil (meteo real): npx tsx scripts/demo-day.ts [perfil] [HH:MM]
-// Imprimeix el risc, el benestar per hores d'avui i de demà, l'avís i els factors que pesen més.
+// Imprimeix la targeta del dia (amb el consell de l'hora), el risc, el benestar per hores d'avui i de demà, l'avís i els factors que pesen més.
 import 'fake-indexeddb/auto'
 import { db } from '../src/core/db'
 import { loadKey } from '../src/core/crypto/keys'
 import { PROFILES } from '../src/core/synthetic/profiles'
 import { generateDemo } from '../src/core/synthetic/generate'
-import { addDays, attackWindow, buildSources, createModel, energyCurve, episodeChance, episodePattern, fatigueScore, forecastFeatures, hourShift, labeledHistory, learnHabits, nowcast, wellbeing, withSimilarDays } from '../src/core/predictor'
+import { addDays, attackWindow, bandOf, buildSources, contributions, energyAt, createModel, energyCurve, episodeChance, episodePattern, fatigueScore, forecastFeatures, hourShift, labeledHistory, learnHabits, nowcast, wellbeing, withSimilarDays } from '../src/core/predictor'
 import { localDay } from '../src/core/diary/day'
+import { bestOutside, bestWindow, dayCard, explainFactor, stateText } from '../src/features/today/forecast'
 
 loadKey()
 const only = process.argv[2]
@@ -63,6 +64,15 @@ for (const profile of PROFILES.filter((p) => !only || only === '-' || p.id === o
     console.log('     h:  ' + [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].map((h) => String(h).padStart(3)).join(''))
     console.log('  base:  ' + row(base))
     console.log('  live:  ' + row(live.curve))
+    // La targeta del dia, com a TodayPage: mitjana del dia, factors sense hora, millor moment fora de l'avís i només si és verd.
+    const win = bestWindow(base)
+    const shown = contributions(p).map((c) => ({ points: c.points, f: explainFactor(p.factors.find((x) => x.key === c.key)!, hours, win.label, c.impact) }))
+    const note = stateText(wellbeing(live.curve), false, shown)
+    const raw = bestOutside(win, alert)
+    const best = raw && bandOf(Math.round(((energyAt(live.curve, raw.from) + energyAt(live.curve, (raw.from + raw.to) / 2) + energyAt(live.curve, raw.to)) / 3) * 100)) === 'good' ? raw : undefined
+    console.log(`  ┌ ${note.title}`)
+    for (const r of dayCard(note, alert, best, d || nowH < 6 ? undefined : nowH)) console.log(`  │ ${r.label.padEnd(14)}${r.text}`)
+    console.log(`  └ també: ${note.more.map((m) => `${m.f.short} ${m.points > 0 ? '+' : '−'}${Math.abs(Math.round(m.points))}`).join(' · ') || '—'}`)
     console.log('  top: ' + p.factors.slice(0, 5).map((x) => `${x.key} ${x.impact.toFixed(2)} (${x.value.toFixed(1)})`).join(' · '))
   }
 }

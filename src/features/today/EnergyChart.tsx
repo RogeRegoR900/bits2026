@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CircleCheck, Frown, Maximize2, Meh, Smile, Sparkles, TriangleAlert, X, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, Maximize2, Sparkles, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -84,7 +84,15 @@ const rangeAt = (start: number, len: number): Range => {
 /** El gràfic petit, d'entrada, avui: 12 h, 5 h enrere i 7 h endavant (interessa sobretot el que ve). */
 const HOME_SPAN = 12
 /** Avui, 12 h al voltant d'ara; demà i els altres dies, el dia sencer. */
-const homeRange = (now?: number): Range => (now === undefined ? FULL : rangeAt(now - 5, HOME_SPAN))
+const homeRange = (now?: number, alertTo?: number): Range => {
+  if (now === undefined) return FULL
+  const base = rangeAt(now - 5, HOME_SPAN)
+  // Amb un avís pendent, la seva franja s'ha de veure sencera (i 1 h més, perquè el triangle hi càpiga a dins):
+  // primer es desplaça, deixant 2 h abans d'ara, i si no n'hi ha prou, s'amplia.
+  const end = alertTo === undefined ? 0 : Math.min(FULL[1], alertTo + 1)
+  if (end <= base[1]) return base
+  return [Math.max(base[0], Math.min(end - HOME_SPAN, now - 2)), end]
+}
 
 function interp(points: { hour: number; v: number }[], h: number) {
   if (!points.length) return 0
@@ -257,7 +265,8 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
   const [bestOpen, setBestOpen] = useState(false)
   const isFull = !!full
   const nowHour = now && Math.floor(now.hour)
-  const home = useMemo(() => homeRange(nowHour), [nowHour])
+  const alertTo = props.alert?.to
+  const home = useMemo(() => homeRange(nowHour, alertTo), [nowHour, alertTo])
   /** El que s'ha triat amb els dits (null = les 12 h d'entrada). */
   const [view, setView] = useState<Range | null>(null)
   const [gesture, setGesture] = useState(false)
@@ -833,17 +842,13 @@ export interface StatusData {
   detail: ReactNode
 }
 
-const VERDICT = { good: Smile, warn: Meh, bad: Frown } as const
-
 /** L'estat d'ara o de l'hora triada, curt: com estàs, el que més hi pesa i l'avís. Un toc obre el detall. */
 function StatusCard({ band, when, title, lead, short, alert, onOpen }: StatusData & { onOpen: () => void }) {
-  const Icon = VERDICT[band]
   const t = TONE_VAR[band]
   const FIcon = lead ? factorByKey[lead].icon : CircleCheck
   return (
     <button onClick={onOpen} aria-label={`${when}: ${title}. ${short}.${alert ? ` ${alert}.` : ''} Obre el detall`} className="grid w-full gap-1 rounded-card px-3.5 py-2 text-left" style={{ background: t.bg, color: t.fg }}>
-      <span className="flex items-center gap-2.5">
-        <Icon size={30} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+      <span className="flex items-center gap-2">
         <span className="min-w-0 flex-1 leading-tight">
           <span className="num block truncate text-micro font-semibold text-ink">{when}</span>
           <span className="block truncate text-caption font-bold">{title}</span>

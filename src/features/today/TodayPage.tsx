@@ -30,7 +30,7 @@ import { ShareButton } from '../share/ShareSheet'
 import { useTour } from '../tutorial/tour'
 import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
-import { STATUS, WEEKDAY, WEEKDAY_LONG, bestWindow, chartFactors, dayOf, explainFactor, longDate, stateText, type ShownFactor } from './forecast'
+import { STATUS, WEEKDAY, WEEKDAY_LONG, bestOutside, bestWindow, chartFactors, dayCard, dayOf, explainFactor, longDate, stateText, type ShownFactor } from './forecast'
 import { useLayers } from './layers'
 import { ModelGuide } from './ModelGuide'
 import { setConsent } from '../../core/privacy/consent'
@@ -160,15 +160,13 @@ function MoreRow({ f, points }: { f: ShownFactor; points: number }) {
 const BAND_INK = { good: 'text-good', warn: 'text-warn', bad: 'text-danger' } as const
 
 /**
- * L'única targeta de diagnòstic del dia, com un resum clínic: l'estat i, en files, per què, quan compte,
- * el millor moment i què fer. En tocar-la s'obre el perquè de tot.
+ * L'única targeta de diagnòstic del dia, com un resum clínic: l'estat de tot el dia (no de l'hora que mires)
+ * i, en files, per què, quan compte, el millor moment, què fer i, avui, què convé segons l'hora.
+ * En tocar-la s'obre el perquè de tot, amb els factors que compten al dia.
  */
-function DayNote({ text, alert, best, usual }: { text: ReturnType<typeof stateText>; alert?: AttackWindow; best?: { label: string }; usual: number }) {
+function DayNote({ text, alert, best, usual, now }: { text: ReturnType<typeof stateText>; alert?: AttackWindow; best?: { from: number; to: number; label: string }; usual: number; /** Hora d'ara, només avui. */ now?: number }) {
   const [open, setOpen] = useState(false)
-  const against = text.lead && text.lead.status !== 'ok' ? text.lead : undefined
-  // El millor moment ja té la seva fila: el consell és el del factor que pesa o, si hi ha avís, deixar marge.
-  const own = text.fix?.startsWith('Millor moment') ? undefined : text.fix
-  const fix = own ?? (alert ? (against?.fix ?? 'Deixa marge a l’agenda') : undefined)
+  const rows = dayCard(text, alert, best, now)
   return (
     <section className={`mt-3 ${CARD}`}>
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="grid w-full gap-2.5 p-4 text-left">
@@ -179,10 +177,11 @@ function DayNote({ text, alert, best, usual }: { text: ReturnType<typeof stateTe
           </motion.span>
         </span>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5">
-          <Fact label="Per què">{text.short}</Fact>
-          {alert && <Fact label="Compte" tone="warn">{alert.from}–{alert.to} h, possible episodi ({Math.round(alert.chance * 100)} %)</Fact>}
-          {best && <Fact label="Millor" tone="good">{best.label}</Fact>}
-          {fix && <Fact label="Què fer">{fix}</Fact>}
+          {rows.map((r) => (
+            <Fact key={r.label} label={r.label} tone={r.tone}>
+              {r.text}
+            </Fact>
+          ))}
         </dl>
       </button>
       <AnimatePresence initial={false}>
@@ -517,6 +516,8 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   const pts = contributionsAt(prediction, weights, lookAt !== undefined ? hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(lookAt) % 24) : undefined)
   const extra = liveRows({ checks, live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo, openState: (id, points) => setState({ id, points }) })
   const stateNote = stateText(score, isToday && scrub === null && nowHour !== undefined, factorPoints(prediction, weights, hours, win.label, lookAt))
+  // La targeta del dia parla de tot el dia: la mitjana de la corba i els factors del dia, sense hora.
+  const dayNote = stateText(wellbeing(curve), false, factorPoints(prediction, weights, hours, win.label))
   // Avís d'episodi: els dies que vénen i, avui, les hores que queden. La corba ja porta el temps de cada hora.
   const alert = daysAhead >= 0 ? attackWindow(curve, episodeChance(pattern, prediction.risk), { after: daysAhead === 0 ? h + 1 : 8 }) : undefined
   // Per què l'avís: els factors que més pesen en contra al mig de la franja (surten com a icones al gràfic i al full).
@@ -575,7 +576,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
       />
       </div>
       <div data-tour="card">
-        <DayNote text={stateNote} alert={alert} best={best} usual={pattern.pDay} />
+        <DayNote text={dayNote} alert={alert} best={best} usual={pattern.pDay} now={nowHour} />
       </div>
       <Affects p={prediction} w={weights} hour={lookAt} when={scrub !== null ? caption : nowHour !== undefined ? 'ara' : 'aquest dia'} hours={hours} best={win.label} extra={extra} showWeather={layers.temp} onPick={(f, points) => setPicked({ f, points })} />
       <Sheet open={alertOpen && !!alert} title={alert ? `Compte de ${alert.from} a ${alert.to} h` : ''} onClose={() => setAlertOpen(false)}>
@@ -612,11 +613,6 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
  * El millor moment sense les hores de l'avís: si es trepitgen, el tros més llarg que queda fora
  * (7–14 h amb un avís de 8 a 11 h → 11–14 h). Si no queda ni una hora, no n'hi ha.
  */
-function bestOutside(win: { from: number; to: number }, alert?: { from: number; to: number }) {
-  const parts = alert && win.from < alert.to && alert.from < win.to ? [{ from: win.from, to: alert.from }, { from: alert.to, to: win.to }] : [win]
-  const best = parts.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a))
-  return best.to - best.from >= 1 ? { ...best, label: `${best.from} – ${best.to} h` } : undefined
-}
 
 /** Mapa variable del model → factor del catàleg (per trobar els punts d'un factor tocat al gràfic). */
 const factorKeyOf = (k: string) =>

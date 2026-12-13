@@ -2,13 +2,14 @@ import { CalendarDays, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Cloud
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { factorByKey } from '../../core/catalog'
-import { FEATURES, type FeatureKey, type OpenWeights } from '../../core/predictor'
+import { ALERT_FROM, FEATURES, type FeatureKey, type OpenWeights } from '../../core/predictor'
+import { ALERT_LEAD, EVENING, NOON, WATCH_FROM } from './forecast'
 import { Sheet } from '../../ui/Sheet'
 import { featureLabel, FEATURE_FACTOR, shownWeight } from '../report/reportData'
 import { GLIDE, TAP } from '../../ui/motion'
 
 /**
- * «Com funciona la previsió»: un carrusel curt (5 passos) que s'obre amb el botó «?» del costat del número.
+ * «Com funciona la previsió»: un carrusel curt (7 passos) que s'obre amb el botó «?» del costat del número.
  * El segon pas surt de les dades de la persona: què ha après el model d'ella i com és la majoria.
  */
 
@@ -44,6 +45,16 @@ function WeightRow({ k, me, most, lim }: { k: FeatureKey; me: number; most: numb
         <span className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-curve" style={{ left: x(me) }} />
       </span>
     </li>
+  )
+}
+
+/** Una regla de la targeta del dia: la paraula que surt i quan surt. */
+function Rule({ word, tone, children }: { word: string; tone?: 'good' | 'warn'; children: ReactNode }) {
+  return (
+    <>
+      <dt className={`font-bold ${tone === 'good' ? 'text-good' : tone === 'warn' ? 'text-warn' : 'text-ink'}`}>{word}</dt>
+      <dd className="text-ink">{children}</dd>
+    </>
   )
 }
 
@@ -137,6 +148,57 @@ export function ModelGuide({ personal, population, days }: { personal: OpenWeigh
             </li>
           ))}
         </ol>
+      ),
+    },
+    {
+      title: 'La targeta del dia',
+      body: (
+        <div className="grid gap-3 text-caption leading-snug">
+          <p className="text-ink">
+            Parla de <b>tot el dia</b>, no de l’hora que mires. Els punts d’un factor: l’energia que tens menys la que tindries sense ell, sobre 100. En positiu, t’ajuda.
+          </p>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2">
+            <Rule word="Títol">
+              Mitjana de 9 a 21 h. <b className="num">65</b> o més, «Bon dia»; de <b className="num">40</b> a 64, «Amb calma»; menys, «Dia difícil».
+            </Rule>
+            <Rule word="Per què">El factor amb més punts. En un dia bo, el que més ajuda; si no, el que més pesa.</Rule>
+            <Rule word="Vigila" tone="warn">
+              En un dia bo, el factor que treu <b className="num">{WATCH_FROM}</b> punts o més.
+            </Rule>
+            <Rule word="Compte" tone="warn">
+              Amb un <b className="num">{Math.round(ALERT_FROM * 100)} %</b> o més d’episodi: les 3 h seguides de menys energia entre les 8 i les 21 h.
+            </Rule>
+            <Rule word="Millor" tone="good">Hores a menys de 8 punts del màxim, fora de l’avís. Només si és verd.</Rule>
+            <Rule word="Què fer">El consell del factor que pesa (o el de «Vigila»).</Rule>
+          </dl>
+        </div>
+      ),
+    },
+    {
+      title: 'Consells segons l’hora',
+      body: (
+        <div className="grid gap-3 text-caption leading-snug text-ink">
+          <p>
+            Només avui. L’última fila de la targeta canvia amb l’hora. Es miren les regles en ordre i <b>mana la primera</b> que es compleix:
+          </p>
+          <ol className="grid gap-1.5">
+            {[
+              <>Des de les <b className="num">{EVENING}</b> h: prepara’t per dormir.</>,
+              <>Dins del millor moment: «Ara», fes el que costa més.</>,
+              <>A <b className="num">{ALERT_LEAD}</b> h o menys de l’avís: avança feina.</>,
+              <>Abans del millor moment: guarda forces.</>,
+              <>Millor moment passat: a poc a poc.</>,
+            ].map((t, i) => (
+              <li key={i} className="flex gap-2.5">
+                <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-bg text-micro font-bold">{i + 1}</span>
+                <span>{t}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="border-t border-line pt-3">
+            «Què fer» també s’adapta: a partir de les <b className="num">{NOON}</b> h, la migdiada passa a «ves a dormir d’hora». A partir de les <b className="num">{EVENING}</b> h, l’estrès es treballa desconnectant i el moviment es deixa per a demà.
+          </p>
+        </div>
       ),
     },
     {
