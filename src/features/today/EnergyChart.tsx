@@ -831,7 +831,7 @@ const time = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60))
 
 export interface StatusData {
   band: 'good' | 'warn' | 'bad'
-  /** «Ara», «A les 14:30» o «Aquest dia». */
+  /** De quan parla («Aquest dia»). */
   when: string
   title: string
   /** El factor que més ho explica. */
@@ -843,7 +843,7 @@ export interface StatusData {
   detail: ReactNode
 }
 
-/** L'estat d'ara o de l'hora triada, curt: com estàs, el que més hi pesa i l'avís. Un toc obre el detall. */
+/** El títol del dia, igual a qualsevol hora: com serà, el que més hi pesa i l'avís. Un toc obre el detall. */
 function StatusCard({ band, when, title, lead, short, alert, onOpen }: StatusData & { onOpen: () => void }) {
   const t = TONE_VAR[band]
   const FIcon = lead ? factorByKey[lead].icon : CircleCheck
@@ -852,7 +852,7 @@ function StatusCard({ band, when, title, lead, short, alert, onOpen }: StatusDat
       <span className="flex items-center gap-2">
         <span className="min-w-0 flex-1 leading-tight">
           <span className="num block truncate text-micro font-semibold text-ink">{when}</span>
-          <span className="block truncate text-caption font-bold">{title}</span>
+          <span className="line-clamp-2 text-caption font-bold">{title}</span>
         </span>
         <ChevronRight size={20} strokeWidth={2.4} aria-hidden="true" className="shrink-0 text-muted" />
       </span>
@@ -886,7 +886,7 @@ function FullChart({ onClose, ...chart }: ChartProps & { onClose: () => void }) 
   return createPortal(
     <div ref={wrap} role="dialog" aria-modal="true" aria-label="El dia sencer" className="fixed inset-0 z-40 touch-none overflow-hidden bg-bg">
       <div style={{ ...landscapeFrame(view), padding: `0 ${PAD}px` }}>
-        {/* L'arc amb el número al mig; a la seva esquerra, l'estat d'aquella hora amb els avisos (un toc obre el detall);
+        {/* L'arc amb el número al mig; a la seva esquerra, el títol del dia amb els avisos (un toc obre el detall);
             a sota del número, «ara» o l'hora triada; a la dreta, les capes en una fila (icona i nom a sota) i tancar. Tot creix o s'encongeix amb la pantalla. */}
         <div style={{ height: HEAD * k }}>
         <div className="relative flex origin-top-left items-center justify-center" style={{ height: HEAD, width: (view.w - 2 * PAD) / k, transform: `scale(${k})` }}>

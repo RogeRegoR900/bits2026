@@ -5,9 +5,9 @@ import { db } from '../src/core/db'
 import { loadKey } from '../src/core/crypto/keys'
 import { PROFILES } from '../src/core/synthetic/profiles'
 import { generateDemo } from '../src/core/synthetic/generate'
-import { addDays, attackWindow, bandOf, buildSources, contributions, energyAt, createModel, energyCurve, episodeChance, episodePattern, fatigueScore, forecastFeatures, hourShift, labeledHistory, learnHabits, nowcast, wellbeing, withSimilarDays } from '../src/core/predictor'
+import { addDays, attackWindow, bandOf, buildSources, contributions, contributionsAt, energyAt, createModel, energyCurve, episodeChance, episodePattern, fatigueScore, forecastFeatures, hourShift, labeledHistory, learnHabits, nowcast, wellbeing, withSimilarDays } from '../src/core/predictor'
 import { localDay } from '../src/core/diary/day'
-import { bestOutside, bestReasons, bestWindow, dayCard, explainFactor, stateText } from '../src/features/today/forecast'
+import { bestOutside, bestReasons, bestWindow, dayCard, dayTitle, explainFactor, stateText } from '../src/features/today/forecast'
 
 loadKey()
 const only = process.argv[2]
@@ -67,7 +67,9 @@ for (const profile of PROFILES.filter((p) => !only || only === '-' || p.id === o
     // La targeta del dia, com a TodayPage: mitjana del dia, factors sense hora, millor moment fora de l'avís i només si és verd.
     const win = bestWindow(base)
     const shown = contributions(p).map((c) => ({ points: c.points, f: explainFactor(p.factors.find((x) => x.key === c.key)!, hours, win.label, c.impact) }))
-    const note = stateText(wellbeing(live.curve), false, shown)
+    const whole = nowcast(base, day, eps, checks, pattern, undefined, p.risk).curve
+    const factorsAt = (h?: number) => (h === undefined ? shown : contributionsAt(p, w, hours.find((x) => Number(x.hour.slice(11, 13)) === h)).map((c) => ({ points: c.points, f: explainFactor(p.factors.find((x) => x.key === c.key)!, hours, win.label, c.impact) })))
+    const note = stateText(dayTitle(whole, factorsAt), wellbeing(whole), shown)
     const raw = bestOutside(win, alert)
     const best = raw && bandOf(Math.round(((energyAt(live.curve, raw.from) + energyAt(live.curve, (raw.from + raw.to) / 2) + energyAt(live.curve, raw.to)) / 3) * 100)) === 'good' ? raw : undefined
     console.log(`  ┌ ${note.title}`)

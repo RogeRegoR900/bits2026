@@ -232,16 +232,110 @@ export function dateRange(from: string, to: string) {
 /** Punts en contra a partir dels quals un factor surt a «Vigila» encara que el dia sigui bo. */
 export const WATCH_FROM = 5
 
+/** La causa, dins del títol: «Dia fluix pel poc son». */
+const BECAUSE: Partial<Record<FactorKey, string>> = {
+  heat: 'per la calor',
+  cold: 'pel fred',
+  firstCold: 'pels primers freds',
+  tempChange: 'pel canvi de temps',
+  humidity: 'per la humitat',
+  pressure: 'per la pressió',
+  sleep: 'pel poc son',
+  stress: 'per l’estrès',
+  activity: 'pel poc moviment',
+  accumulatedFatigue: 'pel cansament',
+  recentRelapse: 'pel brot recent',
+  heartRate: 'pel pols alt',
+  fever: 'per la febre',
+}
+/** En un dia bo, el que cal vigilar: «Bon dia, però vigila el fred». */
+const BUT: Partial<Record<FactorKey, string>> = {
+  heat: 'vigila la calor',
+  cold: 'vigila el fred',
+  firstCold: 'vigila els primers freds',
+  tempChange: 'vigila el canvi de temps',
+  humidity: 'vigila la humitat',
+  pressure: 'vigila la pressió',
+  sleep: 'vigila el son',
+  stress: 'vigila l’estrès',
+  activity: 'mou-te una mica',
+  accumulatedFatigue: 'vigila el cansament',
+  recentRelapse: 'amb un brot recent',
+  heartRate: 'vigila el pols',
+  fever: 'vigila la febre',
+}
+/** En un dia bo, el que ajuda: «Bon dia: bon descans». */
+const THANKS: Partial<Record<FactorKey, string>> = {
+  sleep: 'bon descans',
+  stress: 'dies tranquils',
+  activity: 'et mous sovint',
+  accumulatedFatigue: 'poc cansament',
+}
+
+type Pointed = { f: ShownFactor; points: number }
+/** El factor que més pesa en contra i el que més ajuda. */
+const extremes = (shown: Pointed[]) => {
+  const s = [...shown].filter((x) => Math.abs(x.points) >= 1).sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
+  return { against: s.find((x) => x.points < 0), helps: s.find((x) => x.points > 0) }
+}
+
+/** Els tres moments del dia que compara el títol, i l'hora del mig, d'on surt la causa. */
+const PARTS = [
+  { key: 'am', from: 8, to: 12, mid: 10 },
+  { key: 'pm', from: 13, to: 19, mid: 16 },
+  { key: 'eve', from: 20, to: 23, mid: 21 },
+] as const
+const LEVEL = { bad: 0, warn: 1, good: 2 } as const
+
 /**
- * L'estat, curt per al mòbil: títol segons el número («Bon dia» · «Amb calma» · «Dia difícil», o «Ara …» avui),
- * el diagnòstic del factor que més ho explica i què fer. `more`: la resta de factors que compten, per al detall.
- * `shown`: factors amb els punts d'aquella hora.
+ * Títol del dia, vàlid a qualsevol hora: parla dels moments del dia, no d'ara. Si el matí, la tarda i el vespre
+ * no són del mateix color, diu quin és el fluix i quin el bo («Bon matí, vigila a la tarda per l’estrès»); si ho són,
+ * com serà tot el dia i per què. `factorsAt`: factors amb els punts d'una hora o, sense hora, del dia.
  */
-export function stateText(score: number, now: boolean, shown: { f: ShownFactor; points: number }[]) {
+export function dayTitle(curve: HourEnergy[], factorsAt: (hour?: number) => Pointed[]) {
+  const means = PARTS.map(({ from, to }) => {
+    const cs = curve.filter((c) => c.hour >= from && c.hour <= to)
+    return Math.round((cs.reduce((a, c) => a + c.energy, 0) / Math.max(1, cs.length)) * 100)
+  })
+  const bands = means.map(bandOf)
+  const worst = Math.min(...means)
+  const low = bands.reduce((a, b) => (LEVEL[b] < LEVEL[a] ? b : a))
+  const top = bands.reduce((a, b) => (LEVEL[b] > LEVEL[a] ? b : a))
+  if (low === top) {
+    const { against, helps } = extremes(factorsAt())
+    if (low !== 'good') return [low === 'warn' ? 'Dia fluix' : 'Dia difícil', against && BECAUSE[against.f.key]].filter(Boolean).join(' ')
+    const but = against && -against.points >= WATCH_FROM && BUT[against.f.key]
+    if (but) return `Bon dia, però ${but}`
+    return helps && THANKS[helps.f.key] ? `Bon dia: ${THANKS[helps.f.key]}` : 'Bon dia'
+  }
+  // Els moments fluixos (a 5 punts o menys del pitjor), i la causa a l'hora del mig del primer.
+  const lows = PARTS.filter((_, i) => bands[i] === low && means[i] - worst <= 5)
+  const cause = extremes(factorsAt(lows[0].mid)).against
+  const why = cause && BECAUSE[cause.f.key] ? ` ${BECAUSE[cause.f.key]}` : ''
+  const hard = low === 'bad'
+  switch (lows.map((p) => p.key).join('+')) {
+    case 'am':
+      return `Matí ${hard ? 'difícil' : 'fluix'}${why}, millor a la tarda`
+    case 'pm':
+      return bands[0] === 'good' ? `Bon matí, vigila a la tarda${why}` : `Tarda ${hard ? 'difícil' : 'fluixa'}${why}, millor al ${LEVEL[bands[0]] >= LEVEL[bands[2]] ? 'matí' : 'vespre'}`
+    case 'eve':
+      return `${top === 'good' && bands[0] === 'good' && bands[1] === 'good' ? 'Bon dia, vigila al vespre' : 'Vigila al vespre'}${why}`
+    case 'am+pm':
+      return `Dia ${hard ? 'difícil' : 'fluix'}${why}, millor al vespre`
+    case 'pm+eve':
+      return bands[0] === 'good' ? `Bon matí, vigila a partir del migdia${why}` : `Tarda i vespre difícils${why}, millor al matí`
+    default:
+      return `Millor a la tarda, vigila matí i vespre${why}`
+  }
+}
+
+/**
+ * L'estat del dia, curt per al mòbil: el títol (`dayTitle`), el color segons el número,
+ * el diagnòstic del factor que més ho explica i què fer. `more`: la resta de factors que compten, per al detall.
+ * `shown`: factors amb els punts del dia sencer.
+ */
+export function stateText(title: string, score: number, shown: { f: ShownFactor; points: number }[]) {
   const band = bandOf(score)
-  const title = now
-    ? { good: 'Ara, bona energia', warn: 'Ara, amb calma', bad: 'Ara costa més' }[band]
-    : { good: 'Bon dia', warn: 'Amb calma', bad: 'Dia difícil' }[band]
   const sorted = [...shown].filter((s) => Math.abs(s.points) >= 1).sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
   const against = sorted.find((s) => s.points < 0)
   const helps = sorted.find((s) => s.points > 0)

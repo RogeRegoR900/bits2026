@@ -297,7 +297,7 @@ export function ModelGuide({ personal, population, days, today }: { personal: Op
           </p>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2">
             <Rule word="Títol">
-              Mitjana de 9 a 21 h. <b className="num">65</b> o més, «Bon dia»; de <b className="num">40</b> a 64, «Amb calma»; menys, «Dia difícil».
+              Compara matí, tarda i vespre: diu quin moment anirà bé, quin cal vigilar i per què. De mitjana, <b className="num">65</b> o més és bo; de <b className="num">40</b> a 64, fluix; menys, difícil.
             </Rule>
             <Rule word="Per què">El factor amb més punts. En un dia bo, el que més ajuda; si no, el que més pesa.</Rule>
             <Rule word="Vigila" tone="warn">

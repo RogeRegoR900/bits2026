@@ -30,7 +30,7 @@ import { ShareButton } from '../share/ShareSheet'
 import { useTour } from '../tutorial/tour'
 import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
-import { STATUS, WEEKDAY, WEEKDAY_LONG, bestOutside, bestReasons, bestWindow, chartFactors, dayCard, dayOf, explainFactor, longDate, stateText, type BestReason, type ShownFactor } from './forecast'
+import { STATUS, WEEKDAY, WEEKDAY_LONG, bestOutside, bestReasons, bestWindow, chartFactors, dayCard, dayOf, dayTitle, explainFactor, longDate, stateText, type BestReason, type ShownFactor } from './forecast'
 import { useLayers } from './layers'
 import { ModelGuide } from './ModelGuide'
 import { setConsent } from '../../core/privacy/consent'
@@ -543,9 +543,10 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   const lookAt = scrub ?? nowHour
   const pts = contributionsAt(prediction, weights, lookAt !== undefined ? hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(lookAt) % 24) : undefined)
   const extra = liveRows({ checks, live, lookAt, prediction, pattern, openEpisode: setEpId, openInfo: setInfo, openState: (id, points) => setState({ id, points }) })
-  const stateNote = stateText(score, isToday && scrub === null && nowHour !== undefined, factorPoints(prediction, weights, hours, win.label, lookAt))
-  // La targeta del dia parla de tot el dia: la mitjana de la corba i els factors del dia, sense hora.
-  const dayNote = stateText(wellbeing(curve), false, factorPoints(prediction, weights, hours, win.label))
+  // El títol és del dia sencer i igual a qualsevol hora que es miri: la corba es calcula sense l'hora d'ara.
+  // Només canvia quan s'anota alguna cosa («Com estic», un episodi...).
+  const dayCurve = useMemo(() => nowcast(forecast, date, isToday ? eps : [], isToday ? checks : [], pattern, undefined, prediction.risk).curve, [isToday, forecast, date, eps, checks, pattern, prediction.risk])
+  const dayNote = stateText(dayTitle(dayCurve, (at) => factorPoints(prediction, weights, hours, win.label, at)), wellbeing(dayCurve), factorPoints(prediction, weights, hours, win.label))
   // Avís d'episodi: els dies que vénen i, avui, les hores que queden. La corba ja porta el temps de cada hora.
   const alert = daysAhead >= 0 ? attackWindow(curve, episodeChance(pattern, prediction.risk), { after: daysAhead === 0 ? h + 1 : 8 }) : undefined
   // Per què l'avís: els factors que més pesen en contra al mig de la franja (surten com a icones al gràfic i al full).
@@ -572,15 +573,15 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
           return { up: m + s.up, down: Math.hypot(m, s.down) }
         }}
         status={{
-          band: stateNote.band,
-          when: scrub !== null ? caption.replace('a les', 'A les') : nowHour !== undefined ? 'Ara' : 'Aquest dia',
-          title: stateNote.title.replace(/^Ara, /, '').replace(/^Ara /, '').replace(/^./, (c) => c.toUpperCase()),
-          lead: stateNote.lead?.key,
-          short: stateNote.short,
+          band: dayNote.band,
+          when: 'Aquest dia',
+          title: dayNote.title,
+          lead: dayNote.lead?.key,
+          short: dayNote.short,
           alert: alert && `Compte de ${alert.from} a ${alert.to} h`,
           detail: (
             <div className="grid gap-4 text-body leading-snug text-ink">
-              <DayDetail text={stateNote} alert={alert} best={best} usual={pattern.pDay} />
+              <DayDetail text={dayNote} alert={alert} best={best} usual={pattern.pDay} />
             </div>
           ),
         }}
@@ -610,7 +611,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
       <Sheet open={alertOpen && !!alert} title={alert ? `Compte de ${alert.from} a ${alert.to} h` : ''} onClose={() => setAlertOpen(false)}>
         {alert && (
           <div className="grid gap-3 text-body leading-snug text-ink">
-            <AttackDetail alert={alert} lead={stateNote.lead} usual={pattern.pDay} why={alertWhy} />
+            <AttackDetail alert={alert} lead={dayNote.lead} usual={pattern.pDay} why={alertWhy} />
           </div>
         )}
       </Sheet>
