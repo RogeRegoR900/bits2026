@@ -11,7 +11,7 @@ import { AID_CATALOG, aidInfo } from '../../core/costs/aidCatalog'
 import { categoryByKey, eur } from '../../core/costs/categories'
 import { community, percentile, savedContribution } from '../../core/costs/community'
 import { hiddenCost, todayIso, type AidWait } from '../../core/costs/hiddenCost'
-import { db } from '../../core/db'
+import { db, type Aid } from '../../core/db'
 import { Piggy } from './Piggy'
 import { ContributeSheet } from './Contribute'
 
@@ -69,6 +69,63 @@ function AidRow({ w, onOpen }: { w: AidWait; onOpen: () => void }) {
       </div>
       {w.pending && w.legalDays && <WaitTrack w={w} />}
     </button>
+  )
+}
+
+/** El que s'ha demanat i han denegat. Els mensuals se sumen a part: no s'inventa quants mesos haurien estat. */
+function NotGranted({ aids, onOpen }: { aids: Aid[]; onOpen: (id?: number) => void }) {
+  const sum = (period: Aid['period']) => aids.filter((a) => a.period === period).reduce((s, a) => s + a.amount, 0)
+  const once = sum('once')
+  const month = sum('month')
+  const name = (a: Aid) => aidInfo(a.kind)?.short ?? a.name
+  // Amb un sol ajut denegat, la xifra ja és la seva: no cal repetir-la en una llista.
+  const only = aids.length === 1 ? aids[0] : undefined
+  const head = (
+    <>
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
+        <CircleX size={22} strokeWidth={2.4} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        {(once > 0 || !month) && <span className="num block text-headline leading-tight text-ink">{eur(once)}</span>}
+        {month > 0 && (
+          <span className="num block text-headline leading-tight text-ink">
+            {eur(month)} <span className="text-caption text-muted">al mes</span>
+          </span>
+        )}
+        <span className="block text-caption font-semibold text-muted">
+          {only ? `${name(only)}${only.amount ? '' : ' · posa l’import'}` : aids.length ? `${aids.length} ajuts denegats` : 'Cap ajut denegat'}
+        </span>
+      </span>
+    </>
+  )
+  return (
+    <section aria-labelledby="denied-title">
+      <h2 id="denied-title" className={SECTION_TITLE}>
+        No concedit
+      </h2>
+      {only ? (
+        <button onClick={() => onOpen(only.id)} className={`${card} flex w-full items-center gap-3 text-left`}>
+          {head}
+          <ChevronRight size={22} strokeWidth={2.4} className="shrink-0 text-muted" aria-hidden="true" />
+        </button>
+      ) : (
+        <div className={card}>
+          <div className="flex items-center gap-3">{head}</div>
+          {aids.length > 0 && (
+            <ul className="mt-2 divide-y divide-line border-t border-line">
+              {aids.map((a) => (
+                <li key={a.id}>
+                  <button onClick={() => onOpen(a.id)} className="flex min-h-12 w-full items-center justify-between gap-3 text-left">
+                    <span className="min-w-0 font-semibold text-ink">{name(a)}</span>
+                    <span className="num shrink-0 text-caption text-muted">{a.amount ? `${eur(a.amount)}${a.period === 'month' ? '/mes' : ''}` : 'Posa l’import'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -174,7 +231,7 @@ export function CostsPage() {
             <CircleX size={22} strokeWidth={2.4} className="shrink-0 text-danger" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <Fit className="num block text-title text-ink">{eur(data.neverBack)}</Fit>
-              <Fit className="block text-micro font-semibold text-muted">no tornarà</Fit>
+              <span className="block text-micro font-semibold leading-tight text-muted">encara no tornat</span>
             </span>
           </div>
         </div>
@@ -233,6 +290,8 @@ export function CostsPage() {
           })}
         </section>
       )}
+
+      {longest && <NotGranted aids={raw.aids.filter((a) => a.status === 'denegat')} onOpen={(id) => quick.open({ kind: 'aidEdit', id: id! })} />}
 
       {longest && <YouAndOthers myWait={longest.days} myAdvanced={data.advancedWhileWaiting} onContribute={() => setContrib(true)} contributed={!!savedContribution()} />}
 

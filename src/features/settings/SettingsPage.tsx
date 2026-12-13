@@ -410,47 +410,60 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
     setGeo((await setAutoLocation(true)) ? 'idle' : 'denied')
   }
 
+  // Apagar la meteo també deixa de mirar la ubicació del mòbil.
+  const setWeather = async (on: boolean) => {
+    if (!on) {
+      await setAutoLocation(false)
+      setGeo('idle')
+    }
+    await setConsent('weather', on)
+  }
+
   return (
     <>
       <Group title="Ubicació per a la meteo">
-        <div className="py-4">
-          <Segmented
-            label="Ubicació per a la meteo"
-            value={prefs.locationAuto || geo !== 'idle' ? 'auto' : 'city'}
-            onChange={async (k) => {
-              if (!prefs.consents.weather) setConsent('weather', true)
-              if (k === 'city') {
-                await setAutoLocation(false)
-                setGeo('idle')
-                if (prefs.location.name === MY_AREA) setCity(true)
-                return
-              }
-              locate()
-            }}
-            options={[
-              { key: 'auto', label: 'Ubicació del mòbil', icon: <LocateFixed size={22} strokeWidth={2.2} aria-hidden="true" /> },
-              { key: 'city', label: 'Una ciutat', icon: <MapPin size={22} strokeWidth={2.2} aria-hidden="true" /> },
-            ]}
-          />
-        </div>
-        {geo === 'denied' ? (
-          <div role="alert">
-            <Row
-              icon={LocateOff}
-              tone="danger"
-              title="Permís denegat"
-              sub="Torna-ho a provar"
-              trailing={
-                <button type="button" onClick={locate} aria-label="Torna a demanar la ubicació" className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-surface">
-                  <RotateCw size={22} strokeWidth={2.4} aria-hidden="true" />
-                </button>
-              }
-            />
-          </div>
-        ) : prefs.locationAuto || geo === 'busy' ? (
-          <Row icon={geo === 'busy' ? LoaderCircle : LocateFixed} title={geo === 'busy' ? 'Buscant on ets…' : 'On ets ara'} sub="Es torna a mirar cada cop que obres l’app" />
-        ) : (
-          <Row icon={MapPin} title={prefs.location.name === MY_AREA ? 'Tria la ciutat' : prefs.location.name} sub="La teva ciutat" onClick={() => setCity(true)} />
+        <Row icon={CloudSun} title="Meteo" sub="Només la teva zona, mai el lloc exacte" trailing={<Switch label="Meteo de la teva ciutat" on={prefs.consents.weather} onChange={setWeather} />} />
+        {prefs.consents.weather && (
+          <>
+            <div className="py-4">
+              <Segmented
+                label="Ubicació per a la meteo"
+                value={prefs.locationAuto || geo !== 'idle' ? 'auto' : 'city'}
+                onChange={async (k) => {
+                  if (k === 'city') {
+                    await setAutoLocation(false)
+                    setGeo('idle')
+                    if (prefs.location.name === MY_AREA) setCity(true)
+                    return
+                  }
+                  locate()
+                }}
+                options={[
+                  { key: 'auto', label: 'Ubicació del mòbil', icon: <LocateFixed size={22} strokeWidth={2.2} aria-hidden="true" /> },
+                  { key: 'city', label: 'Una ciutat', icon: <MapPin size={22} strokeWidth={2.2} aria-hidden="true" /> },
+                ]}
+              />
+            </div>
+            {geo === 'denied' ? (
+              <div role="alert">
+                <Row
+                  icon={LocateOff}
+                  tone="danger"
+                  title="Permís denegat"
+                  sub="Torna-ho a provar"
+                  trailing={
+                    <button type="button" onClick={locate} aria-label="Torna a demanar la ubicació" className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-surface">
+                      <RotateCw size={22} strokeWidth={2.4} aria-hidden="true" />
+                    </button>
+                  }
+                />
+              </div>
+            ) : prefs.locationAuto || geo === 'busy' ? (
+              <Row icon={geo === 'busy' ? LoaderCircle : LocateFixed} title={geo === 'busy' ? 'Buscant on ets…' : 'On ets ara'} sub="Es torna a mirar cada cop que obres l’app" />
+            ) : (
+              <Row icon={MapPin} title={prefs.location.name === MY_AREA ? 'Tria la ciutat' : prefs.location.name} sub="La teva ciutat" onClick={() => setCity(true)} />
+            )}
+          </>
         )}
       </Group>
 
@@ -487,7 +500,6 @@ function PrivacyTab({ prefs }: { prefs: Prefs }) {
           value={prefs.location}
           onPick={(l) => {
             setPrefs({ location: l })
-            if (!prefs.consents.weather) setConsent('weather', true)
             setGeo('idle')
             setCity(false)
           }}

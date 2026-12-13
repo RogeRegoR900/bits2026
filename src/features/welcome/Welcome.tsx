@@ -48,7 +48,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
   // Comença a -1: la primera entrada fa la mateixa animació que tornar enrere.
   const [dir, setDir] = useState(-1)
   const [demo, setDemo] = useState(false)
-  const [weather, setWeather] = useState(true)
+  const [weather, setWeather] = useState(false)
 
   const go = (s: Step) => {
     setDir(s > step ? 1 : -1)

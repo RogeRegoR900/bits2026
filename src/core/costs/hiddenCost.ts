@@ -35,7 +35,7 @@ export interface HiddenCostSummary {
   recovered: number
   /** El que s'ha pagat mentre algun ajut estava pendent: la xifra del repte. */
   advancedWhileWaiting: number
-  /** El que no tornarà: total menys recuperat. */
+  /** El que encara no ha tornat: total menys recuperat. */
   neverBack: number
   byCategory: { category: CostCategory; amount: number }[]
   byMonth: { month: string; amount: number }[]

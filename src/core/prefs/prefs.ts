@@ -101,7 +101,7 @@ export const DEFAULT_PREFS: Prefs = {
   location: { lat: 41.39, lon: 2.17, name: 'Barcelona' },
   locationAuto: false,
   wearable: null,
-  consents: { weather: true, wearable: false, friends: false, doctor: false, research: false },
+  consents: { weather: false, wearable: false, friends: false, doctor: false, research: false },
   notify: { enabled: false, morning: true, ahead: true, hardTomorrow: true, evening: true, checkin: true, streak: false, aids: true, quiet: [22, 8] },
   careRate: 15,
   onboarded: false,

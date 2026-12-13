@@ -394,6 +394,20 @@ export function AidForm({ initialKind, onDone }: { initialKind?: string; onDone:
 
 /* ---------- Actualitzar un ajut existent ---------- */
 
+/** Quant es demanava en un ajut denegat: és el que surt a «No concedit». */
+function AskedAmount({ aid, value, onChange }: { aid: Aid; value: string; onChange: (v: string) => void }) {
+  return (
+    <>
+      <p className="text-center text-caption font-bold text-muted">Quant demanaves?</p>
+      <div className="flex items-end justify-center gap-2">
+        <span className="num text-display text-ink">{value || aid.amount || '0'}</span>
+        <span className="num mb-1 text-title text-muted">{aid.period === 'month' ? '€ al mes' : '€'}</span>
+      </div>
+      <NumPad value={value} onChange={onChange} />
+    </>
+  )
+}
+
 export function AidEdit({ id, onDone }: { id: number; onDone: () => void }) {
   const aid = useLiveQuery(() => db.aids.get(id), [id])
   const [value, setValue] = useState('')
@@ -456,6 +470,7 @@ export function AidEdit({ id, onDone }: { id: number; onDone: () => void }) {
               />
             </>
           )}
+          {answer === 'denegat' && <AskedAmount aid={aid} value={value} onChange={setValue} />}
           {answer && (
             <Primary
               disabled={answer === 'concedit' && !(parseAmount(value) || aid.amount)}
@@ -463,7 +478,7 @@ export function AidEdit({ id, onDone }: { id: number; onDone: () => void }) {
                 save(
                   answer === 'concedit'
                     ? { status: 'concedit', resolvedAt: date, amount: parseAmount(value) || aid.amount, payAt: addDays(date, Number(payIn)) }
-                    : { status: 'denegat', resolvedAt: date },
+                    : { status: 'denegat', resolvedAt: date, amount: parseAmount(value) || aid.amount },
                 )
               }
             >
@@ -471,6 +486,16 @@ export function AidEdit({ id, onDone }: { id: number; onDone: () => void }) {
               Desa la resposta
             </Primary>
           )}
+        </>
+      )}
+
+      {aid.status === 'denegat' && (
+        <>
+          <AskedAmount aid={aid} value={value} onChange={setValue} />
+          <Primary disabled={!parseAmount(value)} onClick={() => save({ amount: parseAmount(value) })}>
+            <CircleCheck size={22} strokeWidth={2.4} aria-hidden="true" />
+            Desa l’import
+          </Primary>
         </>
       )}
 

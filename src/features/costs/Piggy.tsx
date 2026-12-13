@@ -3,7 +3,7 @@ import { useId } from 'react'
 
 /**
  * Guardiola: dins hi ha tot el que has pagat. La part verda és el que ja t'han tornat els ajuts;
- * la part coral, el que no tornarà. Les monedes cauen per la ranura en obrir la pantalla
+ * la part coral, el que encara no t'han tornat. Les monedes cauen per la ranura en obrir la pantalla
  * (i cada cop que canvia la xifra, amb `drop`).
  */
 export function Piggy({ total, recovered, drop }: { total: number; recovered: number; drop: number }) {
