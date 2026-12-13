@@ -6,6 +6,7 @@ import './index.css'
 import './core/pwa/useInstall'
 import { setRegistration } from './core/pwa/update'
 import { Layout } from './app/Layout'
+import { ErrorPage } from './app/ErrorPage'
 import { TodayPage } from './features/today/TodayPage'
 import { DiaryPage } from './features/diary/DiaryPage'
 import { CostsPage } from './features/costs/CostsPage'
@@ -22,19 +23,25 @@ import { AutoLocation } from './core/sources/location'
 
 const router = createBrowserRouter([
   {
-    element: <Layout />,
+    errorElement: <ErrorPage />,
     children: [
-      { path: '/', element: <TodayPage /> },
-      { path: '/diari', element: <DiaryPage /> },
-      { path: '/registre', element: <Navigate to="/diari" replace /> },
-      { path: '/prediccio', element: <Navigate to="/" replace /> },
-      { path: '/costos', element: <CostsPage /> },
-      { path: '/ajustos', element: <SettingsPage /> },
+      {
+        element: <Layout />,
+        children: [
+          { path: '/', element: <TodayPage /> },
+          { path: '/diari', element: <DiaryPage /> },
+          { path: '/registre', element: <Navigate to="/diari" replace /> },
+          { path: '/prediccio', element: <Navigate to="/" replace /> },
+          { path: '/costos', element: <CostsPage /> },
+          { path: '/ajustos', element: <SettingsPage /> },
+        ],
+      },
+      { path: '/informe', element: <ReportPage /> },
+      { path: '/compartit', element: <SharedStatusPage /> },
+      { path: '/panell', element: <PanelPage /> },
+      { path: '*', element: <ErrorPage /> },
     ],
   },
-  { path: '/informe', element: <ReportPage /> },
-  { path: '/compartit', element: <SharedStatusPage /> },
-  { path: '/panell', element: <PanelPage /> },
 ])
 
 applyPrefs()
