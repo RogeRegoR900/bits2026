@@ -1,6 +1,6 @@
 import type { WeatherHour } from '../../core/db'
 import { factorByKey, WEATHER_FACTORS, type FactorKey } from '../../core/catalog'
-import { bandOf, PERSONAL_PEAK, type HourEnergy } from '../../core/predictor'
+import { bandOf, contributionsAt, energyCurve, PERSONAL_PEAK, type HourEnergy, type OpenWeights } from '../../core/predictor'
 import type { Factor as ModelFactor, FeatureKey, Prediction } from '../../core/predictor/types'
 
 /**
@@ -321,4 +321,52 @@ export function dayCard(text: ReturnType<typeof stateText>, alert?: { from: numb
   if (fix) rows.push({ label: 'Què fer', text: fix })
   if (moment) rows.push(moment)
   return rows
+}
+
+export interface BestReason {
+  key: FactorKey | 'rhythm'
+  text: string
+  /** Punts que suma en aquelles hores. Sense punts: pesa, però menys que a la resta del dia. */
+  points?: number
+}
+
+/** Punts de diferència amb la mitjana del dia a partir dels quals un motiu es diu. */
+const REASON_FROM = 2
+
+/** El que pesa el dia, quan al millor moment es nota menys. `at`: el temps d'aquella hora. */
+const EASES: Partial<Record<FeatureKey, (at?: WeatherHour) => string>> = {
+  tempMax: (at) => (at ? `Menys calor: ${fmt(at.temp)} °C` : 'Menys calor'),
+  coldMin: (at) => (at ? `Menys fred: ${fmt(at.temp)} °C` : 'Menys fred'),
+  humidity: (at) => (at ? `Aire menys humit: ${fmt(at.humidity)} %` : 'Aire menys humit'),
+  sleepHours: () => 'El poc son s’hi nota menys',
+  stress: () => 'L’estrès s’hi nota menys',
+  fatigue3d: () => 'El cansament acumulat s’hi nota menys',
+  activity: () => 'La poca activitat s’hi nota menys',
+  restingHrDelta: () => 'El pols alt s’hi nota menys',
+}
+
+/**
+ * Per què és el millor moment, al mig de la franja: el que hi ajuda (amb els punts), el que pesa el dia però
+ * en aquelles hores menys, i el ritme de la fatiga si hi és favorable. Surt dels mateixos punts que «Què m'afecta».
+ */
+export function bestReasons(p: Prediction, w: OpenWeights, hours: WeatherHour[], best: { from: number; to: number; label: string }): BestReason[] {
+  const mid = (best.from + best.to) / 2
+  const hourOf = (h: number) => hours.find((x) => Number(x.hour.slice(11, 13)) === Math.round(h) % 24)
+  const here = contributionsAt(p, w, hourOf(mid))
+  const day = Array.from({ length: 13 }, (_, i) => hourOf(9 + i)).filter((x) => x !== undefined).map((x) => contributionsAt(p, w, x))
+  const helps: (BestReason & { rank: number })[] = []
+  const eases: (BestReason & { rank: number })[] = []
+  for (const c of here) {
+    const f = explainFactor(p.factors.find((x) => x.key === c.key)!, hours, best.label, c.impact)
+    const mean = day.length ? day.reduce((s, d) => s + d.find((x) => x.key === c.key)!.points, 0) / day.length : c.points
+    if (c.points >= 1) helps.push({ key: f.key, text: f.short ?? f.label, points: c.points, rank: c.points })
+    else if (mean <= -REASON_FROM && c.points - mean >= REASON_FROM && EASES[c.key]) eases.push({ key: f.key, text: EASES[c.key]!(hourOf(mid)), rank: c.points - mean })
+  }
+  const out: BestReason[] = [...helps, ...eases].sort((a, b) => b.rank - a.rank).slice(0, 3).map(({ key, text, points }) => ({ key, text, points }))
+  // El ritme del dia, sol: la corba sense el temps ni els factors.
+  const rhythm = energyCurve(p.risk, [], 6, 24)
+  const meanEnergy = rhythm.filter((x) => x.hour >= 9 && x.hour <= 21).reduce((s, x) => s + x.energy, 0) / 13
+  const atMid = rhythm.find((x) => x.hour === Math.round(mid))?.energy ?? meanEnergy
+  if ((atMid - meanEnergy) * 100 >= REASON_FROM) out.push({ key: 'rhythm', text: 'En aquestes hores la fatiga sol ser més suau' })
+  return out
 }

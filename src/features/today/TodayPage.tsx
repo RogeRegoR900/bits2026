@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Coins, Dices, History, Lightbulb, Moon, Repeat, Trash2, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Coins, Dices, History, Lightbulb, Moon, Repeat, Sunrise, Trash2, TriangleAlert, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
 import { Tired } from '../../core/icons'
 import { CARD, SECTION_TITLE, StatTile } from '../../ui/kit'
 import { eur } from '../../core/costs/categories'
@@ -30,7 +30,7 @@ import { ShareButton } from '../share/ShareSheet'
 import { useTour } from '../tutorial/tour'
 import { usePrediction } from '../prediction/usePrediction'
 import { EnergyChart, type Mark, type Point } from './EnergyChart'
-import { STATUS, WEEKDAY, WEEKDAY_LONG, bestOutside, bestWindow, chartFactors, dayCard, dayOf, explainFactor, longDate, stateText, type ShownFactor } from './forecast'
+import { STATUS, WEEKDAY, WEEKDAY_LONG, bestOutside, bestReasons, bestWindow, chartFactors, dayCard, dayOf, explainFactor, longDate, stateText, type BestReason, type ShownFactor } from './forecast'
 import { useLayers } from './layers'
 import { ModelGuide } from './ModelGuide'
 import { setConsent } from '../../core/privacy/consent'
@@ -164,7 +164,7 @@ const BAND_INK = { good: 'text-good', warn: 'text-warn', bad: 'text-danger' } as
  * i, en files, per què, quan compte, el millor moment, què fer i, avui, què convé segons l'hora.
  * En tocar-la s'obre el perquè de tot, amb els factors que compten al dia.
  */
-function DayNote({ text, alert, best, usual, now }: { text: ReturnType<typeof stateText>; alert?: AttackWindow; best?: { from: number; to: number; label: string }; usual: number; /** Hora d'ara, només avui. */ now?: number }) {
+function DayNote({ text, alert, best, usual, now }: { text: ReturnType<typeof stateText>; alert?: AttackWindow; best?: { from: number; to: number; label: string; why: BestReason[] }; usual: number; /** Hora d'ara, només avui. */ now?: number }) {
   const [open, setOpen] = useState(false)
   const rows = dayCard(text, alert, best, now)
   return (
@@ -197,8 +197,35 @@ function DayNote({ text, alert, best, usual, now }: { text: ReturnType<typeof st
   )
 }
 
+/** Els motius del millor moment: en verd, amb els punts del que ajuda. */
+function BestWhy({ why }: { why: BestReason[] }) {
+  if (!why.length) return null
+  return (
+    <div>
+      <p className="mb-2 font-bold text-muted">Per què és el millor</p>
+      <ul className="grid gap-2">
+        {why.map((r) => {
+          const Icon = r.key === 'rhythm' ? Sunrise : factorByKey[r.key].icon
+          return (
+            <li key={r.key} className="flex items-center gap-3 rounded-card bg-good-soft p-3">
+              <Icon size={22} strokeWidth={2.2} className="shrink-0 text-good" aria-hidden="true" />
+              <span className="min-w-0 flex-1 font-bold text-ink">{r.text}</span>
+              {r.points !== undefined && (
+                <span className="num shrink-0 font-bold text-good">
+                  +{Math.round(r.points)}
+                  <span className="sr-only"> punts</span>
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 /** El perquè de la targeta del dia: l'estat, l'avís i el millor moment, separats per una línia fina. */
-function DayDetail({ text, alert, best, usual }: { text: ReturnType<typeof stateText>; alert?: AttackWindow; best?: { label: string }; usual: number }) {
+function DayDetail({ text, alert, best, usual }: { text: ReturnType<typeof stateText>; alert?: AttackWindow; best?: { label: string; why: BestReason[] }; usual: number }) {
   return (
     <>
       <StateDetail text={text} />
@@ -212,6 +239,7 @@ function DayDetail({ text, alert, best, usual }: { text: ReturnType<typeof state
         <div className="grid gap-2 border-t border-line pt-3">
           <p className="font-bold text-good">Millor moment: {best.label}</p>
           <p>És quan es preveu més energia. Guarda-hi el que et costa més: encàrrecs, exercici o feina que demana atenció.</p>
+          <BestWhy why={best.why} />
         </div>
       )}
     </>
@@ -524,7 +552,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
   const alertWhy = alert ? factorPoints(prediction, weights, hours, win.label, (alert.from + alert.to) / 2).filter((x) => x.points <= -1).sort((a, b) => a.points - b.points).slice(0, 4) : []
   // El millor moment només es pinta si és bo de veritat (verd); en un mal dia, no cal.
   const bestRaw = bestOutside(win, alert)
-  const best = bestRaw && bandOf(Math.round(((energyAt(curve, bestRaw.from) + energyAt(curve, (bestRaw.from + bestRaw.to) / 2) + energyAt(curve, bestRaw.to)) / 3) * 100)) === 'good' ? bestRaw : undefined
+  const best = bestRaw && bandOf(Math.round(((energyAt(curve, bestRaw.from) + energyAt(curve, (bestRaw.from + bestRaw.to) / 2) + energyAt(curve, bestRaw.to)) / 3) * 100)) === 'good' ? { ...bestRaw, why: bestReasons(prediction, weights, hours, bestRaw) } : undefined
   const epGroup = epId === null ? undefined : groupEpisodes(eps).find((g) => g.some((e) => e.id === epId))
   return (
     <motion.div initial={{ opacity: 0, x: 16 * enter }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
@@ -572,7 +600,7 @@ function DayView({ date, prediction, weights, pattern, horizon, isToday, showDat
         scrub={scrub}
         onScrub={setScrub}
         alert={alert && { ...alert, reasons: alertWhy.map((x) => ({ key: x.f.key, icon: factorByKey[x.f.key].icon, label: x.f.label })), open: () => setAlertOpen(true) }}
-        best={best}
+        best={best && { ...best, detail: <div className="mt-3 text-body leading-snug"><BestWhy why={best.why} /></div> }}
       />
       </div>
       <div data-tour="card">

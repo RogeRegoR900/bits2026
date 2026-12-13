@@ -7,7 +7,7 @@ import { PROFILES } from '../src/core/synthetic/profiles'
 import { generateDemo } from '../src/core/synthetic/generate'
 import { addDays, attackWindow, bandOf, buildSources, contributions, energyAt, createModel, energyCurve, episodeChance, episodePattern, fatigueScore, forecastFeatures, hourShift, labeledHistory, learnHabits, nowcast, wellbeing, withSimilarDays } from '../src/core/predictor'
 import { localDay } from '../src/core/diary/day'
-import { bestOutside, bestWindow, dayCard, explainFactor, stateText } from '../src/features/today/forecast'
+import { bestOutside, bestReasons, bestWindow, dayCard, explainFactor, stateText } from '../src/features/today/forecast'
 
 loadKey()
 const only = process.argv[2]
@@ -72,6 +72,7 @@ for (const profile of PROFILES.filter((p) => !only || only === '-' || p.id === o
     const best = raw && bandOf(Math.round(((energyAt(live.curve, raw.from) + energyAt(live.curve, (raw.from + raw.to) / 2) + energyAt(live.curve, raw.to)) / 3) * 100)) === 'good' ? raw : undefined
     console.log(`  ┌ ${note.title}`)
     for (const r of dayCard(note, alert, best, d || nowH < 6 ? undefined : nowH)) console.log(`  │ ${r.label.padEnd(14)}${r.text}`)
+    if (best) console.log(`  │ per què millor: ${bestReasons(p, w, hours, best).map((r) => r.text + (r.points !== undefined ? ` +${Math.round(r.points)}` : '')).join(' · ')}`)
     console.log(`  └ també: ${note.more.map((m) => `${m.f.short} ${m.points > 0 ? '+' : '−'}${Math.abs(Math.round(m.points))}`).join(' · ') || '—'}`)
     console.log('  top: ' + p.factors.slice(0, 5).map((x) => `${x.key} ${x.impact.toFixed(2)} (${x.value.toFixed(1)})`).join(' · '))
   }

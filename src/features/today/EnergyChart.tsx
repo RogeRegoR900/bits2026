@@ -234,7 +234,7 @@ interface ChartProps {
   /** Hores on és més fàcil que vingui un episodi: fons suau groc, darrere de la corba. */
   alert?: { from: number; to: number; open?: () => void; /** Els factors que més hi pesen: les seves icones es posen dins de la franja. */ reasons?: { key: string; icon: LucideIcon; label: string }[] }
   /** Franja de més energia del dia, si és bona: fons suau verd i una icona verda a la fila de dalt. */
-  best?: { from: number; to: number; label: string }
+  best?: { from: number; to: number; label: string; /** Per què ho és: surt al full en tocar la icona. */ detail?: ReactNode }
 }
 
 /**
@@ -792,6 +792,7 @@ export function EnergyChart(props: ChartProps & { /** A pantalla completa: la mi
         <p className="text-body leading-snug text-ink">
           Entre les <b>{props.best?.from} i les {props.best?.to} h</b> és quan es preveu més energia. Guarda-hi el que et costa més: encàrrecs, exercici o feina que demana atenció.
         </p>
+        {props.best?.detail}
       </Sheet>
       <Sheet open={!!listed} title={listed ? LANE_TITLE[listed[0].lane] : ''} onClose={() => setListed(null)}>
         <ul className="grid gap-2">
