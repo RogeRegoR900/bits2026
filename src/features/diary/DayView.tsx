@@ -28,7 +28,7 @@ import { categoryByKey, eur } from '../../core/costs/categories'
 import { expand } from '../../core/costs/hiddenCost'
 import { db, type DiaryEntry, type Episode } from '../../core/db'
 import { deleteEntry, deleteEpisode, endEpisode } from '../../core/diary/actions'
-import { hoursSince, localDay, timeOf } from '../../core/diary/day'
+import { hoursSince, lastedText, localDay, timeOf } from '../../core/diary/day'
 import { episodeLabel } from '../../core/diary/options'
 import { episodesOnDay, summarize } from '../../core/diary/summary'
 import { addDays, bandOf, energyCurve, wellbeing } from '../../core/predictor'
@@ -87,8 +87,7 @@ function entryItem(e: DiaryEntry): Item {
 
 function duration(e: Episode) {
   if (!e.end) return undefined
-  const h = (Date.parse(e.end) - Date.parse(e.start)) / 3_600_000
-  return h >= 36 ? `${Math.round(h / 24)} dies` : `${Math.max(1, Math.round(h))} h`
+  return lastedText((Date.parse(e.end) - Date.parse(e.start)) / 3_600_000)
 }
 
 const episodeItem = (e: Episode, date: string): Item => ({
@@ -99,7 +98,7 @@ const episodeItem = (e: Episode, date: string): Item => ({
   title: episodeLabel(e.type),
   value: duration(e),
   onDelete: () => deleteEpisode(e.id!),
-  ongoing: e.ongoing ? { id: e.id!, hours: Math.max(1, Math.round(hoursSince(e.start))) } : undefined,
+  ongoing: e.ongoing ? { id: e.id!, hours: hoursSince(e.start) } : undefined,
 })
 
 /** Dades del dia: anotacions, episodis, despeses (també les recurrents), plans, meteo i rellotge. */
@@ -308,7 +307,7 @@ export function DayView({ date, onBack, onDay }: { date: string; onBack: () => v
                   </button>
                   {it.ongoing && (
                     <div className="mb-1 ml-[6.25rem] flex flex-wrap items-center gap-2 text-caption font-bold text-muted">
-                      <span className="num">{it.ongoing.hours} h</span>
+                      <span className="num">{lastedText(it.ongoing.hours)}</span>
                       <button onClick={() => endEpisode(it.ongoing!.id)} className="min-h-12 rounded-full bg-primary-soft px-4 text-primary">
                         Ja m’ha passat
                       </button>

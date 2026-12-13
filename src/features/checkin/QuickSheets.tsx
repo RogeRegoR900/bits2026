@@ -6,7 +6,7 @@ import { SYMPTOMS, symptomByKey, type SymptomKey } from '../../core/catalog'
 import { db, type Episode } from '../../core/db'
 import { SheetHero } from '../../ui/SheetHero'
 import { addEpisode, toggleFever, deleteEpisodes, endEpisodes, recentEpisodes, SAME_EPISODE_MINUTES, updateEpisodeGroup } from '../../core/diary/actions'
-import { hoursSince } from '../../core/diary/day'
+import { hoursSince, lastedText } from '../../core/diary/day'
 import { localDay } from '../../core/diary/day'
 import { EPISODE_INTENSITY, episodeLabel, STARTED_AGO } from '../../core/diary/options'
 import { Sheet } from '../../ui/Sheet'
@@ -125,7 +125,6 @@ function FeverButton({ date }: { date: string }) {
 
 const episodeIconOf = (type: string) => (type === 'brot' ? TriangleAlert : (symptomByKey[type as SymptomKey]?.icon ?? TriangleAlert))
 const clockOf = (stamp: string) => stamp.slice(11, 16)
-const lastedText = (hrs: number) => (hrs >= 36 ? `${Math.round(hrs / 24)} dies` : `${Math.max(1, Math.round(hrs))} h`)
 
 /** Esborrar demana dos tocs: no es pot desfer. */
 function DeleteButton({ label, onDelete }: { label: string; onDelete: () => void }) {
