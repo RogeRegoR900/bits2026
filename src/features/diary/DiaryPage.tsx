@@ -10,6 +10,7 @@ import { Flame } from '../../ui/Flame'
 import { useSavedDay } from '../../ui/savedDay'
 import { useCalm } from '../../ui/useCalm'
 import { LongSymptomAlert } from '../checkin/LongSymptomAlert'
+import { useTour } from '../tutorial/tour'
 import { DayView } from './DayView'
 import { DiaryTabs } from './DiaryTabs'
 import { addMonths, monthKey, useMonth, type DayTone, type MonthDay } from './data'
@@ -91,7 +92,7 @@ function Calendar({ month, onMonth, onOpen }: { month: string; onMonth: (m: stri
   const lead = data ? (new Date(`${month}-01T12:00`).getDay() + 6) % 7 : 0
 
   return (
-    <section className="overflow-hidden rounded-card bg-surface p-3 shadow-soft" aria-labelledby="month-title">
+    <section data-tour="calendar" className="overflow-hidden rounded-card bg-surface p-3 shadow-soft" aria-labelledby="month-title">
       <div className="mb-2 flex items-center justify-between">
         <button onClick={() => go(-1)} aria-label="Mes anterior" className="grid size-12 place-items-center rounded-full bg-bg text-ink">
           <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
@@ -145,6 +146,8 @@ export function DiaryPage() {
   const [month, setMonth] = useState(() => monthKey(openDay ?? today))
   const streak = useStreak()
   const data = useMonth(month)
+  // Durant el tutorial no s'obre sol el dia d'avui: ha d'ensenyar el calendari.
+  const touring = !!useTour()
   
   const open = (d: string) => {
     setMonth(monthKey(d))
@@ -157,8 +160,8 @@ export function DiaryPage() {
   useEffect(() => {
     if (!streak || autoOpened) return
     autoOpened = true
-    if (!openDay && !streak.loggedToday) setParams({ dia: today }, { replace: true })
-  }, [streak, openDay, today, setParams])
+    if (!touring && !openDay && !streak.loggedToday) setParams({ dia: today }, { replace: true })
+  }, [streak, openDay, today, setParams, touring])
 
   if (openDay) {
     return (
@@ -178,7 +181,7 @@ export function DiaryPage() {
 
       <Calendar month={month} onMonth={setMonth} onOpen={open} />
 
-      <div className="grid grid-cols-2 gap-2">
+      <div data-tour="totals" className="grid grid-cols-2 gap-2">
         <StatTile icon={<Flame lit={!!streak?.loggedToday} size={22} />} value={streak?.count ?? '–'} label="dies seguits" />
         <StatTile icon={Coins} value={data ? eur(data.spent) : '–'} label="despeses" to="/costos" />
       </div>

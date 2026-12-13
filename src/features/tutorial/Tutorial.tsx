@@ -14,7 +14,7 @@ export function TutorialOffer({ onYes, onNo }: { onYes: () => void; onNo: () => 
             <CircleHelp size={72} strokeWidth={1.8} aria-hidden="true" />
           </motion.span>
           <h1 className="mt-6 text-headline leading-tight [overflow-wrap:anywhere]">{name.trim() ? `${name.trim()}, vols aprendre com funciona?` : 'Vols aprendre com funciona?'}</h1>
-          <p className="mt-3 text-body text-muted">T’ho ensenyo a la mateixa app. És un minut.</p>
+          <p className="mt-3 text-body text-muted">T’ho ensenyo a la mateixa app. Són un parell de minuts.</p>
           <p className="mt-2 flex items-center gap-2 text-body text-muted">
             <SlidersHorizontal size={22} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
             Sempre el trobaràs a Ajustos.

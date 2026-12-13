@@ -8,7 +8,7 @@ export function HeaderTabs<T extends string>({ label, tabs, value, onPick }: { l
       {tabs.map((t) => {
         const on = t.key === value
         return (
-          <button key={t.key} role="tab" aria-selected={on} onClick={() => onPick(t.key)} className={`relative min-h-10 rounded-card px-3 text-caption font-bold ${on ? 'text-ink' : 'text-muted'}`}>
+          <button key={t.key} role="tab" data-tab={t.key} aria-selected={on} onClick={() => onPick(t.key)} className={`relative min-h-10 rounded-card px-3 text-caption font-bold ${on ? 'text-ink' : 'text-muted'}`}>
             {on && <motion.span layoutId={`tab-${label}`} className="absolute inset-0 rounded-seg bg-surface shadow-soft" transition={GLIDE} />}
             <span className="relative whitespace-nowrap">{t.label}</span>
           </button>

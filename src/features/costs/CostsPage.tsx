@@ -153,16 +153,16 @@ export function CostsPage() {
       <DiaryTabs at="costos" />
       {/* Peça principal: la guardiola */}
       <section className={`${card} flex flex-col items-center pt-5 text-center`} aria-labelledby="piggy-title">
-        <p id="piggy-title" className="text-caption font-bold text-muted">
+        <p id="piggy-title" data-tour="advanced" className="text-caption font-bold text-muted">
           Has avançat mentre esperaves
         </p>
-        <motion.p key={Math.round(data.advancedWhileWaiting)} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="num mt-1 text-display text-ink">
+        <motion.p data-tour="advanced" key={Math.round(data.advancedWhileWaiting)} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="num mt-1 text-display text-ink">
           {eur(data.advancedWhileWaiting)}
         </motion.p>
         <div className="mt-2 w-full max-w-[240px]">
           <Piggy total={data.total} recovered={data.recovered} drop={raw.expenses.length} />
         </div>
-        <div className="mt-1 grid w-full grid-cols-2 gap-2 text-left">
+        <div data-tour="money" className="mt-1 grid w-full grid-cols-2 gap-2 text-left">
           <div className="flex min-w-0 items-center gap-2 rounded-inner bg-good-soft p-3">
             <CircleCheck size={22} strokeWidth={2.4} className="shrink-0 text-good" aria-hidden="true" />
             <span className="min-w-0 flex-1">
@@ -178,7 +178,7 @@ export function CostsPage() {
             </span>
           </div>
         </div>
-        <div className="mt-3 grid w-full grid-cols-2 gap-2">
+        <div data-tour="add" className="mt-3 grid w-full grid-cols-2 gap-2">
           <button onClick={() => quick.open({ kind: 'expense' })} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary font-bold text-surface">
             <Plus size={22} strokeWidth={2.6} aria-hidden="true" />
             Despesa
@@ -272,7 +272,7 @@ export function CostsPage() {
 
       {/* Ajuts que pots demanar */}
       {suggestions.length > 0 && (
-        <section aria-labelledby="catalog-title">
+        <section data-tour="catalog" aria-labelledby="catalog-title">
           <h2 id="catalog-title" className={SECTION_TITLE}>
             Pots demanar
           </h2>

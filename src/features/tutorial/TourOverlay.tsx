@@ -99,6 +99,13 @@ function StepView({ step, at, total, go }: { step: Step; at: number; total: numb
 
   useEffect(() => next.current?.focus({ preventScroll: true }), [])
 
+  // Tornant enrere a un botó del +, el menú ja és tancat: es torna a obrir.
+  useEffect(() => {
+    if (!step.menu) return
+    const t = setTimeout(() => document.querySelector<HTMLButtonElement>('[data-tour="plus"][aria-expanded="false"]')?.click())
+    return () => clearTimeout(t)
+  }, [step])
+
   // En un pas de «toca», el toc fa la seva feina a l'app i el recorregut avança.
   useEffect(() => {
     if (!step.tap || !step.target) return
@@ -204,8 +211,8 @@ function Running({ steps }: { steps: Step[] }) {
   const go = useCallback(
     (to: number) => {
       stopSpeaking()
-      // En sortir del pas dels tres botons, es tanca el menú del +.
-      if (steps[at].closeMenu) document.querySelector<HTMLButtonElement>('[data-tour="plus"][aria-expanded="true"]')?.click()
+      // En sortir dels passos dels tres botons, es tanca el menú del +.
+      if (steps[at].menu && !steps[to]?.menu) document.querySelector<HTMLButtonElement>('[data-tour="plus"][aria-expanded="true"]')?.click()
       if (to >= steps.length) endTour()
       else setAt(Math.max(0, to))
     },

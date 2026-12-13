@@ -267,7 +267,7 @@ function Affects({ p, w, hour, when, hours, best, extra, showWeather, onPick }: 
   const rows = ranked.filter((r) => noted(r) || free-- > 0)
   const max = Math.max(4, ...rows.map((r) => Math.abs(r.points)))
   return (
-    <section aria-labelledby="affects" className="mt-2">
+    <section aria-labelledby="affects" data-tour="affects" className="mt-2">
       <h2 id="affects" className={SECTION_TITLE}>
         Què m’afecta {when}
       </h2>

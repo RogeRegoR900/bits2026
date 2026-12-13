@@ -53,7 +53,7 @@ function BottomBar() {
   return (
     <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-xl">
       <div style={{ height: 84 * k, gridTemplateColumns: `minmax(0, 1fr) clamp(${90 * k}px, 100% - 13.5rem, ${110 * k}px) minmax(0, 1fr)` }} className="grid items-center rounded-t-[28px] bg-surface pb-[env(safe-area-inset-bottom)] shadow-nav box-content">
-        <NavLink to="/" end className={tab}>
+        <NavLink to="/" end data-tour="forecast" className={tab}>
           <Target size={icon} strokeWidth={2.2} aria-hidden="true" />
           Pronòstic
         </NavLink>
